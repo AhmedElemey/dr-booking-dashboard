@@ -24,6 +24,7 @@ import {
   EGYPT_MOVEABLE_HOLIDAYS,
   MockApptExtra,
   MockRecord,
+  Phase2State,
   holidayId,
 } from './mock-data-phase2';
 import {
@@ -318,6 +319,23 @@ export function phase2Routes(backend: MockBackend): [string, RegExp, Handler][] 
       throw new ApiError(403, 'FORBIDDEN');
     }
     return record;
+  };
+
+  const validTooth = (n: number) => {
+    const quadrant = Math.floor(n / 10);
+    const position = n % 10;
+    if (quadrant >= 1 && quadrant <= 4) return position >= 1 && position <= 8;
+    return quadrant >= 5 && quadrant <= 8 && position >= 1 && position <= 5;
+  };
+
+  const toothOrThrow = (id: string, role: Ctx['role']) => {
+    const entry = p2().toothEntries.find((t) => t.id === id);
+    if (!entry) throw new ApiError(404, 'NOT_FOUND');
+    patientOrThrow(entry.patientId, role);
+    if (role === 'doctor' && entry.authorUserId !== DOCTOR_USER_ID) {
+      throw new ApiError(403, 'FORBIDDEN');
+    }
+    return entry;
   };
 
   // ---- role rules and template validation (as the real API enforces them) ----
@@ -891,6 +909,63 @@ export function phase2Routes(backend: MockBackend): [string, RegExp, Handler][] 
       },
     ],
 
+    // ---- dental chart ----
+    [
+      'GET',
+      /^\/dashboard\/patients\/([^/]+)\/chart$/,
+      ({ params, query, role }) => {
+        const patient = patientOrThrow(params[0], role);
+        const member = query.get('familyMemberId') || '';
+        return {
+          entries: p2()
+            .toothEntries.filter(
+              (t) => t.patientId === patient.id && (t.familyMemberId ?? '') === member,
+            )
+            .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+            .map((t) => omit(t, 'patientId')),
+        };
+      },
+    ],
+    [
+      'POST',
+      /^\/dashboard\/patients\/([^/]+)\/chart$/,
+      ({ params, body, role }) => {
+        const patient = patientOrThrow(params[0], role);
+        const tooth = Number(body['tooth']);
+        if (!validTooth(tooth) || !body['condition']) throw new ApiError(400, 'VALIDATION_FAILED');
+        const entry = {
+          id: backend.id('tooth'),
+          patientId: patient.id,
+          authorUserId: role === 'doctor' ? DOCTOR_USER_ID : STAFF_USER_ID,
+          authorName: role === 'doctor' ? 'د. سارة حسن' : 'منى فتحي',
+          createdAt: nowIso(),
+          updatedAt: nowIso(),
+          ...body,
+        } as unknown as Phase2State['toothEntries'][number];
+        p2().toothEntries.push(entry);
+        return omit(entry, 'patientId');
+      },
+    ],
+    [
+      'PUT',
+      /^\/dashboard\/chart\/([^/]+)$/,
+      ({ params, body, role }) => {
+        const entry = toothOrThrow(params[0], role);
+        if (!validTooth(Number(body['tooth']))) throw new ApiError(400, 'VALIDATION_FAILED');
+        Object.assign(entry, body, { updatedAt: nowIso() });
+        return omit(entry, 'patientId');
+      },
+    ],
+    [
+      'DELETE',
+      /^\/dashboard\/chart\/([^/]+)$/,
+      ({ params, role }) => {
+        const entry = toothOrThrow(params[0], role);
+        p2().toothEntries = p2().toothEntries.filter((t) => t.id !== entry.id);
+        return null;
+      },
+    ],
+
     // ---- reviews ----
     [
       'GET',
@@ -1166,4 +1241,4 @@ export function phase2Routes(backend: MockBackend): [string, RegExp, Handler][] 
       })
       .filter((p) => p.lastVisitAt && DateTime.fromISO(p.lastVisitAt) <= cutoff && !p.upcoming);
   }
-}
+            }

@@ -142,6 +142,19 @@ describe('Phase 2 API services', () => {
     expectReq('PUT', '/dashboard/records/e1');
     api.deleteRecord('e1').subscribe();
     expectReq('DELETE', '/dashboard/records/e1');
+    let chart: unknown;
+    api.chart('u1', 'f1').subscribe((entries) => (chart = entries));
+    const chartReq = expectReq('GET', '/dashboard/patients/u1/chart', undefined, {
+      entries: [{ id: 't1' }],
+    });
+    expect(chartReq.params.toString()).toBe('familyMemberId=f1');
+    expect(chart).toEqual([{ id: 't1' }]);
+    api.createToothEntry('u1', { tooth: 36 } as never).subscribe();
+    expectReq('POST', '/dashboard/patients/u1/chart');
+    api.updateToothEntry('t1', { tooth: 36 } as never).subscribe();
+    expectReq('PUT', '/dashboard/chart/t1');
+    api.deleteToothEntry('t1').subscribe();
+    expectReq('DELETE', '/dashboard/chart/t1');
     api.uploadAttachment('e1', new File(['x'], 'a.pdf')).subscribe();
     const req = http.expectOne(`${API_ROOT}/dashboard/records/e1/attachment`);
     expect(req.request.method).toBe('PUT');

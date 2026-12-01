@@ -1,0 +1,226 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { MatButton } from '@angular/material/button';
+import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+import { MatFormField, MatLabel } from '@angular/material/form-field';
+import { MatInput } from '@angular/material/input';
+import { MatOption, MatSelect } from '@angular/material/select';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { switchMap } from 'rxjs';
+
+import { PatientsApi } from '../../core/api/patients.api';
+import { LanguageService } from '../../core/i18n/language.service';
+import { ToastService } from '../../core/http/toast.service';
+import { ClinicTime } from '../../core/time/clinic-time.service';
+import { CONSENT_TEMPLATES, ConsentTemplateId, renderConsentPng } from './consent-form';
+
+export interface ConsentDialogData {
+  userId: string;
+  familyMemberId: string | null;
+  patientName: string;
+}
+
+/** A consent form the patient signs on screen. Saved as a private PNG attachment on the record. */
+@Component({
+  selector: 'app-consent-dialog',
+  imports: [
+    ReactiveFormsModule,
+    MatDialogModule,
+    MatButton,
+    MatFormField,
+    MatLabel,
+    MatInput,
+    MatSelect,
+    MatOption,
+    TranslatePipe,
+  ],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <h2 mat-dialog-title>{{ 'consent.title' | translate }}</h2>
+    <mat-dialog-content>
+      <form [formGroup]="form" class="form">
+        <mat-form-field appearance="outline">
+          <mat-label>{{ 'consent.template' | translate }}</mat-label>
+          <mat-select formControlName="template" (selectionChange)="pick($event.value)">
+            @for (t of templates; track t) {
+              <mat-option [value]="t">{{
+                'consent.templates.' + t + '.name' | translate
+              }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>{{ 'consent.text' | translate }}</mat-label>
+          <textarea matInput rows="7" dir="auto" formControlName="text"></textarea>
+        </mat-form-field>
+      </form>
+      <div class="sign-label">{{ 'consent.signHere' | translate }}</div>
+      <canvas
+        #pad
+        class="pad"
+        width="520"
+        height="200"
+        (pointerdown)="down($event)"
+        (pointermove)="move($event)"
+        (pointerup)="up()"
+        (pointerleave)="up()"
+      ></canvas>
+      <button mat-button type="button" (click)="clear()">{{ 'consent.clear' | translate }}</button>
+    </mat-dialog-content>
+    <mat-dialog-actions align="end">
+      <button mat-button type="button" mat-dialog-close>{{ 'common.cancel' | translate }}</button>
+      <button
+        mat-flat-button
+        type="button"
+        [disabled]="saving() || form.invalid || !signed()"
+        (click)="save()"
+      >
+        {{ 'consent.save' | translate }}
+      </button>
+    </mat-dialog-actions>
+  `,
+  styles: `
+    .form {
+      display: grid;
+      gap: 4px;
+      min-inline-size: min(560px, 80vw);
+    }
+    .sign-label {
+      font: var(--mat-sys-label-large);
+      margin-block: 4px;
+    }
+    .pad {
+      display: block;
+      inline-size: 100%;
+      max-inline-size: 520px;
+      block-size: 200px;
+      border: 1px dashed var(--mat-sys-outline);
+      border-radius: 8px;
+      background: #fff;
+      touch-action: none;
+      cursor: crosshair;
+    }
+  `,
+})
+export class ConsentDialog {
+  protected readonly data = inject<ConsentDialogData>(MAT_DIALOG_DATA);
+  private readonly ref = inject(MatDialogRef<ConsentDialog, boolean>);
+  private readonly fb = inject(FormBuilder);
+  private readonly api = inject(PatientsApi);
+  private readonly translate = inject(TranslateService);
+  private readonly language = inject(LanguageService);
+  private readonly clinicTime = inject(ClinicTime);
+  private readonly toast = inject(ToastService);
+
+  protected readonly templates = CONSENT_TEMPLATES;
+  protected readonly saving = signal(false);
+  protected readonly signed = signal(false);
+  private readonly pad = viewChild.required<ElementRef<HTMLCanvasElement>>('pad');
+  private drawing = false;
+
+  protected readonly form = this.fb.nonNullable.group({
+    template: ['general' as ConsentTemplateId],
+    text: [this.templateText('general'), Validators.required],
+  });
+
+  private templateText(id: ConsentTemplateId): string {
+    return this.translate.instant(`consent.templates.${id}.text`);
+  }
+
+  protected pick(id: ConsentTemplateId): void {
+    this.form.controls.text.setValue(this.templateText(id));
+  }
+
+  private point(e: PointerEvent): { x: number; y: number } {
+    const canvas = this.pad().nativeElement;
+    const r = canvas.getBoundingClientRect();
+    return {
+      x: ((e.clientX - r.left) / r.width) * canvas.width,
+      y: ((e.clientY - r.top) / r.height) * canvas.height,
+    };
+  }
+
+  protected down(e: PointerEvent): void {
+    const ctx = this.pad().nativeElement.getContext('2d');
+    if (!ctx) return;
+    this.drawing = true;
+    this.pad().nativeElement.setPointerCapture(e.pointerId);
+    ctx.lineWidth = 3;
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = '#111';
+    const p = this.point(e);
+    ctx.beginPath();
+    ctx.moveTo(p.x, p.y);
+    ctx.lineTo(p.x + 0.1, p.y);
+    ctx.stroke();
+    this.signed.set(true);
+  }
+
+  protected move(e: PointerEvent): void {
+    if (!this.drawing) return;
+    const ctx = this.pad().nativeElement.getContext('2d');
+    if (!ctx) return;
+    const p = this.point(e);
+    ctx.lineTo(p.x, p.y);
+    ctx.stroke();
+  }
+
+  protected up(): void {
+    this.drawing = false;
+  }
+
+  protected clear(): void {
+    const canvas = this.pad().nativeElement;
+    canvas.getContext('2d')?.clearRect(0, 0, canvas.width, canvas.height);
+    this.signed.set(false);
+  }
+
+  protected save(): void {
+    if (this.saving() || this.form.invalid || !this.signed()) return;
+    const t = (key: string) => this.translate.instant(key);
+    const v = this.form.getRawValue();
+    const title = t(`consent.templates.${v.template}.name`);
+    this.saving.set(true);
+    renderConsentPng({
+      title,
+      text: v.text.trim(),
+      patientName: this.data.patientName,
+      dateText: this.clinicTime.date(new Date().toISOString()),
+      rtl: this.language.language() === 'ar',
+      labels: {
+        patient: t('consent.patient'),
+        date: t('consent.date'),
+        signature: t('consent.signature'),
+      },
+      signature: this.pad().nativeElement,
+    })
+      .then((blob) => {
+        const file = new File([blob], 'consent.png', { type: 'image/png' });
+        this.api
+          .createRecord(this.data.userId, {
+            kind: 'Attachment',
+            title: `${t('consent.recordPrefix')}: ${title}`,
+            body: null,
+            visibleToPatient: false,
+            appointmentId: null,
+            familyMemberId: this.data.familyMemberId,
+          })
+          .pipe(switchMap((entry) => this.api.uploadAttachment(entry.id, file)))
+          .subscribe({
+            next: () => this.ref.close(true),
+            error: () => this.saving.set(false),
+          });
+      })
+      .catch(() => {
+        this.saving.set(false);
+        this.toast.failure('consent.failed');
+      });
+  }
+}

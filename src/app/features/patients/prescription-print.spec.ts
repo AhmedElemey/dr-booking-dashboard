@@ -1,0 +1,48 @@
+import { RecordEntry } from '../../core/api/phase2.models';
+import { escapeHtml, prescriptionHtml } from './prescription-print';
+
+const labels = {
+  title: 'Prescription',
+  patient: 'Patient',
+  doctor: 'Doctor',
+  date: 'Date',
+  signature: 'Signature',
+};
+
+const entry: RecordEntry = {
+  id: 'r1',
+  kind: 'Prescription',
+  title: 'Amoxicillin <500mg>',
+  body: 'Take 1 tablet 3x daily & rest',
+  doctorName: 'Dr. Mona',
+  visibleToPatient: true,
+  createdAt: '2026-12-01T10:00:00Z',
+};
+
+describe('prescription print', () => {
+  it('escapes html', () => {
+    expect(escapeHtml(`<a href="x">&'`)).toBe('&lt;a href=&quot;x&quot;&gt;&amp;&#39;');
+  });
+
+  it('builds an escaped, direction-aware page', () => {
+    const html = prescriptionHtml(entry, 'Sara <b>', '1 Dec 2026', 'ar', labels);
+    expect(html).toContain('dir="rtl"');
+    expect(html).toContain('Amoxicillin &lt;500mg&gt;');
+    expect(html).toContain('Take 1 tablet 3x daily &amp; rest');
+    expect(html).toContain('Sara &lt;b&gt;');
+    expect(html).not.toContain('<b>');
+    expect(html).toContain('Dr. Mona');
+  });
+
+  it('uses ltr for English and falls back to the author name', () => {
+    const html = prescriptionHtml(
+      { ...entry, doctorName: null, authorName: 'Front desk' },
+      'Sara',
+      'd',
+      'en',
+      labels,
+    );
+    expect(html).toContain('dir="ltr"');
+    expect(html).toContain('Front desk');
+  });
+});

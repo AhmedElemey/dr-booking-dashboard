@@ -34,6 +34,12 @@ describe('prescription print', () => {
     expect(html).toContain('Dr. Mona');
   });
 
+  it('prints the clinic name when given, escaped', () => {
+    const html = prescriptionHtml(entry, 'Sara', 'd', 'en', labels, 'Noor <Clinic>');
+    expect(html).toContain('Noor &lt;Clinic&gt;');
+    expect(prescriptionHtml(entry, 'Sara', 'd', 'en', labels)).not.toContain('class="clinic"');
+  });
+
   it('uses ltr for English and falls back to the author name', () => {
     const html = prescriptionHtml(
       { ...entry, doctorName: null, authorName: 'Front desk' },

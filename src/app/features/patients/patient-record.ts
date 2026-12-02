@@ -16,7 +16,7 @@ import { MatInput } from '@angular/material/input';
 import { MatProgressBar } from '@angular/material/progress-bar';
 import { MatOption, MatSelect } from '@angular/material/select';
 import { RouterLink } from '@angular/router';
-import { TranslatePipe } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { filter, switchMap } from 'rxjs';
 
 import { PatientsApi } from '../../core/api/patients.api';
@@ -28,6 +28,8 @@ import { ClinicTime } from '../../core/time/clinic-time.service';
 import { ConfirmDialog } from '../../shared/confirm-dialog';
 import { StatusChip } from '../../shared/status-chip';
 import { DentalChart } from './dental-chart';
+import { LanguageService } from '../../core/i18n/language.service';
+import { prescriptionHtml, printPrescription, recordSubjectName } from './prescription-print';
 import { RecordDialog } from './record-dialog';
 
 const EXTENSIONS: Record<string, string> = {
@@ -240,6 +242,12 @@ const KIND_ICONS: Record<string, string> = {
                       >{{ 'records.openAttachment' | translate }}
                     </button>
                   }
+                  @if (r.kind === 'Prescription') {
+                    <button mat-button type="button" class="print" (click)="print(r)">
+                      <mat-icon aria-hidden="true">print</mat-icon
+                      >{{ 'records.printPrescription' | translate }}
+                    </button>
+                  }
                   <div class="muted small">
                     {{ clinicTime.date(r.createdAt) }}
                     @if (r.authorName || r.doctorName) {
@@ -374,7 +382,8 @@ const KIND_ICONS: Record<string, string> = {
       margin: 6px 0;
       white-space: pre-wrap;
     }
-    .attachment {
+    .attachment,
+    .print {
       display: inline-flex;
       align-items: center;
       gap: 4px;
@@ -389,6 +398,8 @@ export class PatientRecord {
   private readonly toast = inject(ToastService);
   private readonly auth = inject(AuthService);
   protected readonly clinicTime = inject(ClinicTime);
+  private readonly translate = inject(TranslateService);
+  private readonly language = inject(LanguageService);
 
   /** Route parameter `:id` (the patient's user id). */
   readonly id = input.required<string>();
@@ -455,6 +466,31 @@ export class PatientRecord {
       },
       error: () => this.downloadingId.set(null),
     });
+  }
+
+  /** The name on printed documents: the family member the record is about, else the account holder. */
+  protected subjectName(familyMemberId: string | null): string {
+    const d = this.detail();
+    return recordSubjectName(d?.patient, d?.familyMembers ?? [], familyMemberId);
+  }
+
+  /** Opens a printable page for a prescription entry. */
+  protected print(entry: RecordEntry): void {
+    const t = (key: string) => this.translate.instant(key);
+    const html = prescriptionHtml(
+      entry,
+      this.subjectName(entry.familyMemberId ?? (this.memberId() || null)),
+      this.clinicTime.date(entry.createdAt),
+      this.language.language(),
+      {
+        title: t('records.prescriptionTitle'),
+        patient: t('records.printPatient'),
+        doctor: t('records.printDoctor'),
+        date: t('records.printDate'),
+        signature: t('records.printSignature'),
+      },
+    );
+    if (!printPrescription(html)) this.toast.error(t('records.printBlocked'));
   }
 
   protected saveMedical(): void {

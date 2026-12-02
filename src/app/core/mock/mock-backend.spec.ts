@@ -47,21 +47,21 @@ describe('mock backend (phase 2)', () => {
 
   it('adds, lists, rejects duplicates of and deletes holidays', async () => {
     const created = await call('POST', '/dashboard/holidays', {
-      date: '2026-12-05',
+      date: '2031-03-14',
       nameAr: 'يوم العيادة',
       nameEn: 'Clinic day',
     });
     const duplicate = await fail(
-      call('POST', '/dashboard/holidays', { date: '2026-12-05', nameAr: 'ا', nameEn: 'a' }),
+      call('POST', '/dashboard/holidays', { date: '2031-03-14', nameAr: 'ا', nameEn: 'a' }),
     );
     expect(duplicate.status).toBe(400);
     const list = await call<{ id: string; date: string }[]>(
       'GET',
-      '/dashboard/holidays?clinicId=x&year=2026',
+      '/dashboard/holidays?clinicId=x&year=2031',
     );
     expect(list.some((h) => h.id === created.id)).toBe(true);
     await call('DELETE', `/dashboard/holidays/${created.id}`);
-    const after = await call<{ id: string }[]>('GET', '/dashboard/holidays?clinicId=x&year=2026');
+    const after = await call<{ id: string }[]>('GET', '/dashboard/holidays?clinicId=x&year=2031');
     expect(after.some((h) => h.id === created.id)).toBe(false);
   });
 
@@ -191,7 +191,7 @@ describe('mock backend (phase 2)', () => {
   });
 
   it('reports a duplicate holiday as a field error', async () => {
-    const holiday = { date: '2026-12-06', nameAr: 'ا', nameEn: 'a' };
+    const holiday = { date: '2031-03-15', nameAr: 'ا', nameEn: 'a' };
     await call('POST', '/dashboard/holidays', holiday);
     const dup = await fail(call('POST', '/dashboard/holidays', holiday));
     expect(dup.error.errors.date).toEqual(['This date is already a holiday.']);
@@ -233,7 +233,7 @@ describe('mock backend (phase 2)', () => {
     expect('paymentId' in res).toBe(false);
   });
 
-  it('liveQueue: today\'s queue is ordered with the doctor first, then checked-in, then upcoming', async () => {
+  it("liveQueue: today's queue is ordered with the doctor first, then checked-in, then upcoming", async () => {
     const queue = await call<{ appointment: { status: string }; position: number }[]>(
       'GET',
       '/dashboard/appointments/queue',
@@ -273,9 +273,7 @@ describe('mock backend (phase 2)', () => {
     expect(checkedIn.status).toBe('CheckedIn');
     expect(checkedIn.checkedInAt).toBeTruthy();
 
-    const secondCheckIn = await fail(
-      call('POST', `/dashboard/appointments/${visit.id}/check-in`),
-    );
+    const secondCheckIn = await fail(call('POST', `/dashboard/appointments/${visit.id}/check-in`));
     expect(secondCheckIn.status).toBe(409);
 
     const started = await call<{ status: string; startedAt: string | null }>(
@@ -300,9 +298,10 @@ describe('mock backend (phase 2)', () => {
 
   it('liveQueue: one patient per doctor at a time', async () => {
     const today = DateTime.now().setZone(MOCK_TZ).toISODate()!;
-    const queue = await call<
-      { appointment: { status: string; doctor: { id: string } } }[]
-    >('GET', '/dashboard/appointments/queue');
+    const queue = await call<{ appointment: { status: string; doctor: { id: string } } }[]>(
+      'GET',
+      '/dashboard/appointments/queue',
+    );
     const busyDoctors = new Set(
       queue
         .filter((e) => e.appointment.status === 'InProgress')

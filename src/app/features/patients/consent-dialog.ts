@@ -13,7 +13,7 @@ import { MatFormField, MatLabel } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { MatOption, MatSelect } from '@angular/material/select';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { switchMap } from 'rxjs';
+import { EMPTY, catchError, switchMap, throwError } from 'rxjs';
 
 import { PatientsApi } from '../../core/api/patients.api';
 import { LanguageService } from '../../core/i18n/language.service';
@@ -212,7 +212,20 @@ export class ConsentDialog {
             appointmentId: null,
             familyMemberId: this.data.familyMemberId,
           })
-          .pipe(switchMap((entry) => this.api.uploadAttachment(entry.id, file)))
+          .pipe(
+            switchMap((entry) =>
+              this.api.uploadAttachment(entry.id, file).pipe(
+                // The entry exists before the image does. If the upload fails, remove the empty
+                // entry so the record is not left with a consent that has no signed form.
+                catchError((error: unknown) =>
+                  this.api.deleteRecord(entry.id).pipe(
+                    catchError(() => EMPTY),
+                    switchMap(() => throwError(() => error)),
+                  ),
+                ),
+              ),
+            ),
+          )
           .subscribe({
             next: () => this.ref.close(true),
             error: () => this.saving.set(false),

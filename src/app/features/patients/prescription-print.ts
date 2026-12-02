@@ -40,6 +40,7 @@ export function prescriptionHtml(
   dateText: string,
   lang: string,
   labels: PrescriptionLabels,
+  clinicName = '',
 ): string {
   const dir = lang === 'ar' ? 'rtl' : 'ltr';
   const doctor = entry.doctorName || entry.authorName || '';
@@ -52,6 +53,7 @@ export function prescriptionHtml(
 <style>
   @page { size: A4; margin: 18mm; }
   body { font-family: system-ui, "Segoe UI", Tahoma, Arial, sans-serif; color: #111; line-height: 1.5; }
+  .clinic { font-size: 20px; font-weight: 700; margin: 0 0 6px; }
   h1 { font-size: 22px; margin: 0 0 4px; }
   .meta { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 16px 0; font-size: 14px; }
   .meta dt { color: #555; }
@@ -64,6 +66,7 @@ export function prescriptionHtml(
 </style>
 </head>
 <body>
+${clinicName ? `<div class="clinic">${escapeHtml(clinicName)}</div>` : ''}
 <h1>${escapeHtml(labels.title)}</h1>
 <dl class="meta">
   <dt>${escapeHtml(labels.patient)}</dt><dd>${escapeHtml(patientName)}</dd>

@@ -651,6 +651,8 @@
     "signedByGuardian": "Signed by guardian",
     "locked": "Locked",
     "recordPrefix": "Consent",
+    "appointment": "Appointment and doctor",
+    "noAppointment": "No appointment",
     "saved": "Consent form saved to the record.",
     "failed": "Could not create the consent image.",
     "templates": {
@@ -715,6 +717,7 @@
     "body": "Details",
     "attach": "Attach file",
     "attachHint": "PDF, JPG or PNG, up to 10 MB",
+    "consentNeedsFile": "A consent needs the signed paper form: upload a photo or PDF of it",
     "hasAttachment": "A file is already attached; pick one to replace it",
     "attachmentInvalid": "The file must be a PDF, JPG or PNG of at most 10 MB."
   },

@@ -1,5 +1,18 @@
 import { RecordEntry } from '../../core/api/phase2.models';
 
+/** Who a record is about: the family member it belongs to, else the account holder. */
+export function recordSubjectName(
+  patient: { fullName?: string | null; phone?: string | null } | undefined,
+  members: { id: string; fullName: string }[],
+  familyMemberId: string | null | undefined,
+): string {
+  if (familyMemberId) {
+    const member = members.find((m) => m.id === familyMemberId);
+    if (member?.fullName) return member.fullName;
+  }
+  return patient?.fullName || patient?.phone || '';
+}
+
 export interface PrescriptionLabels {
   title: string;
   patient: string;

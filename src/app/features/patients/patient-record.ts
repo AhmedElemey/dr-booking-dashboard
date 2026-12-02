@@ -528,7 +528,7 @@ export class PatientRecord {
     const html = prescriptionHtml(
       entry,
       this.subjectName(entry.familyMemberId ?? (this.memberId() || null)),
-      this.clinicTime.date(entry.createdAt),
+      this.clinicTime.dateLong(entry.createdAt),
       this.language.language(),
       {
         title: t('records.prescriptionTitle'),
@@ -594,6 +594,7 @@ export class PatientRecord {
           familyMemberId: this.memberId() || null,
           patientName: this.subjectName(this.memberId() || null),
           guardianName: this.guardianName(),
+          appointments: this.detail()?.appointments ?? [],
         },
         maxWidth: '96vw',
       })

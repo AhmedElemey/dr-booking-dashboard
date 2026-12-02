@@ -17,6 +17,7 @@ import { EMPTY, catchError, from, map, of, switchMap, throwError } from 'rxjs';
 
 import { ClinicApi } from '../../core/api/clinic.api';
 import { PatientsApi } from '../../core/api/patients.api';
+import { PatientAppointment } from '../../core/api/phase2.models';
 import { AuthService } from '../../core/auth/auth.service';
 import { BRAND } from '../../core/config/brand';
 import { LanguageService } from '../../core/i18n/language.service';
@@ -30,6 +31,8 @@ export interface ConsentDialogData {
   patientName: string;
   /** The account holder who signs for a child; null when the patient signs. */
   guardianName: string | null;
+  /** The patient's appointments, for choosing the doctor named on the form. */
+  appointments: PatientAppointment[];
 }
 
 /** A consent form the patient signs on screen. Saved as a private PNG attachment on the record. */
@@ -58,6 +61,17 @@ export interface ConsentDialogData {
               <mat-option [value]="t">{{
                 'consent.templates.' + t + '.name' | translate
               }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>{{ 'consent.appointment' | translate }}</mat-label>
+          <mat-select formControlName="appointmentId">
+            <mat-option value="">{{ 'consent.noAppointment' | translate }}</mat-option>
+            @for (a of data.appointments; track a.id) {
+              <mat-option [value]="a.id"
+                >{{ clinicTime.date(a.startsAt, a.timezone) }} - {{ a.doctor.name }}</mat-option
+              >
             }
           </mat-select>
         </mat-form-field>
@@ -121,7 +135,7 @@ export class ConsentDialog {
   private readonly api = inject(PatientsApi);
   private readonly translate = inject(TranslateService);
   private readonly language = inject(LanguageService);
-  private readonly clinicTime = inject(ClinicTime);
+  protected readonly clinicTime = inject(ClinicTime);
   private readonly toast = inject(ToastService);
   private readonly clinicApi = inject(ClinicApi);
   private readonly auth = inject(AuthService);
@@ -135,7 +149,20 @@ export class ConsentDialog {
   protected readonly form = this.fb.nonNullable.group({
     template: ['general' as ConsentTemplateId],
     text: [this.templateText('general'), Validators.required],
+    appointmentId: [this.todaysAppointmentId()],
   });
+
+  /** Today's appointment (not cancelled), so the doctor on the form is the one seeing the patient. */
+  private todaysAppointmentId(): string {
+    const today = this.clinicTime.today();
+    const match = this.data.appointments.find(
+      (a) =>
+        a.status !== 'Cancelled' &&
+        a.status !== 'NoShow' &&
+        this.clinicTime.dateKey(a.startsAt, a.timezone) === today,
+    );
+    return match?.id ?? '';
+  }
 
   private templateText(id: ConsentTemplateId): string {
     return this.translate.instant(`consent.templates.${id}.text`);
@@ -199,6 +226,8 @@ export class ConsentDialog {
     const now = new Date().toISOString();
     const user = this.auth.user();
     const guardian = this.data.guardianName;
+    const appointment = this.data.appointments.find((a) => a.id === v.appointmentId);
+    const doctorName = appointment?.doctor.name ?? (user?.role === 'Doctor' ? user.fullName : null);
     this.clinicApi
       .get()
       .pipe(
@@ -210,10 +239,10 @@ export class ConsentDialog {
               title,
               text: v.text.trim(),
               patientName: this.data.patientName,
-              dateText: this.clinicTime.date(now),
+              dateText: this.clinicTime.dateLong(now),
               timeText: this.clinicTime.time(now),
               clinicName,
-              doctorName: user?.role === 'Doctor' ? user.fullName : null,
+              doctorName,
               guardianName: guardian,
               rtl: lang === 'ar',
               labels: {
@@ -241,7 +270,7 @@ export class ConsentDialog {
               title: `${t('consent.recordPrefix')}: ${title}`,
               body: null,
               visibleToPatient: false,
-              appointmentId: null,
+              appointmentId: appointment?.id ?? null,
               familyMemberId: this.data.familyMemberId,
             })
             .pipe(

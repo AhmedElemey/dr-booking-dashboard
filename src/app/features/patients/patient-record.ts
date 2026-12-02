@@ -17,11 +17,14 @@ import { MatProgressBar } from '@angular/material/progress-bar';
 import { MatOption, MatSelect } from '@angular/material/select';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { filter, switchMap } from 'rxjs';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { catchError, filter, of, switchMap } from 'rxjs';
 
+import { ClinicApi } from '../../core/api/clinic.api';
 import { PatientsApi } from '../../core/api/patients.api';
 import { PatientDetail, RecordEntry } from '../../core/api/phase2.models';
 import { AuthService } from '../../core/auth/auth.service';
+import { BRAND } from '../../core/config/brand';
 import { ToastService } from '../../core/http/toast.service';
 import { saveBlob } from '../../core/util/download';
 import { ClinicTime } from '../../core/time/clinic-time.service';
@@ -415,6 +418,7 @@ export class PatientRecord {
   protected readonly clinicTime = inject(ClinicTime);
   private readonly translate = inject(TranslateService);
   private readonly language = inject(LanguageService);
+  private readonly clinicApi = inject(ClinicApi);
 
   /** Route parameter `:id` (the patient's user id). */
   readonly id = input.required<string>();
@@ -426,6 +430,8 @@ export class PatientRecord {
   /** '' = the account holder; otherwise a family member id. */
   protected readonly memberId = signal('');
   protected readonly downloadingId = signal<string | null>(null);
+  /** Clinic names for the printed prescription; loaded once so printing stays synchronous. */
+  private readonly clinicNames = signal<{ ar: string; en: string } | null>(null);
   protected readonly canEditAll = computed(() => this.auth.role() === 'ClinicStaff');
 
   protected readonly medical = this.fb.nonNullable.group({
@@ -436,6 +442,15 @@ export class PatientRecord {
   });
 
   constructor() {
+    this.clinicApi
+      .get()
+      .pipe(
+        catchError(() => of(null)),
+        takeUntilDestroyed(),
+      )
+      .subscribe((clinic) => {
+        if (clinic) this.clinicNames.set({ ar: clinic.nameAr, en: clinic.nameEn });
+      });
     effect(() => {
       this.load(this.id(), this.memberId());
     });
@@ -501,13 +516,19 @@ export class PatientRecord {
     return recordSubjectName(d?.patient, d?.familyMembers ?? [], familyMemberId);
   }
 
+  private clinicName(): string {
+    const names = this.clinicNames();
+    const lang = this.language.language();
+    return (names && (lang === 'ar' ? names.ar : names.en)) || BRAND.name[lang];
+  }
+
   /** Opens a printable page for a prescription entry. */
   protected print(entry: RecordEntry): void {
     const t = (key: string) => this.translate.instant(key);
     const html = prescriptionHtml(
       entry,
       this.subjectName(entry.familyMemberId ?? (this.memberId() || null)),
-      this.clinicTime.date(entry.createdAt),
+      this.clinicTime.dateLong(entry.createdAt),
       this.language.language(),
       {
         title: t('records.prescriptionTitle'),
@@ -516,6 +537,7 @@ export class PatientRecord {
         date: t('records.printDate'),
         signature: t('records.printSignature'),
       },
+      this.clinicName(),
     );
     if (!printPrescription(html)) this.toast.error(t('records.printBlocked'));
   }
@@ -572,6 +594,7 @@ export class PatientRecord {
           familyMemberId: this.memberId() || null,
           patientName: this.subjectName(this.memberId() || null),
           guardianName: this.guardianName(),
+          appointments: this.detail()?.appointments ?? [],
         },
         maxWidth: '96vw',
       })

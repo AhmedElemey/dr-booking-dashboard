@@ -8,14 +8,20 @@ import { MatInput } from '@angular/material/input';
 import { MatOption, MatSelect } from '@angular/material/select';
 import { MatSlideToggle } from '@angular/material/slide-toggle';
 import { TranslatePipe } from '@ngx-translate/core';
-import { Observable, of, switchMap } from 'rxjs';
+import { Observable, catchError, of, switchMap, throwError } from 'rxjs';
 
 import { PatientsApi } from '../../core/api/patients.api';
 import { PatientAppointment, RecordEntry, RecordKind } from '../../core/api/phase2.models';
 import { ToastService } from '../../core/http/toast.service';
 import { ClinicTime } from '../../core/time/clinic-time.service';
 
-export const RECORD_KINDS: RecordKind[] = ['Note', 'Diagnosis', 'Prescription', 'Attachment'];
+export const RECORD_KINDS: RecordKind[] = [
+  'Note',
+  'Diagnosis',
+  'Prescription',
+  'Attachment',
+  'Consent',
+];
 export const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024;
 export const ATTACHMENT_TYPES = ['application/pdf', 'image/jpeg', 'image/png'];
 
@@ -175,6 +181,10 @@ export class RecordDialog {
       return;
     }
     const v = this.form.getRawValue();
+    if (v.kind === 'Consent' && !this.pickedFile() && !this.data.entry?.attachmentUrl) {
+      this.toast.failure('records.consentNeedsFile');
+      return;
+    }
     const body = {
       kind: v.kind,
       title: v.title.trim(),
@@ -189,7 +199,23 @@ export class RecordDialog {
       ? this.api.updateRecord(this.data.entry.id, body)
       : this.api.createRecord(this.data.userId, body);
     saved$
-      .pipe(switchMap((entry) => (file ? this.api.uploadAttachment(entry.id, file) : of(entry))))
+      .pipe(
+        switchMap((entry) =>
+          file
+            ? this.api.uploadAttachment(entry.id, file).pipe(
+                // A new consent without its signed form must not stay in the record.
+                catchError((error: unknown) =>
+                  v.kind === 'Consent' && !this.data.entry
+                    ? this.api.deleteRecord(entry.id).pipe(
+                        catchError(() => of(null)),
+                        switchMap(() => throwError(() => error)),
+                      )
+                    : throwError(() => error),
+                ),
+              )
+            : of(entry),
+        ),
+      )
       .subscribe({
         next: () => this.ref.close(true),
         error: () => this.saving.set(false),

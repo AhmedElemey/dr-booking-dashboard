@@ -651,6 +651,8 @@
     "signedByGuardian": "وقّعه ولي الأمر",
     "locked": "مقفول",
     "recordPrefix": "إقرار",
+    "appointment": "الموعد والدكتور",
+    "noAppointment": "من غير موعد",
     "saved": "تم حفظ إقرار الموافقة في ملف المريض.",
     "failed": "تعذر إنشاء صورة الإقرار.",
     "templates": {
@@ -715,6 +717,7 @@
     "body": "التفاصيل",
     "attach": "إرفاق ملف",
     "attachHint": "PDF أو JPG أو PNG، حتى 10 ميجابايت",
+    "consentNeedsFile": "الإقرار لازم يتصوّر: ارفع صورة أو PDF للإقرار الورقي الموقّع",
     "hasAttachment": "يوجد ملف مرفق بالفعل؛ اختر ملفًا لاستبداله",
     "attachmentInvalid": "يجب أن يكون الملف PDF أو JPG أو PNG بحجم لا يزيد عن 10 ميجابايت."
   },

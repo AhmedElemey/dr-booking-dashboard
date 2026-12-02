@@ -30,6 +30,7 @@ import { StatusChip } from '../../shared/status-chip';
 import { DentalChart } from './dental-chart';
 import { LanguageService } from '../../core/i18n/language.service';
 import { prescriptionHtml, printPrescription, recordSubjectName } from './prescription-print';
+import { ConsentDialog } from './consent-dialog';
 import { RecordDialog } from './record-dialog';
 
 const EXTENSIONS: Record<string, string> = {
@@ -202,9 +203,14 @@ const KIND_ICONS: Record<string, string> = {
           <section class="panel box" aria-labelledby="entries-h">
             <div class="row between">
               <h2 id="entries-h">{{ 'records.entries' | translate }}</h2>
-              <button mat-flat-button type="button" (click)="open()">
-                <mat-icon>add</mat-icon>{{ 'records.add' | translate }}
-              </button>
+              <span class="row-actions">
+                <button mat-stroked-button type="button" (click)="openConsent()">
+                  <mat-icon>draw</mat-icon>{{ 'consent.new' | translate }}
+                </button>
+                <button mat-flat-button type="button" (click)="open()">
+                  <mat-icon>add</mat-icon>{{ 'records.add' | translate }}
+                </button>
+              </span>
             </div>
             @if (d.records.length === 0) {
               <p class="muted">{{ 'records.empty' | translate }}</p>
@@ -533,6 +539,24 @@ export class PatientRecord {
       .pipe(filter((saved) => saved === true))
       .subscribe(() => {
         this.toast.success('records.saved');
+        this.reload();
+      });
+  }
+
+  protected openConsent(): void {
+    this.dialog
+      .open(ConsentDialog, {
+        data: {
+          userId: this.id(),
+          familyMemberId: this.memberId() || null,
+          patientName: this.subjectName(this.memberId() || null),
+        },
+        maxWidth: '96vw',
+      })
+      .afterClosed()
+      .pipe(filter((saved) => saved === true))
+      .subscribe(() => {
+        this.toast.success('consent.saved');
         this.reload();
       });
   }

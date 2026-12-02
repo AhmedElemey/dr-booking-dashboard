@@ -28,6 +28,7 @@ export const KNOWN_ERROR_CODES = [
   'VIDEO_NOT_OPEN',
   'ALREADY_WAITING',
   'PROVIDER_ERROR',
+  'RECORD_LOCKED',
   'INTERNAL_ERROR',
 ] as const;
 

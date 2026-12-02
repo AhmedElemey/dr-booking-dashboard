@@ -34,8 +34,22 @@ export interface ConsentImageInput {
   text: string;
   patientName: string;
   dateText: string;
+  /** Clock time of signing, shown next to the date. */
+  timeText: string;
+  clinicName: string;
+  /** The doctor when a doctor is signed in; the line is left out otherwise. */
+  doctorName: string | null;
+  /** The guardian who signs for a child patient; null when the patient signs. */
+  guardianName: string | null;
   rtl: boolean;
-  labels: { patient: string; date: string; signature: string };
+  labels: {
+    patient: string;
+    date: string;
+    time: string;
+    doctor: string;
+    guardian: string;
+    signature: string;
+  };
   /** Signature drawn by the patient, as a canvas to copy from; null when nothing was drawn. */
   signature: HTMLCanvasElement | null;
 }
@@ -52,7 +66,14 @@ export function renderConsentPng(input: ConsentImageInput): Promise<Blob> {
     `${weight} ${size}px system-ui, "Segoe UI", Tahoma, Arial, sans-serif`;
   ctx.font = font(30);
   const lines = wrapLines(input.text, width - margin * 2, (s) => ctx.measureText(s).width);
-  const height = Math.max(1754, 360 + lines.length * lineHeight + 420);
+  const details: string[] = [
+    `${input.labels.patient}: ${input.patientName}`,
+    ...(input.guardianName ? [`${input.labels.guardian}: ${input.guardianName}`] : []),
+    ...(input.doctorName ? [`${input.labels.doctor}: ${input.doctorName}`] : []),
+    `${input.labels.date}: ${input.dateText}   ${input.labels.time}: ${input.timeText}`,
+  ];
+  const textTop = 350 + (details.length - 2) * 45;
+  const height = Math.max(1754, textTop + lines.length * lineHeight + 420);
   canvas.width = width;
   canvas.height = height;
   const c = canvas.getContext('2d')!;
@@ -62,15 +83,16 @@ export function renderConsentPng(input: ConsentImageInput): Promise<Blob> {
   c.direction = input.rtl ? 'rtl' : 'ltr';
   c.textAlign = input.rtl ? 'right' : 'left';
   const x = input.rtl ? width - margin : margin;
+  c.font = font(34, 700);
+  c.fillText(input.clinicName, x, 100);
   c.font = font(46, 700);
-  c.fillText(input.title, x, 130);
+  c.fillText(input.title, x, 175);
   c.font = font(28);
   c.fillStyle = '#444';
-  c.fillText(`${input.labels.patient}: ${input.patientName}`, x, 200);
-  c.fillText(`${input.labels.date}: ${input.dateText}`, x, 245);
+  details.forEach((line, i) => c.fillText(line, x, 245 + i * 45));
   c.fillStyle = '#111';
   c.font = font(30);
-  let y = 330;
+  let y = textTop;
   for (const line of lines) {
     c.fillText(line, x, y);
     y += lineHeight;

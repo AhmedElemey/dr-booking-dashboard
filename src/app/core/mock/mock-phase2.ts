@@ -321,6 +321,11 @@ export function phase2Routes(backend: MockBackend): [string, RegExp, Handler][] 
     return record;
   };
 
+  // A signed consent (kind Consent with its image attached) cannot be edited, replaced or deleted.
+  const assertNotLocked = (record: MockRecord) => {
+    if (record.kind === 'Consent' && record.attachmentUrl) throw new ApiError(409, 'RECORD_LOCKED');
+  };
+
   const validTooth = (n: number) => {
     const quadrant = Math.floor(n / 10);
     const position = n % 10;
@@ -851,7 +856,9 @@ export function phase2Routes(backend: MockBackend): [string, RegExp, Handler][] 
       ({ params, body, role }) => {
         const patient = patientOrThrow(params[0], role);
         if (!body['title'] || !body['kind']) throw new ApiError(400, 'VALIDATION_FAILED');
+        const member = p2().familyMembers.find((f) => f.id === body['familyMemberId']);
         const record = {
+          signedByGuardian: body['kind'] === 'Consent' && member?.relation === 'Child',
           id: backend.id('rec'),
           patientId: patient.id,
           authorUserId: role === 'doctor' ? DOCTOR_USER_ID : STAFF_USER_ID,
@@ -870,6 +877,7 @@ export function phase2Routes(backend: MockBackend): [string, RegExp, Handler][] 
       /^\/dashboard\/records\/([^/]+)\/attachment$/,
       ({ params, role }) => {
         const record = recordOrThrow(params[0], role);
+        assertNotLocked(record);
         record.attachmentUrl = attachmentPath(record.id);
         record.updatedAt = nowIso();
         return { attachmentUrl: record.attachmentUrl };
@@ -895,6 +903,7 @@ export function phase2Routes(backend: MockBackend): [string, RegExp, Handler][] 
       /^\/dashboard\/records\/([^/]+)$/,
       ({ params, body, role }) => {
         const record = recordOrThrow(params[0], role);
+        assertNotLocked(record);
         Object.assign(record, body, { updatedAt: nowIso() });
         return record;
       },
@@ -904,6 +913,7 @@ export function phase2Routes(backend: MockBackend): [string, RegExp, Handler][] 
       /^\/dashboard\/records\/([^/]+)$/,
       ({ params, role }) => {
         const record = recordOrThrow(params[0], role);
+        assertNotLocked(record);
         p2().records = p2().records.filter((r) => r.id !== record.id);
         return null;
       },

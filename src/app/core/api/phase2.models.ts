@@ -151,7 +151,7 @@ export interface MedicalInfo {
   updatedAt?: string | null;
 }
 
-export type RecordKind = 'Note' | 'Diagnosis' | 'Prescription' | 'Attachment';
+export type RecordKind = 'Note' | 'Diagnosis' | 'Prescription' | 'Attachment' | 'Consent';
 
 export interface RecordEntry {
   id: string;
@@ -166,6 +166,8 @@ export interface RecordEntry {
   body?: string | null;
   attachmentUrl?: string | null;
   visibleToPatient: boolean;
+  /** Set by the server on a consent for a child: the guardian signed it. */
+  signedByGuardian?: boolean;
   createdAt: string;
   updatedAt?: string;
 }

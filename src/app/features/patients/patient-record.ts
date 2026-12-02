@@ -55,6 +55,7 @@ const KIND_ICONS: Record<string, string> = {
   Diagnosis: 'diagnosis',
   Prescription: 'medication',
   Attachment: 'attach_file',
+  Consent: 'draw',
 };
 
 /** patientRecords: medical info, appointment timeline and record entries of one patient. */
@@ -222,6 +223,14 @@ const KIND_ICONS: Record<string, string> = {
                   <div class="entry-head">
                     <strong dir="auto">{{ r.title }}</strong>
                     <span class="pill info">{{ 'records.kinds.' + r.kind | translate }}</span>
+                    @if (isLocked(r)) {
+                      <span class="pill" [attr.title]="'errors.RECORD_LOCKED' | translate">{{
+                        'consent.locked' | translate
+                      }}</span>
+                    }
+                    @if (r.signedByGuardian) {
+                      <span class="pill">{{ 'consent.signedByGuardian' | translate }}</span>
+                    }
                     <span
                       class="pill"
                       [class.ok]="r.visibleToPatient"
@@ -457,8 +466,20 @@ export class PatientRecord {
     return KIND_ICONS[entry.kind] ?? 'description';
   }
 
+  /** A signed consent is locked on the server: it cannot be edited, replaced or deleted. */
+  protected isLocked(entry: RecordEntry): boolean {
+    return entry.kind === 'Consent' && !!entry.attachmentUrl;
+  }
+
   protected canEdit(entry: RecordEntry): boolean {
+    if (this.isLocked(entry)) return false;
     return this.canEditAll() || entry.authorUserId === this.auth.user()?.id;
+  }
+
+  /** The account holder, when the record is about a child family member (they sign for the child). */
+  protected guardianName(): string | null {
+    const member = this.detail()?.familyMembers.find((f) => f.id === this.memberId());
+    return member?.relation === 'Child' ? this.subjectName(null) : null;
   }
 
   /** The attachment sits behind the API's authorization, so fetch it with the token as a blob. */
@@ -550,6 +571,7 @@ export class PatientRecord {
           userId: this.id(),
           familyMemberId: this.memberId() || null,
           patientName: this.subjectName(this.memberId() || null),
+          guardianName: this.guardianName(),
         },
         maxWidth: '96vw',
       })

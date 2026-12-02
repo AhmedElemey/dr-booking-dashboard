@@ -13,7 +13,7 @@ import { MatFormField, MatLabel } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { MatOption, MatSelect } from '@angular/material/select';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { EMPTY, catchError, switchMap, throwError } from 'rxjs';
+import { catchError, of, switchMap, throwError } from 'rxjs';
 
 import { PatientsApi } from '../../core/api/patients.api';
 import { LanguageService } from '../../core/i18n/language.service';
@@ -219,7 +219,7 @@ export class ConsentDialog {
                 // entry so the record is not left with a consent that has no signed form.
                 catchError((error: unknown) =>
                   this.api.deleteRecord(entry.id).pipe(
-                    catchError(() => EMPTY),
+                    catchError(() => of(null)),
                     switchMap(() => throwError(() => error)),
                   ),
                 ),

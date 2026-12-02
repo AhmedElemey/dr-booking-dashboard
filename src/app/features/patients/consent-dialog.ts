@@ -13,9 +13,12 @@ import { MatFormField, MatLabel } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { MatOption, MatSelect } from '@angular/material/select';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { catchError, of, switchMap, throwError } from 'rxjs';
+import { EMPTY, catchError, from, map, of, switchMap, throwError } from 'rxjs';
 
+import { ClinicApi } from '../../core/api/clinic.api';
 import { PatientsApi } from '../../core/api/patients.api';
+import { AuthService } from '../../core/auth/auth.service';
+import { BRAND } from '../../core/config/brand';
 import { LanguageService } from '../../core/i18n/language.service';
 import { ToastService } from '../../core/http/toast.service';
 import { ClinicTime } from '../../core/time/clinic-time.service';
@@ -25,6 +28,8 @@ export interface ConsentDialogData {
   userId: string;
   familyMemberId: string | null;
   patientName: string;
+  /** The account holder who signs for a child; null when the patient signs. */
+  guardianName: string | null;
 }
 
 /** A consent form the patient signs on screen. Saved as a private PNG attachment on the record. */
@@ -118,6 +123,8 @@ export class ConsentDialog {
   private readonly language = inject(LanguageService);
   private readonly clinicTime = inject(ClinicTime);
   private readonly toast = inject(ToastService);
+  private readonly clinicApi = inject(ClinicApi);
+  private readonly auth = inject(AuthService);
 
   protected readonly templates = CONSENT_TEMPLATES;
   protected readonly saving = signal(false);
@@ -188,52 +195,74 @@ export class ConsentDialog {
     const v = this.form.getRawValue();
     const title = t(`consent.templates.${v.template}.name`);
     this.saving.set(true);
-    renderConsentPng({
-      title,
-      text: v.text.trim(),
-      patientName: this.data.patientName,
-      dateText: this.clinicTime.date(new Date().toISOString()),
-      rtl: this.language.language() === 'ar',
-      labels: {
-        patient: t('consent.patient'),
-        date: t('consent.date'),
-        signature: t('consent.signature'),
-      },
-      signature: this.pad().nativeElement,
-    })
-      .then((blob) => {
-        const file = new File([blob], 'consent.png', { type: 'image/png' });
-        this.api
-          .createRecord(this.data.userId, {
-            kind: 'Attachment',
-            title: `${t('consent.recordPrefix')}: ${title}`,
-            body: null,
-            visibleToPatient: false,
-            appointmentId: null,
-            familyMemberId: this.data.familyMemberId,
-          })
-          .pipe(
-            switchMap((entry) =>
-              this.api.uploadAttachment(entry.id, file).pipe(
-                // The entry exists before the image does. If the upload fails, remove the empty
-                // entry so the record is not left with a consent that has no signed form.
-                catchError((error: unknown) =>
-                  this.api.deleteRecord(entry.id).pipe(
-                    catchError(() => of(null)),
-                    switchMap(() => throwError(() => error)),
+    const lang = this.language.language();
+    const now = new Date().toISOString();
+    const user = this.auth.user();
+    const guardian = this.data.guardianName;
+    this.clinicApi
+      .get()
+      .pipe(
+        map((clinic) => (lang === 'ar' ? clinic.nameAr : clinic.nameEn) || BRAND.name[lang]),
+        catchError(() => of(BRAND.name[lang])),
+        switchMap((clinicName) =>
+          from(
+            renderConsentPng({
+              title,
+              text: v.text.trim(),
+              patientName: this.data.patientName,
+              dateText: this.clinicTime.date(now),
+              timeText: this.clinicTime.time(now),
+              clinicName,
+              doctorName: user?.role === 'Doctor' ? user.fullName : null,
+              guardianName: guardian,
+              rtl: lang === 'ar',
+              labels: {
+                patient: t('consent.patient'),
+                date: t('consent.date'),
+                time: t('consent.time'),
+                doctor: t('consent.doctor'),
+                guardian: t('consent.guardian'),
+                signature: t(guardian ? 'consent.guardianSignature' : 'consent.signature'),
+              },
+              signature: this.pad().nativeElement,
+            }),
+          ),
+        ),
+        catchError(() => {
+          this.saving.set(false);
+          this.toast.failure('consent.failed');
+          return EMPTY;
+        }),
+        map((blob) => new File([blob], 'consent.png', { type: 'image/png' })),
+        switchMap((file) =>
+          this.api
+            .createRecord(this.data.userId, {
+              kind: 'Consent',
+              title: `${t('consent.recordPrefix')}: ${title}`,
+              body: null,
+              visibleToPatient: false,
+              appointmentId: null,
+              familyMemberId: this.data.familyMemberId,
+            })
+            .pipe(
+              switchMap((entry) =>
+                this.api.uploadAttachment(entry.id, file).pipe(
+                  // The entry exists before the image does. If the upload fails, remove the empty
+                  // entry so the record is not left with a consent that has no signed form.
+                  catchError((error: unknown) =>
+                    this.api.deleteRecord(entry.id).pipe(
+                      catchError(() => of(null)),
+                      switchMap(() => throwError(() => error)),
+                    ),
                   ),
                 ),
               ),
             ),
-          )
-          .subscribe({
-            next: () => this.ref.close(true),
-            error: () => this.saving.set(false),
-          });
-      })
-      .catch(() => {
-        this.saving.set(false);
-        this.toast.failure('consent.failed');
+        ),
+      )
+      .subscribe({
+        next: () => this.ref.close(true),
+        error: () => this.saving.set(false),
       });
   }
 }

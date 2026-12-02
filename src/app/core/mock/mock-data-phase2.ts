@@ -15,6 +15,7 @@ import {
   RecallCampaign,
   RecallSend,
   RecordEntry,
+  ToothEntry,
   WaitingListEntry,
   WorkingHoursTemplate,
 } from '../api/phase2.models';
@@ -52,6 +53,7 @@ export interface Phase2State {
   /** `${patientId}|${familyMemberId or ''}` */
   medical: Record<string, MedicalInfo>;
   records: MockRecord[];
+  toothEntries: (ToothEntry & { patientId: string })[];
   reviews: (DashboardReview & { patientId: string })[];
   coupons: Coupon[];
   redemptions: (CouponRedemption & { couponId: string })[];
@@ -397,6 +399,38 @@ export function seedPhase2(input: SeedInput): Phase2State {
     const { daysAgo, ...rest } = r;
     return { ...rest, createdAt: at(-daysAgo, 12), updatedAt: at(-daysAgo, 12) };
   };
+  const tooth = (
+    id: string,
+    toothNo: number,
+    condition: ToothEntry['condition'],
+    status: ToothEntry['status'],
+    surfaces: string | null,
+    daysAgo: number,
+    note: string | null = null,
+  ): ToothEntry & { patientId: string } => ({
+    id,
+    patientId: 'pt-1',
+    tooth: toothNo,
+    surfaces,
+    condition,
+    status,
+    note,
+    familyMemberId: null,
+    doctorId: 'doc-sara',
+    authorUserId: 'u-doc',
+    authorName: 'د. سارة حسن',
+    createdAt: at(-daysAgo, 12),
+    updatedAt: at(-daysAgo, 12),
+  });
+  const toothEntries = [
+    tooth('tooth-1', 46, 'Caries', 'Planned', 'OD', 0, 'تسوس متوسط العمق. حشو تجميلي.'),
+    tooth('tooth-2', 36, 'Filling', 'Done', 'MO', 120),
+    tooth('tooth-3', 16, 'RootCanal', 'InProgress', null, 7, 'الجلسة الأولى تمت.'),
+    tooth('tooth-4', 11, 'Crown', 'Done', null, 300),
+    tooth('tooth-5', 28, 'Missing', 'Done', null, 900),
+    tooth('tooth-6', 26, 'Implant', 'Planned', null, 3),
+    tooth('tooth-7', 46, 'Filling', 'Done', 'O', 400),
+  ];
   const records: MockRecord[] = [
     rec({
       id: 'rec-1',
@@ -894,6 +928,7 @@ export function seedPhase2(input: SeedInput): Phase2State {
     familyMembers,
     medical,
     records,
+    toothEntries,
     reviews,
     coupons,
     redemptions,

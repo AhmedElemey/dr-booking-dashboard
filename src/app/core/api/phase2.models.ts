@@ -179,6 +179,49 @@ export interface RecordRequest {
   familyMemberId?: string | null;
 }
 
+export const TOOTH_CONDITIONS = [
+  'Caries',
+  'Filling',
+  'Crown',
+  'RootCanal',
+  'Implant',
+  'Bridge',
+  'Veneer',
+  'Sealant',
+  'Fracture',
+  'Missing',
+  'Extracted',
+  'Other',
+] as const;
+export type ToothCondition = (typeof TOOTH_CONDITIONS)[number];
+export type ToothStatus = 'Planned' | 'InProgress' | 'Done';
+
+/** One finding or treatment on a tooth (FDI number). The newest entry per tooth is its current state. */
+export interface ToothEntry {
+  id: string;
+  tooth: number;
+  surfaces: string | null;
+  condition: ToothCondition;
+  status: ToothStatus;
+  note: string | null;
+  familyMemberId?: string | null;
+  appointmentId?: string | null;
+  doctorId?: string | null;
+  authorUserId?: string;
+  authorName?: string | null;
+  createdAt: string;
+  updatedAt?: string;
+}
+
+export interface ToothEntryRequest {
+  tooth: number;
+  surfaces: string | null;
+  condition: ToothCondition;
+  status: ToothStatus;
+  note: string | null;
+  familyMemberId?: string | null;
+}
+
 export interface PatientAppointment {
   id: string;
   status: AppointmentStatus;

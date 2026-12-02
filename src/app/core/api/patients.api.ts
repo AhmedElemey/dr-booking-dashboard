@@ -12,6 +12,8 @@ import {
   PatientRow,
   RecordEntry,
   RecordRequest,
+  ToothEntry,
+  ToothEntryRequest,
 } from './phase2.models';
 
 /** patientRecords: patients list, patient record, entries and attachments. */
@@ -43,6 +45,27 @@ export class PatientsApi {
       ...info,
       familyMemberId: familyMemberId ?? null,
     });
+  }
+
+  /** The dental chart: every tooth entry of the patient (or family member), newest first. */
+  chart(userId: string, familyMemberId?: string | null): Observable<ToothEntry[]> {
+    return this.http
+      .get<{ entries: ToothEntry[] }>(apiUrl(`/dashboard/patients/${userId}/chart`), {
+        params: paramsOf({ familyMemberId }),
+      })
+      .pipe(map((res) => res.entries));
+  }
+
+  createToothEntry(userId: string, body: ToothEntryRequest): Observable<ToothEntry> {
+    return this.http.post<ToothEntry>(apiUrl(`/dashboard/patients/${userId}/chart`), body);
+  }
+
+  updateToothEntry(id: string, body: ToothEntryRequest): Observable<ToothEntry> {
+    return this.http.put<ToothEntry>(apiUrl(`/dashboard/chart/${id}`), body);
+  }
+
+  deleteToothEntry(id: string): Observable<void> {
+    return this.http.delete<void>(apiUrl(`/dashboard/chart/${id}`));
   }
 
   createRecord(userId: string, body: RecordRequest): Observable<RecordEntry> {

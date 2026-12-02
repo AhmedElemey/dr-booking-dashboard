@@ -673,6 +673,57 @@
     "hasAttachment": "A file is already attached; pick one to replace it",
     "attachmentInvalid": "The file must be a PDF, JPG or PNG of at most 10 MB."
   },
+  "chart": {
+    "title": "Dental chart",
+    "showChild": "Show child teeth",
+    "upper": "Upper jaw",
+    "lower": "Lower jaw",
+    "childUpper": "Upper jaw (child)",
+    "childLower": "Lower jaw (child)",
+    "toothN": "Tooth {{tooth}}",
+    "add": "Add finding or treatment",
+    "noHistory": "Nothing recorded for this tooth yet.",
+    "pickTooth": "Pick a tooth to see its history or add a finding. Teeth use FDI numbering.",
+    "current": "Current",
+    "condition": "Condition",
+    "status": "Status",
+    "surfaces": "Surfaces",
+    "surfacesHint": "Leave empty for the whole tooth. M mesial, O occlusal, D distal, B buccal, L lingual, I incisal.",
+    "note": "Note",
+    "addTitle": "Tooth {{tooth}}: add entry",
+    "editTitle": "Tooth {{tooth}}: edit entry",
+    "saved": "Chart updated.",
+    "deleted": "Chart entry deleted.",
+    "deleteTitle": "Delete chart entry",
+    "deleteMessage": "Delete this entry for tooth {{tooth}}?",
+    "conditions": {
+      "Caries": "Caries",
+      "Filling": "Filling",
+      "Crown": "Crown",
+      "RootCanal": "Root canal",
+      "Implant": "Implant",
+      "Bridge": "Bridge",
+      "Veneer": "Veneer",
+      "Sealant": "Sealant",
+      "Fracture": "Fracture",
+      "Missing": "Missing",
+      "Extracted": "Extracted",
+      "Other": "Other"
+    },
+    "statuses": {
+      "Planned": "Planned",
+      "InProgress": "In progress",
+      "Done": "Done"
+    },
+    "surfaceNames": {
+      "M": "Mesial",
+      "O": "Occlusal",
+      "D": "Distal",
+      "B": "Buccal",
+      "L": "Lingual",
+      "I": "Incisal"
+    }
+  },
   "reviews": {
     "title": "Reviews",
     "empty": "No reviews yet.",

@@ -27,6 +27,7 @@ import { saveBlob } from '../../core/util/download';
 import { ClinicTime } from '../../core/time/clinic-time.service';
 import { ConfirmDialog } from '../../shared/confirm-dialog';
 import { StatusChip } from '../../shared/status-chip';
+import { DentalChart } from './dental-chart';
 import { RecordDialog } from './record-dialog';
 
 const EXTENSIONS: Record<string, string> = {
@@ -70,6 +71,7 @@ const KIND_ICONS: Record<string, string> = {
     MatProgressBar,
     TranslatePipe,
     StatusChip,
+    DentalChart,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -89,7 +91,9 @@ const KIND_ICONS: Record<string, string> = {
           }
           @if (detail()?.noShowCount; as noShows) {
             @if (noShows > 0) {
-              <span class="chip warn">{{ 'patients.noShowCount' | translate: { count: noShows } }}</span>
+              <span class="chip warn">{{
+                'patients.noShowCount' | translate: { count: noShows }
+              }}</span>
             }
           }
         </h1>
@@ -115,6 +119,7 @@ const KIND_ICONS: Record<string, string> = {
       }
 
       @if (detail(); as d) {
+        <app-dental-chart [userId]="id()" [memberId]="memberId()" />
         <div class="layout">
           <section class="panel box" aria-labelledby="medical-h">
             <h2 id="medical-h">{{ 'records.medicalInfo' | translate }}</h2>

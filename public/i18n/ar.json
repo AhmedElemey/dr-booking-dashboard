@@ -673,6 +673,57 @@
     "hasAttachment": "يوجد ملف مرفق بالفعل؛ اختر ملفًا لاستبداله",
     "attachmentInvalid": "يجب أن يكون الملف PDF أو JPG أو PNG بحجم لا يزيد عن 10 ميجابايت."
   },
+  "chart": {
+    "title": "خريطة الأسنان",
+    "showChild": "إظهار أسنان الأطفال",
+    "upper": "الفك العلوي",
+    "lower": "الفك السفلي",
+    "childUpper": "الفك العلوي (أطفال)",
+    "childLower": "الفك السفلي (أطفال)",
+    "toothN": "السن {{tooth}}",
+    "add": "إضافة حالة أو علاج",
+    "noHistory": "لا يوجد شيء مسجل لهذا السن بعد.",
+    "pickTooth": "اختر سنًا لعرض تاريخه أو إضافة حالة. الترقيم بنظام FDI.",
+    "current": "الحالي",
+    "condition": "الحالة",
+    "status": "المرحلة",
+    "surfaces": "الأسطح",
+    "surfacesHint": "اتركها فارغة للسن كله. M إنسي، O إطباقي، D وحشي، B شدقي، L لساني، I قاطع.",
+    "note": "ملاحظة",
+    "addTitle": "السن {{tooth}}: إضافة",
+    "editTitle": "السن {{tooth}}: تعديل",
+    "saved": "تم تحديث الخريطة.",
+    "deleted": "تم حذف السجل.",
+    "deleteTitle": "حذف سجل من الخريطة",
+    "deleteMessage": "حذف هذا السجل للسن {{tooth}}؟",
+    "conditions": {
+      "Caries": "تسوس",
+      "Filling": "حشو",
+      "Crown": "تاج",
+      "RootCanal": "علاج عصب",
+      "Implant": "زرعة",
+      "Bridge": "جسر",
+      "Veneer": "فينير",
+      "Sealant": "حشو وقائي",
+      "Fracture": "كسر",
+      "Missing": "مفقود",
+      "Extracted": "مخلوع",
+      "Other": "أخرى"
+    },
+    "statuses": {
+      "Planned": "مخطط",
+      "InProgress": "جاري",
+      "Done": "تم"
+    },
+    "surfaceNames": {
+      "M": "إنسي",
+      "O": "إطباقي",
+      "D": "وحشي",
+      "B": "شدقي",
+      "L": "لساني",
+      "I": "قاطع"
+    }
+  },
   "reviews": {
     "title": "التقييمات",
     "empty": "لا توجد تقييمات بعد.",

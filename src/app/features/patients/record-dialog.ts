@@ -15,7 +15,13 @@ import { PatientAppointment, RecordEntry, RecordKind } from '../../core/api/phas
 import { ToastService } from '../../core/http/toast.service';
 import { ClinicTime } from '../../core/time/clinic-time.service';
 
-export const RECORD_KINDS: RecordKind[] = ['Note', 'Diagnosis', 'Prescription', 'Attachment'];
+export const RECORD_KINDS: RecordKind[] = [
+  'Note',
+  'Diagnosis',
+  'Prescription',
+  'Attachment',
+  'Consent',
+];
 export const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024;
 export const ATTACHMENT_TYPES = ['application/pdf', 'image/jpeg', 'image/png'];
 

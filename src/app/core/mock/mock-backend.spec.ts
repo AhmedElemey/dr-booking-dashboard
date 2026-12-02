@@ -215,6 +215,30 @@ describe('mock backend (phase 2)', () => {
     expect(Object.keys(up)).toEqual(['attachmentUrl']);
   });
 
+  it('locks a signed consent and marks a consent for a child as signed by the guardian', async () => {
+    const consent = await call<{ id: string; signedByGuardian?: boolean }>(
+      'POST',
+      '/dashboard/patients/pt-1/records',
+      { kind: 'Consent', title: 'Consent: general', visibleToPatient: false },
+    );
+    expect(consent.signedByGuardian).toBe(false);
+    // Unsigned (no image yet): still removable, which the dialog relies on after a failed upload.
+    const unsigned = await call<{ id: string }>('POST', '/dashboard/patients/pt-1/records', {
+      kind: 'Consent',
+      title: 'Consent: abandoned',
+    });
+    await call('DELETE', `/dashboard/records/${unsigned.id}`);
+    await call('PUT', `/dashboard/records/${consent.id}/attachment`, null);
+    for (const request of [
+      call('PUT', `/dashboard/records/${consent.id}`, { title: 'Changed' }),
+      call('DELETE', `/dashboard/records/${consent.id}`),
+      call('PUT', `/dashboard/records/${consent.id}/attachment`, null),
+    ]) {
+      const error = await fail(request);
+      expect(error.status).toBe(409);
+    }
+  });
+
   it('mark-paid answers with the appointment and the dto has no paymentId', async () => {
     const appts = rowsOf(
       await call<

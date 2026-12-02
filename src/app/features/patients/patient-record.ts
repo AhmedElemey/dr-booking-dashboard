@@ -29,7 +29,7 @@ import { ConfirmDialog } from '../../shared/confirm-dialog';
 import { StatusChip } from '../../shared/status-chip';
 import { DentalChart } from './dental-chart';
 import { LanguageService } from '../../core/i18n/language.service';
-import { prescriptionHtml, printPrescription } from './prescription-print';
+import { prescriptionHtml, printPrescription, recordSubjectName } from './prescription-print';
 import { ConsentDialog } from './consent-dialog';
 import { RecordDialog } from './record-dialog';
 
@@ -474,13 +474,18 @@ export class PatientRecord {
     });
   }
 
+  /** The name on printed documents: the family member the record is about, else the account holder. */
+  protected subjectName(familyMemberId: string | null): string {
+    const d = this.detail();
+    return recordSubjectName(d?.patient, d?.familyMembers ?? [], familyMemberId);
+  }
+
   /** Opens a printable page for a prescription entry. */
   protected print(entry: RecordEntry): void {
     const t = (key: string) => this.translate.instant(key);
-    const patient = this.detail()?.patient;
     const html = prescriptionHtml(
       entry,
-      patient?.fullName || patient?.phone || '',
+      this.subjectName(entry.familyMemberId ?? (this.memberId() || null)),
       this.clinicTime.date(entry.createdAt),
       this.language.language(),
       {
@@ -539,13 +544,12 @@ export class PatientRecord {
   }
 
   protected openConsent(): void {
-    const patient = this.detail()?.patient;
     this.dialog
       .open(ConsentDialog, {
         data: {
           userId: this.id(),
           familyMemberId: this.memberId() || null,
-          patientName: patient?.fullName || patient?.phone || '',
+          patientName: this.subjectName(this.memberId() || null),
         },
         maxWidth: '96vw',
       })

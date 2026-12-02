@@ -1,5 +1,5 @@
 import { RecordEntry } from '../../core/api/phase2.models';
-import { escapeHtml, prescriptionHtml } from './prescription-print';
+import { escapeHtml, prescriptionHtml, recordSubjectName } from './prescription-print';
 
 const labels = {
   title: 'Prescription',
@@ -44,5 +44,14 @@ describe('prescription print', () => {
     );
     expect(html).toContain('dir="ltr"');
     expect(html).toContain('Front desk');
+  });
+
+  it('names the family member a record belongs to, not the account holder', () => {
+    const patient = { fullName: 'Holder', phone: '0100' };
+    const members = [{ id: 'm1', fullName: 'Child One' }];
+    expect(recordSubjectName(patient, members, 'm1')).toBe('Child One');
+    expect(recordSubjectName(patient, members, null)).toBe('Holder');
+    expect(recordSubjectName(patient, members, 'unknown')).toBe('Holder');
+    expect(recordSubjectName({ phone: '0100' }, [], undefined)).toBe('0100');
   });
 });

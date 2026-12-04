@@ -120,6 +120,7 @@
     "NETWORK": "Cannot reach the server. Check your connection.",
     "ROLE_NOT_ALLOWED": "This account cannot use the clinic dashboard. Patients should use the {{brand}} app.",
     "FEATURE_DISABLED": "\"{{feature}}\" is switched off for this clinic. Ask the platform administrator to turn it on.",
+    "DEMO_UPLOADS_DISABLED": "Uploads are turned off in the demo environment.",
     "UNKNOWN": "Something went wrong. Please try again.",
     "CLINIC_CLOSED": "The clinic is closed on that day (holiday). Please pick another date.",
     "COUPON_INVALID": "This coupon cannot be used.",

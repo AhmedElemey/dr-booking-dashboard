@@ -214,6 +214,15 @@ export class Shell implements OnInit {
         clinicAdminOnly: true,
       },
       {
+        labelKey: 'nav.attendance',
+        icon: 'schedule',
+        group: 'settings',
+        link: '/attendance',
+        roles: CLINIC_ROLES,
+        feature: 'teamManagement',
+        clinicAdminOnly: true,
+      },
+      {
         labelKey: 'nav.clinic',
         icon: 'apartment',
         group: 'settings',

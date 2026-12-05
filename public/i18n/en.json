@@ -50,7 +50,8 @@
     "coupons": "Coupons",
     "recall": "Recall campaigns",
     "messages": "Messages",
-    "team": "Team"
+    "team": "Team",
+    "attendance": "Attendance"
   },
   "roles": {
     "Patient": "Patient",
@@ -1065,5 +1066,41 @@
     "reactivated": "Back on the team.",
     "linkedSaved": "Account linked.",
     "unlinked": "Account unlinked."
+  },
+  "attendance": {
+    "title": "Attendance",
+    "intro": "Who came, when they were late and who was away, read off the schedule and the check-ins. Clinic admins only.",
+    "from": "From",
+    "to": "To",
+    "person": "Person",
+    "lateMinutes": "Late (minutes)",
+    "worked": "Worked",
+    "absentDays": "Absent days",
+    "empty": "Nobody has a record in this range yet.",
+    "clockIn": "Clock in",
+    "clockOut": "Clock out",
+    "schedule": "Schedule",
+    "scheduleTitle": "Work schedule",
+    "startsAt": "Starts at",
+    "endsAt": "Ends at",
+    "grace": "Grace (minutes)",
+    "effectiveFrom": "From date",
+    "day": "Day",
+    "scheduled": "Expected",
+    "absent": "Absent",
+    "clockedIn": "Clocked in",
+    "clockedOut": "Clocked out",
+    "yes": "Yes",
+    "no": "No",
+    "saved": "Saved",
+    "fix": "Fix a day",
+    "fixTitle": "Fix a day",
+    "fixHint": "A correction sets its own time and needs a reason. It is written to the clinic audit.",
+    "fixTime": "Time",
+    "fixKind": "Correction",
+    "fixIn": "Check-in",
+    "fixOut": "Check-out",
+    "fixReason": "Reason",
+    "fixSaved": "Day corrected"
   }
 }

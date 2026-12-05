@@ -151,6 +151,13 @@ export const routes: Routes = [
         loadComponent: () => import('./features/team/team').then((m) => m.Team),
       },
       {
+        path: 'attendance',
+        canActivate: [roleGuard, clinicAdminGuard, featureGuard('teamManagement')],
+        data: { roles: ['ClinicStaff'] satisfies Role[] },
+        loadComponent: () =>
+          import('./features/attendance/attendance').then((m) => m.Attendance),
+      },
+      {
         path: 'clinic',
         ...staffOnly,
         loadComponent: () =>

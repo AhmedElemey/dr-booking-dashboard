@@ -1,0 +1,46 @@
+<div class="login-page">
+  <div class="lang"><app-language-toggle /></div>
+
+  <main class="card">
+    <div class="brand">
+      <img class="logo" [src]="brand.logo" alt="" />
+      <h1>{{ 'chooseClinic.title' | translate }}</h1>
+      <p class="muted">{{ 'chooseClinic.subtitle' | translate }}</p>
+    </div>
+
+    @if (errorKey(); as key) {
+      <p class="error" role="alert">{{ key | translate }}</p>
+    }
+
+    <ul class="clinics">
+      @for (membership of auth.memberships(); track membership.clinicId) {
+        <li>
+          <button
+            mat-stroked-button
+            type="button"
+            class="clinic"
+            [disabled]="busy() !== null"
+            (click)="choose(membership)"
+          >
+            @if (busy() === membership.clinicId) {
+              <mat-spinner diameter="20" />
+            } @else {
+              <mat-icon aria-hidden="true">apartment</mat-icon>
+            }
+            <span class="text">
+              <span class="clinic-name" dir="auto">{{ name(membership) }}</span>
+              <span class="muted role">{{ 'roles.' + membership.role | translate }}</span>
+            </span>
+            @if (isCurrent(membership)) {
+              <span class="current">{{ 'chooseClinic.current' | translate }}</span>
+            }
+          </button>
+        </li>
+      }
+    </ul>
+
+    <button mat-button type="button" class="sign-out" (click)="auth.logout().subscribe()">
+      {{ 'nav.logout' | translate }}
+    </button>
+  </main>
+</div>

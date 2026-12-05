@@ -13,7 +13,7 @@ import {
 } from 'rxjs';
 
 import { AuthApi } from '../api/auth.api';
-import { AppLang, CurrentUser, Role, TokenResponse } from '../api/models';
+import { AppLang, CurrentUser, Membership, Role, TokenResponse } from '../api/models';
 
 export const REFRESH_TOKEN_KEY = 'drbooking.refreshToken';
 
@@ -36,8 +36,22 @@ export class AuthService {
 
   readonly accessToken = signal<string | null>(null);
   readonly user = signal<CurrentUser | null>(null);
+  /** Every clinic this account may act for. Empty until the first token answer arrives. */
+  readonly memberships = signal<Membership[]>([]);
   readonly role = computed<Role | null>(() => this.user()?.role ?? null);
   readonly isAuthenticated = computed(() => this.user() !== null);
+
+  /** The membership the session currently answers for, when there is one. */
+  readonly currentClinic = computed<Membership | null>(() => {
+    const clinicId = this.user()?.clinicId;
+    return clinicId ? (this.memberships().find((m) => m.clinicId === clinicId) ?? null) : null;
+  });
+
+  /**
+   * True when the account works in more than one clinic: the token answers for one of them, and
+   * without a choice the person cannot reach the other until they pick it.
+   */
+  readonly multipleClinics = computed(() => this.memberships().length > 1);
 
   private refreshInFlight$: Observable<string> | null = null;
 
@@ -63,6 +77,7 @@ export class AuthService {
   private storeTokens(res: TokenResponse): void {
     this.accessToken.set(res.accessToken);
     this.storeRefreshToken(res.refreshToken);
+    if (res.memberships) this.memberships.set(res.memberships);
   }
 
   // ---- login ----
@@ -82,6 +97,18 @@ export class AuthService {
         }
         this.user.set(user);
       }),
+    );
+  }
+
+  /**
+   * Signs the session in to one of the account's clinics: the new token pair, and every screen
+   * behind it, answers for that clinic.
+   */
+  chooseClinic(clinicId: string): Observable<CurrentUser> {
+    return this.api.chooseClinic(clinicId).pipe(
+      tap((res) => this.storeTokens(res)),
+      switchMap((res) => (res.user ? of(res.user) : this.api.me())),
+      tap((user) => this.user.set(user)),
     );
   }
 
@@ -164,6 +191,7 @@ export class AuthService {
   clearSession(): void {
     this.accessToken.set(null);
     this.user.set(null);
+    this.memberships.set([]);
     this.refreshInFlight$ = null;
     this.storeRefreshToken(null);
   }

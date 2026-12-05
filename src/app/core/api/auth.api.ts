@@ -37,6 +37,11 @@ export class AuthApi {
     );
   }
 
+  /** Signs in to one of the caller's clinics: the answer's token pair speaks for that clinic. */
+  chooseClinic(clinicId: string): Observable<TokenResponse> {
+    return this.http.post<TokenResponse>(apiUrl('/auth/clinic'), { clinicId });
+  }
+
   logout(refreshToken: string | null): Observable<void> {
     return this.http.post<void>(
       apiUrl('/auth/logout'),

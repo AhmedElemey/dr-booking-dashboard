@@ -1,7 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 
 import { applyBrand } from '../../core/config/brand';
 import en from '../../../../public/i18n/en.json';
@@ -112,6 +112,58 @@ describe('Login', () => {
       applyBrand(en, 'en').errors.ROLE_NOT_ALLOWED,
     );
     expect(localStorage.getItem('drbooking.refreshToken')).toBeNull();
+  });
+
+
+  it('sends an account with more than one clinic to the clinic picker before anything loads', async () => {
+    const router = TestBed.inject(Router);
+    const navigate = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+    const navigateByUrl = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
+    const { fixture, el, type, submit } = await setup();
+    await type('input[type=tel]', '01012345678');
+    await submit();
+    backend.expectOne(`${API_ROOT}/auth/otp/request`).flush(null);
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    await type('input.code-input', '123456');
+    await submit();
+    backend.expectOne(`${API_ROOT}/auth/otp/verify`).flush({
+      accessToken: 'a',
+      refreshToken: 'r',
+      expiresIn: 900,
+      user: {
+        id: 'u',
+        phone: '+201012345678',
+        fullName: 'Mona',
+        role: 'ClinicStaff',
+        preferredLanguage: 'ar',
+        clinicId: 'c1',
+      },
+      memberships: [
+        {
+          clinicId: 'c1',
+          clinicNameAr: 'عيادة بكري',
+          clinicNameEn: 'Bakly Clinic',
+          role: 'ClinicStaff',
+          isClinicAdmin: true,
+        },
+        {
+          clinicId: 'c2',
+          clinicNameAr: 'عيادة سارة',
+          clinicNameEn: 'Sara Clinic',
+          role: 'Doctor',
+          doctorId: 'd1',
+          isClinicAdmin: false,
+        },
+      ],
+    });
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(navigate).toHaveBeenCalledWith(['/choose-clinic'], { queryParams: {} });
+    expect(navigateByUrl).not.toHaveBeenCalled();
+    expect(el.querySelector('[role=alert]')).toBeNull();
   });
 
   it('hides the demo banner by default and shows it only when hostedTest is on', async () => {

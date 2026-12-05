@@ -42,12 +42,27 @@ export interface CurrentUser {
   isClinicAdmin?: boolean;
 }
 
+/**
+ * One clinic this person may act for, and the role they hold there. The backend answers with every
+ * membership at sign-in, on refresh and when a clinic is chosen, so the dashboard can offer the
+ * choice without another round trip.
+ */
+export interface Membership {
+  clinicId: string;
+  clinicNameAr: string;
+  clinicNameEn: string;
+  role: Role;
+  isClinicAdmin: boolean;
+  doctorId?: string | null;
+}
+
 export interface TokenResponse {
   accessToken: string;
   refreshToken: string;
   expiresIn: number;
   isNewUser?: boolean;
   user: CurrentUser;
+  memberships?: Membership[];
 }
 
 // ---- Dashboard appointments ----------------------------------------------

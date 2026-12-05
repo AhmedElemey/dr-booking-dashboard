@@ -32,6 +32,12 @@ export const routes: Routes = [
     loadComponent: () => import('./features/auth/login').then((m) => m.Login),
   },
   {
+    path: 'choose-clinic',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/auth/choose-clinic').then((m) => m.ChooseClinic),
+  },
+  {
     path: '',
     component: Shell,
     canActivate: [authGuard],

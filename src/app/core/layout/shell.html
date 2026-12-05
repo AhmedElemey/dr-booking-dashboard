@@ -47,6 +47,31 @@
         <span class="toolbar-title">{{ brand.name() }}</span>
       }
       <span class="spacer"></span>
+      @if (auth.multipleClinics()) {
+        <button mat-button type="button" class="clinic-button" [matMenuTriggerFor]="clinicMenu">
+          <mat-icon>apartment</mat-icon>
+          <span class="clinic-name">{{ currentClinicName() }}</span>
+          <mat-icon>arrow_drop_down</mat-icon>
+        </button>
+        <mat-menu #clinicMenu="matMenu">
+          <div class="menu-head">
+            <strong>{{ 'chooseClinic.switch' | translate }}</strong>
+          </div>
+          @for (membership of auth.memberships(); track membership.clinicId) {
+            <button
+              mat-menu-item
+              type="button"
+              [disabled]="membership.clinicId === auth.user()?.clinicId"
+              (click)="switchClinic(membership.clinicId)"
+            >
+              <mat-icon>{{
+                membership.clinicId === auth.user()?.clinicId ? 'check' : 'apartment'
+              }}</mat-icon>
+              <span>{{ clinicName(membership) }}</span>
+            </button>
+          }
+        </mat-menu>
+      }
       <app-language-toggle />
       <button mat-button type="button" class="user-button" [matMenuTriggerFor]="userMenu">
         <mat-icon>account_circle</mat-icon>

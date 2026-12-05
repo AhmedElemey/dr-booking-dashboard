@@ -93,6 +93,14 @@ export class Login {
     this.auth.verifyOtp(this.phone, this.codeForm.controls.code.value).subscribe({
       next: (user) => {
         const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
+        // An account that works in more than one clinic picks the one this session answers for
+        // before anything else loads: every screen behind the choice is clinic-scoped.
+        if (this.auth.multipleClinics() && user.role !== 'PlatformAdmin') {
+          void this.router.navigate(['/choose-clinic'], {
+            queryParams: returnUrl?.startsWith('/') ? { returnUrl } : {},
+          });
+          return;
+        }
         void this.router.navigateByUrl(returnUrl?.startsWith('/') ? returnUrl : homeFor(user.role));
       },
       error: (error: unknown) => this.fail(error),

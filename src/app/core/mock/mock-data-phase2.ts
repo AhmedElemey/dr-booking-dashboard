@@ -1049,17 +1049,17 @@ export function seedPhase2(input: SeedInput): Phase2State {
     attendanceEntries.push({
       id: 'att-1',
       staffId: active[0].id,
-      workDate: dayKey(-1),
-      checkedInAt: at(-1, 9, 4),
-      checkedOutAt: at(-1, 17, 12),
+      workDate: dayKey(-3),
+      checkedInAt: at(-3, 9, 4),
+      checkedOutAt: at(-3, 17, 12),
       note: null,
     });
     attendanceEntries.push({
       id: 'att-2',
       staffId: active[0].id,
-      workDate: dayKey(-2),
-      checkedInAt: at(-2, 9, 38),
-      checkedOutAt: at(-2, 17, 2),
+      workDate: dayKey(-4),
+      checkedInAt: at(-4, 9, 38),
+      checkedOutAt: at(-4, 17, 2),
       note: null,
     });
   }
@@ -1067,9 +1067,9 @@ export function seedPhase2(input: SeedInput): Phase2State {
     attendanceEntries.push({
       id: 'att-3',
       staffId: active[1].id,
-      workDate: dayKey(-1),
-      checkedInAt: at(-1, 8, 58),
-      checkedOutAt: at(-1, 16, 55),
+      workDate: dayKey(-3),
+      checkedInAt: at(-3, 8, 58),
+      checkedOutAt: at(-3, 16, 55),
       note: null,
     });
   }

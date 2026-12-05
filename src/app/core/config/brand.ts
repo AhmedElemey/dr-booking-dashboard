@@ -22,6 +22,7 @@ export const PHASE2_FEATURE_KEYS = [
   'recallCampaigns',
   'reports',
   'liveQueue',
+  'teamManagement',
 ] as const satisfies readonly FeatureKey[];
 
 export type FeatureFlags = Record<FeatureKey, boolean>;

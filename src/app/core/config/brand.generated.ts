@@ -38,6 +38,7 @@ export const BRAND = {
     "recallCampaigns": false,
     "reports": false,
     "liveQueue": false,
+    "teamManagement": false,
     "publicPrices": true
   }
 } as const;

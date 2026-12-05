@@ -24,6 +24,8 @@ import {
   EGYPT_MOVEABLE_HOLIDAYS,
   MockApptExtra,
   MockRecord,
+  MockStaff,
+  MockStaffAudit,
   Phase2State,
   holidayId,
 } from './mock-data-phase2';
@@ -385,8 +387,257 @@ export function phase2Routes(backend: MockBackend): [string, RegExp, Handler][] 
   const view = <T extends { doctor: { id: string; name: string } }>(rows: T[]): T[] =>
     rows.map((r) => ({ ...r, doctor: doctorDto(r.doctor.id) }));
 
+  // ---- the clinic team (teamManagement) ----
+  const staffOrThrow = (id: string): MockStaff => {
+    const row = p2().staff.find((s) => s.id === id);
+    if (!row) throw new ApiError(404, 'NOT_FOUND');
+    return row;
+  };
+  const salaryOf = (staff: MockStaff) => staff.monthlySalaryEgp;
+  const audit = (staff: MockStaff, action: string, before: number | null, after: number | null) =>
+    p2().staffAudit.unshift({
+      id: backend.id('aud'),
+      staffId: staff.id,
+      actorUserId: STAFF_USER_ID,
+      action,
+      reason: null,
+      beforeJson: before === null ? null : JSON.stringify({ monthlySalaryEgp: before }),
+      afterJson: after === null ? null : JSON.stringify({ monthlySalaryEgp: after }),
+      createdAt: nowIso(),
+    });
+  const touch = (staff: MockStaff) => {
+    staff.updatedAt = nowIso();
+    return staff;
+  };
+  const requireName = (value: unknown): string => {
+    const text = String(value ?? '').trim();
+    if (!text) throw validationError({ fullName: ['This field is required.'] });
+    return text;
+  };
+  const requireJob = (value: unknown): string => {
+    const text = String(value ?? '').trim();
+    if (!text) throw validationError({ jobTitle: ['This field is required.'] });
+    return text;
+  };
+  const salaryValue = (value: unknown): number => {
+    const n = Number(value ?? 0);
+    if (!Number.isFinite(n) || n < 0) throw validationError({ monthlySalaryEgp: ['The salary cannot be negative.'] });
+    return Math.round(n * 100) / 100;
+  };
+  // One row per effective date: a second change on the same day rewrites that day's row, like the backend.
+  const recordSalary = (staff: MockStaff, from: string, salary: number) => {
+    const row = p2().salaryHistory.find((h) => h.staffId === staff.id && h.effectiveFrom === from);
+    if (row) {
+      row.monthlySalaryEgp = salary;
+      row.changedByUserId = STAFF_USER_ID;
+      row.createdAt = nowIso();
+      return;
+    }
+    p2().salaryHistory.push({
+      id: backend.id('sal'),
+      staffId: staff.id,
+      effectiveFrom: from,
+      monthlySalaryEgp: salary,
+      changedByUserId: STAFF_USER_ID,
+      createdAt: nowIso(),
+    });
+  };
+
   return [
     // ---- holidays ----
+    // ---- staff (teamManagement) ----
+    [
+      'GET',
+      /^\/dashboard\/staff$/,
+      ({ query }) => {
+        const status = query.get('status') ?? '';
+        const q = (query.get('q') ?? '').trim().toLowerCase();
+        const rows = p2()
+          .staff.filter(
+            (s) =>
+              (!status || s.status === status) &&
+              (!q ||
+                s.fullName.toLowerCase().includes(q) ||
+                s.jobTitle.toLowerCase().includes(q) ||
+                (s.phone ?? '').includes(q)),
+          )
+          .sort((a, b) => a.fullName.localeCompare(b.fullName));
+        return new WithHeaders(backend.page(rows, query).items, {
+          'X-Total-Count': String(rows.length),
+        });
+      },
+    ],
+    [
+      'GET',
+      /^\/dashboard\/staff\/linkable$/,
+      () => {
+        const linked = new Set(p2().staff.map((s) => s.membershipId).filter((id): id is string => !!id));
+        return p2()
+          .members
+          .filter((m) => (m.role === 'Doctor' || m.role === 'ClinicStaff') && !linked.has(m.id))
+          .map((m) => ({
+            membershipId: m.id,
+            userId: m.userId,
+            fullName: m.fullName,
+            phone: m.phone,
+            role: m.role,
+          }));
+      },
+    ],
+    [
+      'POST',
+      /^\/dashboard\/staff$/,
+      ({ body }) => {
+        const salary = salaryValue(body['monthlySalaryEgp']);
+        const hiredOn = String(body['hiredOn'] ?? today());
+        const staff: MockStaff = {
+          id: backend.id('staff'),
+          fullName: requireName(body['fullName']),
+          jobTitle: requireJob(body['jobTitle']),
+          phone: body['phone'] ? String(body['phone']) : null,
+          monthlySalaryEgp: salary,
+          hiredOn,
+          endedOn: null,
+          status: 'Active',
+          membershipId: null,
+          notes: body['notes'] ? String(body['notes']) : null,
+          createdAt: nowIso(),
+          updatedAt: nowIso(),
+        };
+        p2().staff.push(staff);
+        recordSalary(staff, hiredOn, salary);
+        audit(staff, 'created', null, salary);
+        return staff;
+      },
+    ],
+    [
+      'GET',
+      /^\/dashboard\/staff\/([^/]+)\/salary-history$/,
+      ({ params }) => {
+        const staff = staffOrThrow(params[0]);
+        return p2()
+          .salaryHistory.filter((h) => h.staffId === staff.id)
+          .sort((a, b) => a.effectiveFrom.localeCompare(b.effectiveFrom))
+          .map((h) => ({
+            id: h.id,
+            effectiveFrom: h.effectiveFrom,
+            monthlySalaryEgp: h.monthlySalaryEgp,
+            changedByUserId: h.changedByUserId,
+            createdAt: h.createdAt,
+          }));
+      },
+    ],
+    [
+      'GET',
+      /^\/dashboard\/staff\/([^/]+)\/audit$/,
+      ({ params }) => {
+        const staff = staffOrThrow(params[0]);
+        return p2()
+          .staffAudit.filter((a) => a.staffId === staff.id)
+          .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+          .map((a: MockStaffAudit) => ({
+            id: a.id,
+            actorUserId: a.actorUserId,
+            action: a.action,
+            reason: a.reason,
+            beforeJson: a.beforeJson,
+            afterJson: a.afterJson,
+            createdAt: a.createdAt,
+          }));
+      },
+    ],
+    [
+      'POST',
+      /^\/dashboard\/staff\/([^/]+)\/end$/,
+      ({ params, body }) => {
+        const staff = staffOrThrow(params[0]);
+        const endedOn = requireDate(body['endedOn']);
+        if (endedOn < staff.hiredOn) throw validationError({ endedOn: ['Work cannot end before it started.'] });
+        staff.status = 'Left';
+        staff.endedOn = endedOn;
+        p2().staffAudit.unshift({
+          id: backend.id('aud'),
+          staffId: staff.id,
+          actorUserId: STAFF_USER_ID,
+          action: 'ended',
+          reason: body['reason'] ? String(body['reason']) : null,
+          beforeJson: null,
+          afterJson: null,
+          createdAt: nowIso(),
+        });
+        return touch(staff);
+      },
+    ],
+    [
+      'POST',
+      /^\/dashboard\/staff\/([^/]+)\/reactivate$/,
+      ({ params }) => {
+        const staff = staffOrThrow(params[0]);
+        staff.status = 'Active';
+        staff.endedOn = null;
+        audit(staff, 'reactivated', null, null);
+        return touch(staff);
+      },
+    ],
+    [
+      'PUT',
+      /^\/dashboard\/staff\/([^/]+)\/link$/,
+      ({ params, body }) => {
+        const staff = staffOrThrow(params[0]);
+        const membershipId = String(body['membershipId'] ?? '');
+        const member = p2().members.find((m) => m.id === membershipId);
+        if (!member) throw new ApiError(404, 'NOT_FOUND');
+        if (p2().staff.some((s) => s.id !== staff.id && s.membershipId === membershipId))
+          throw new ApiError(409, 'STAFF_LINK_EXISTS');
+        staff.membershipId = membershipId;
+        audit(staff, 'linked', null, null);
+        return touch(staff);
+      },
+    ],
+    [
+      'DELETE',
+      /^\/dashboard\/staff\/([^/]+)\/link$/,
+      ({ params }) => {
+        const staff = staffOrThrow(params[0]);
+        staff.membershipId = null;
+        audit(staff, 'unlinked', null, null);
+        return touch(staff);
+      },
+    ],
+    [
+      'PUT',
+      /^\/dashboard\/staff\/([^/]+)$/,
+      ({ params, body }) => {
+        const staff = staffOrThrow(params[0]);
+        const before = salaryOf(staff);
+        if (body['fullName'] !== undefined) staff.fullName = requireName(body['fullName']);
+        if (body['jobTitle'] !== undefined) staff.jobTitle = requireJob(body['jobTitle']);
+        if (body['phone'] !== undefined) staff.phone = body['phone'] ? String(body['phone']) : null;
+        if (body['notes'] !== undefined) staff.notes = body['notes'] ? String(body['notes']) : null;
+        if (body['hiredOn'] !== undefined && body['hiredOn']) {
+          const hiredOn = requireDate(body['hiredOn']);
+          const first = p2()
+            .salaryHistory.filter((h) => h.staffId === staff.id)
+            .sort((a, b) => a.effectiveFrom.localeCompare(b.effectiveFrom))[0];
+          if (first && first.effectiveFrom === staff.hiredOn) first.effectiveFrom = hiredOn;
+          staff.hiredOn = hiredOn;
+        }
+        if (body['monthlySalaryEgp'] !== undefined && body['monthlySalaryEgp'] !== null) {
+          const salary = salaryValue(body['monthlySalaryEgp']);
+          if (salary !== staff.monthlySalaryEgp) {
+            staff.monthlySalaryEgp = salary;
+            recordSalary(staff, today(), salary);
+          }
+        }
+        audit(staff, 'updated', before, staff.monthlySalaryEgp);
+        return touch(staff);
+      },
+    ],
+    [
+      'GET',
+      /^\/dashboard\/staff\/([^/]+)$/,
+      ({ params }) => staffOrThrow(params[0]),
+    ],
     [
       'GET',
       /^\/dashboard\/holidays$/,

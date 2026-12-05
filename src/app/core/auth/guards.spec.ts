@@ -14,7 +14,7 @@ import { Observable } from 'rxjs';
 import { CurrentUser, Role } from '../api/models';
 import { API_ROOT } from '../config/api-url';
 import { AuthService, REFRESH_TOKEN_KEY } from './auth.service';
-import { authGuard, guestGuard, homeFor, roleGuard } from './guards';
+import { authGuard, clinicAdminGuard, guestGuard, homeFor, roleGuard } from './guards';
 
 const userWith = (role: Role): CurrentUser => ({
   id: 'u',
@@ -108,6 +108,34 @@ describe('route guards', () => {
     it('anonymous visitors go to /login', () => {
       expect(router.serializeUrl(run(roleGuard, { roles: ['Doctor'] })() as UrlTree)).toBe(
         '/login',
+      );
+    });
+  });
+
+  describe('clinicAdminGuard', () => {
+    it('lets a clinic admin through', () => {
+      auth.user.set({ ...userWith('ClinicStaff'), isClinicAdmin: true });
+      expect(run(clinicAdminGuard, {}, '/team')()).toBe(true);
+    });
+
+    it('sends reception home: staff, but not an admin', () => {
+      auth.user.set({ ...userWith('ClinicStaff'), isClinicAdmin: false });
+      expect(router.serializeUrl(run(clinicAdminGuard, {}, '/team')() as UrlTree)).toBe('/agenda');
+    });
+
+    it('treats a missing flag as not an admin', () => {
+      auth.user.set(userWith('ClinicStaff'));
+      expect(router.serializeUrl(run(clinicAdminGuard, {}, '/team')() as UrlTree)).toBe('/agenda');
+    });
+
+    it('sends a doctor home', () => {
+      auth.user.set({ ...userWith('Doctor'), isClinicAdmin: true });
+      expect(router.serializeUrl(run(clinicAdminGuard, {}, '/team')() as UrlTree)).toBe('/agenda');
+    });
+
+    it('sends anonymous visitors to /login', () => {
+      expect(router.serializeUrl(run(clinicAdminGuard, {}, '/team')() as UrlTree)).toBe(
+        '/login?returnUrl=%2Fteam',
       );
     });
   });

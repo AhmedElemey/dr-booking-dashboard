@@ -33,6 +33,8 @@ interface NavItem {
   roles: Role[];
   /** Hidden while this feature switch is off. */
   feature?: FeatureKey;
+  /** Hidden for a clinic user who is not an admin. */
+  clinicAdminOnly?: boolean;
 }
 
 const STAFF_ROLES: Role[] = ['Doctor', 'ClinicStaff'];
@@ -203,6 +205,15 @@ export class Shell implements OnInit {
         feature: 'whatsappReminders',
       },
       {
+        labelKey: 'nav.team',
+        icon: 'groups',
+        group: 'settings',
+        link: '/team',
+        roles: CLINIC_ROLES,
+        feature: 'teamManagement',
+        clinicAdminOnly: true,
+      },
+      {
         labelKey: 'nav.clinic',
         icon: 'apartment',
         group: 'settings',
@@ -219,7 +230,10 @@ export class Shell implements OnInit {
     ];
     const flags = this.features.features();
     return items.filter(
-      (item) => item.roles.includes(user.role) && (!item.feature || flags[item.feature]),
+      (item) =>
+        item.roles.includes(user.role) &&
+        (!item.feature || flags[item.feature]) &&
+        (!item.clinicAdminOnly || user.isClinicAdmin === true),
     );
   });
 

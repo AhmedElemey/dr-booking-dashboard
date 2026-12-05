@@ -3,9 +3,27 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 
-import { CurrentUser } from '../api/models';
+import { CurrentUser, Membership } from '../api/models';
 import { API_ROOT } from '../config/api-url';
 import { AuthService, REFRESH_TOKEN_KEY, RoleNotAllowedError } from './auth.service';
+
+const memberships: Membership[] = [
+  {
+    clinicId: 'c1',
+    clinicNameAr: 'عيادة بكري',
+    clinicNameEn: 'Bakly Clinic',
+    role: 'ClinicStaff',
+    isClinicAdmin: true,
+  },
+  {
+    clinicId: 'c2',
+    clinicNameAr: 'عيادة سارة',
+    clinicNameEn: 'Sara Clinic',
+    role: 'Doctor',
+    doctorId: 'd1',
+    isClinicAdmin: false,
+  },
+];
 
 const staff: CurrentUser = {
   id: 'u1',
@@ -121,6 +139,67 @@ describe('AuthService', () => {
     logout.flush(null, { status: 500, statusText: 'err' });
     expect(auth.isAuthenticated()).toBe(false);
     expect(localStorage.getItem(REFRESH_TOKEN_KEY)).toBeNull();
+  });
+
+
+  it('keeps the memberships the token answer carries and names the current clinic', () => {
+    auth.verifyOtp('+201012345678', '123456').subscribe();
+    backend.expectOne(`${API_ROOT}/auth/otp/verify`).flush({
+      accessToken: 'a',
+      refreshToken: 'r',
+      expiresIn: 900,
+      user: staff,
+      memberships,
+    });
+
+    expect(auth.memberships()).toEqual(memberships);
+    expect(auth.multipleClinics()).toBe(true);
+    expect(auth.currentClinic()?.clinicNameEn).toBe('Bakly Clinic');
+  });
+
+  it('signs the session in to another clinic through POST /auth/clinic', () => {
+    auth.accessToken.set('a');
+    auth.user.set(staff);
+    auth.memberships.set(memberships);
+
+    let user: CurrentUser | undefined;
+    auth.chooseClinic('c2').subscribe((u) => (user = u));
+
+    const req = backend.expectOne(`${API_ROOT}/auth/clinic`);
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({ clinicId: 'c2' });
+    req.flush({
+      accessToken: 'a2',
+      refreshToken: 'r2',
+      expiresIn: 900,
+      user: { ...staff, role: 'Doctor', clinicId: 'c2', doctorId: 'd1' },
+      memberships,
+    });
+
+    expect(user?.clinicId).toBe('c2');
+    expect(auth.accessToken()).toBe('a2');
+    expect(auth.refreshToken).toBe('r2');
+    expect(auth.currentClinic()?.clinicNameEn).toBe('Sara Clinic');
+  });
+
+  it('reports a single-clinic account as needing no choice', () => {
+    auth.verifyOtp('+201012345678', '123456').subscribe();
+    backend.expectOne(`${API_ROOT}/auth/otp/verify`).flush({
+      accessToken: 'a',
+      refreshToken: 'r',
+      expiresIn: 900,
+      user: staff,
+      memberships: [memberships[0]],
+    });
+
+    expect(auth.multipleClinics()).toBe(false);
+    expect(auth.currentClinic()?.clinicId).toBe('c1');
+  });
+
+  it('forgets the memberships when the session is cleared', () => {
+    auth.memberships.set(memberships);
+    auth.clearSession();
+    expect(auth.memberships()).toEqual([]);
   });
 
   it('still works when localStorage is unavailable', () => {

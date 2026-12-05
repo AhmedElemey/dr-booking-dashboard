@@ -12,9 +12,11 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { map } from 'rxjs';
 
 import { LanguageToggle } from '../../shared/language-toggle';
-import { Role } from '../api/models';
+import { Membership, Role } from '../api/models';
 import { AuthService } from '../auth/auth.service';
 import { FeatureKey } from '../config/brand';
+import { LanguageService } from '../i18n/language.service';
+import { localized } from '../i18n/localized';
 import { BrandService } from '../config/brand.service';
 import { FeaturesService } from '../config/features.service';
 import { ClinicTime } from '../time/clinic-time.service';
@@ -63,6 +65,7 @@ export class Shell implements OnInit {
   private readonly clinicTime = inject(ClinicTime);
   protected readonly brand = inject(BrandService);
   protected readonly features = inject(FeaturesService);
+  protected readonly languages = inject(LanguageService);
 
   protected readonly narrow = toSignal(
     inject(BreakpointObserver)
@@ -229,6 +232,22 @@ export class Shell implements OnInit {
       items: items.filter((item) => item.group === group),
     })).filter((entry) => entry.items.length > 0);
   });
+
+  /** The clinic this session answers for; empty for an account with a single membership. */
+  protected readonly currentClinicName = computed(() => {
+    const clinic = this.auth.currentClinic();
+    return clinic ? localized(this.languages.language(), clinic.clinicNameAr, clinic.clinicNameEn) : '';
+  });
+
+  protected clinicName(membership: Membership): string {
+    return localized(this.languages.language(), membership.clinicNameAr, membership.clinicNameEn);
+  }
+
+  /** Every screen behind the choice is clinic-scoped, so a switch reloads into the chosen clinic. */
+  protected switchClinic(clinicId: string): void {
+    if (clinicId === this.auth.user()?.clinicId) return;
+    this.auth.chooseClinic(clinicId).subscribe({ next: () => window.location.assign('/') });
+  }
 
   ngOnInit(): void {
     if (this.auth.role() !== 'PlatformAdmin') {

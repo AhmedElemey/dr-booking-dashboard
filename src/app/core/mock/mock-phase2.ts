@@ -612,8 +612,11 @@ export function phase2Routes(backend: MockBackend): [string, RegExp, Handler][] 
         const before = salaryOf(staff);
         if (body['fullName'] !== undefined) staff.fullName = requireName(body['fullName']);
         if (body['jobTitle'] !== undefined) staff.jobTitle = requireJob(body['jobTitle']);
-        if (body['phone'] !== undefined) staff.phone = body['phone'] ? String(body['phone']) : null;
-        if (body['notes'] !== undefined) staff.notes = body['notes'] ? String(body['notes']) : null;
+        // Like the backend: null leaves the field alone, "" clears it.
+        if (body['phone'] !== undefined && body['phone'] !== null)
+          staff.phone = body['phone'] ? String(body['phone']) : null;
+        if (body['notes'] !== undefined && body['notes'] !== null)
+          staff.notes = body['notes'] ? String(body['notes']) : null;
         if (body['hiredOn'] !== undefined && body['hiredOn']) {
           const hiredOn = requireDate(body['hiredOn']);
           const first = p2()

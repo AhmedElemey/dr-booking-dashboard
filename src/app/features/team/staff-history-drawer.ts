@@ -39,6 +39,7 @@ import { Drawer } from '../../shared/drawer';
                 </td>
                 <td [attr.data-label]="'team.salary' | translate">
                   <span class="ltr-text">{{ money(h.monthlySalaryEgp) }}</span>
+                  {{ 'common.egp' | translate }}
                 </td>
                 <td [attr.data-label]="'team.when' | translate">
                   {{ clinicTime.date(h.createdAt) }}

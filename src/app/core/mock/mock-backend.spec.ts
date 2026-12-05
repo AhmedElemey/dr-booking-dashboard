@@ -110,6 +110,25 @@ describe('mock backend (phase 2)', () => {
     expect(back.endedOn).toBeNull();
   });
 
+  it('treats a null staff field as unchanged and an empty string as a clear', async () => {
+    const rows = await call<{ id: string; phone: string | null }[]>('GET', '/dashboard/staff');
+    const row = rows.find((r) => r.phone)!;
+
+    const kept = await call<{ phone: string | null }>('PUT', `/dashboard/staff/${row.id}`, {
+      phone: null,
+      notes: null,
+    });
+    expect(kept.phone).toBe(row.phone);
+
+    const cleared = await call<{ phone: string | null; notes: string | null }>(
+      'PUT',
+      `/dashboard/staff/${row.id}`,
+      { phone: '', notes: '' },
+    );
+    expect(cleared.phone).toBeNull();
+    expect(cleared.notes).toBeNull();
+  });
+
   it('turns every phase 2 feature on', async () => {
     const { features } = await call<{ features: Record<string, boolean> }>('GET', '/features');
     for (const key of PHASE2_FEATURE_KEYS) expect(features[key]).toBe(true);

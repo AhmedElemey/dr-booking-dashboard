@@ -90,6 +90,20 @@ export function phase2Routes(backend: MockBackend): [string, RegExp, Handler][] 
   const scopedDoctorId = (ctx: Ctx, wanted: string | null): string | null =>
     ctx.role === 'doctor' ? DOCTOR_ID : wanted || null;
   const nowIso = () => new Date().toISOString();
+  const scheduleDto = (row: {
+    startsAt: string;
+    endsAt: string;
+    graceMinutes: number;
+    workDaysMask: number;
+    effectiveFrom: string;
+  }) => ({
+    id: `ws-${row.effectiveFrom}`,
+    effectiveFrom: row.effectiveFrom,
+    startsAt: row.startsAt,
+    endsAt: row.endsAt,
+    graceMinutes: row.graceMinutes,
+    workDaysMask: row.workDaysMask,
+  });
   const today = () => DateTime.now().setZone(MOCK_TZ).toFormat('yyyy-MM-dd');
   const localDay = (iso: string) => DateTime.fromISO(iso, { zone: MOCK_TZ }).toFormat('yyyy-MM-dd');
 
@@ -1323,6 +1337,200 @@ export function phase2Routes(backend: MockBackend): [string, RegExp, Handler][] 
       },
     ],
 
+    // ---- attendance (teamManagement) ----
+    [
+      'GET',
+      /^\/dashboard\/attendance$/,
+      ({ query }) => {
+        const from = requireDate(query.get('from') ?? today());
+        const to = requireDate(query.get('to') ?? today());
+        const only = query.get('staffMemberId');
+        const bitOf = (d: DateTime) => 1 << (d.weekday % 7);
+        const report = p2()
+          .staff.filter((s) => !only || s.id === only)
+          .sort((a, b) => a.fullName.localeCompare(b.fullName))
+          .map((person) => {
+            const schedules = p2()
+              .attendanceSchedules.filter((x) => x.staffId === person.id)
+              .sort((a, b) => a.effectiveFrom.localeCompare(b.effectiveFrom));
+            const days: unknown[] = [];
+            let lateTotal = 0;
+            let minutesTotal = 0;
+            let absentDays = 0;
+            for (let day = DateTime.fromISO(from); day <= DateTime.fromISO(to); day = day.plus({ days: 1 })) {
+              const key = day.toFormat('yyyy-MM-dd');
+              const schedule = [...schedules].reverse().find((x) => x.effectiveFrom <= key);
+              const scheduled =
+                !!schedule &&
+                (schedule.workDaysMask & bitOf(day)) !== 0 &&
+                key >= person.hiredOn &&
+                (!person.endedOn || key <= person.endedOn);
+              const entries = p2()
+                .attendanceEntries.filter((e) => e.staffId === person.id && e.workDate === key)
+                .sort((a, b) => a.checkedInAt.localeCompare(b.checkedInAt));
+              const minutes = entries
+                .filter((e) => e.checkedOutAt !== null)
+                .reduce(
+                  (sum, e) =>
+                    sum +
+                    Math.round(
+                      (DateTime.fromISO(e.checkedOutAt!, { zone: 'utc' }).toMillis() -
+                        DateTime.fromISO(e.checkedInAt, { zone: 'utc' }).toMillis()) /
+                        60000,
+                    ),
+                  0,
+                );
+              let late = 0;
+              if (scheduled && schedule && entries.length > 0) {
+                const [h, m] = schedule.startsAt.split(':').map(Number);
+                const expected = day.set({ hour: h, minute: m + schedule.graceMinutes });
+                const first = DateTime.fromISO(entries[0].checkedInAt, { zone: 'utc' }).setZone(MOCK_TZ);
+                late = first > expected ? Math.round(first.diff(expected, 'minutes').minutes) : 0;
+              }
+              const absent = scheduled && entries.length === 0 && key < today();
+              if (absent) absentDays++;
+              lateTotal += late;
+              minutesTotal += minutes;
+              if (scheduled || entries.length > 0) {
+                days.push({
+                  workDate: key,
+                  scheduled,
+                  absent,
+                  lateMinutes: late,
+                  minutesWorked: minutes,
+                  entries: entries.map((e) => ({
+                    id: e.id,
+                    workDate: e.workDate,
+                    checkedInAt: e.checkedInAt,
+                    checkedOutAt: e.checkedOutAt,
+                    minutesWorked:
+                      e.checkedOutAt === null
+                        ? null
+                        : Math.round(
+                            (DateTime.fromISO(e.checkedOutAt, { zone: 'utc' }).toMillis() -
+                              DateTime.fromISO(e.checkedInAt, { zone: 'utc' }).toMillis()) /
+                              60000,
+                          ),
+                    note: e.note,
+                  })),
+                });
+              }
+            }
+            return {
+              staffMemberId: person.id,
+              fullName: person.fullName,
+              lateMinutes: lateTotal,
+              minutesWorked: minutesTotal,
+              absentDays,
+              days,
+            };
+          });
+        return report;
+      },
+    ],
+    [
+      'POST',
+      /^\/dashboard\/attendance\/check-in$/,
+      ({ body }) => {
+        const staff = staffOrThrow(String(body['staffMemberId'] ?? ''));
+        if (p2().attendanceEntries.some((e) => e.staffId === staff.id && e.checkedOutAt === null)) {
+          throw new ApiError(409, 'INVALID_TRANSITION');
+        }
+        const entry = {
+          id: backend.id('att'),
+          staffId: staff.id,
+          workDate: today(),
+          checkedInAt: nowIso(),
+          checkedOutAt: null,
+          note: body['note'] ? String(body['note']) : null,
+        };
+        p2().attendanceEntries.push(entry);
+        return {
+          id: entry.id,
+          workDate: entry.workDate,
+          checkedInAt: entry.checkedInAt,
+          checkedOutAt: null,
+          minutesWorked: null,
+          note: entry.note,
+        };
+      },
+    ],
+    [
+      'POST',
+      /^\/dashboard\/attendance\/check-out$/,
+      ({ body }) => {
+        const staff = staffOrThrow(String(body['staffMemberId'] ?? ''));
+        const open = p2()
+          .attendanceEntries.filter((e) => e.staffId === staff.id && e.checkedOutAt === null)
+          .sort((a, b) => b.checkedInAt.localeCompare(a.checkedInAt))[0];
+        if (!open) throw new ApiError(409, 'INVALID_TRANSITION');
+        open.checkedOutAt = nowIso();
+        return {
+          id: open.id,
+          workDate: open.workDate,
+          checkedInAt: open.checkedInAt,
+          checkedOutAt: open.checkedOutAt,
+          minutesWorked: Math.max(
+            0,
+            Math.round(
+              (DateTime.fromISO(open.checkedOutAt, { zone: 'utc' }).toMillis() -
+                DateTime.fromISO(open.checkedInAt, { zone: 'utc' }).toMillis()) /
+                60000,
+            ),
+          ),
+          note: open.note,
+        };
+      },
+    ],
+    [
+      'GET',
+      /^\/dashboard\/attendance\/schedule\/([^/]+)$/,
+      ({ params }) => {
+        const staff = staffOrThrow(params[0]);
+        const rows = p2()
+          .attendanceSchedules.filter((x) => x.staffId === staff.id)
+          .sort((a, b) => a.effectiveFrom.localeCompare(b.effectiveFrom));
+        const row = [...rows].reverse().find((x) => x.effectiveFrom <= today()) ?? rows[rows.length - 1];
+        if (!row) throw new ApiError(404, 'NOT_FOUND');
+        return scheduleDto(row);
+      },
+    ],
+    [
+      'PUT',
+      /^\/dashboard\/attendance\/schedule\/([^/]+)$/,
+      ({ params, body }) => {
+        const staff = staffOrThrow(params[0]);
+        const effectiveFrom = body['effectiveFrom'] ? requireDate(body['effectiveFrom']) : today();
+        const rows = p2()
+          .attendanceSchedules.filter((x) => x.staffId === staff.id)
+          .sort((a, b) => a.effectiveFrom.localeCompare(b.effectiveFrom));
+        const previous = [...rows].reverse().find((x) => x.effectiveFrom <= effectiveFrom);
+        const startsAt = body['startsAt'] ? String(body['startsAt']) : previous?.startsAt ?? '09:00';
+        const endsAt = body['endsAt'] ? String(body['endsAt']) : previous?.endsAt ?? '17:00';
+        const graceMinutes =
+          body['graceMinutes'] !== undefined && body['graceMinutes'] !== null
+            ? Number(body['graceMinutes'])
+            : previous?.graceMinutes ?? 10;
+        const workDaysMask =
+          body['workDaysMask'] !== undefined && body['workDaysMask'] !== null
+            ? Number(body['workDaysMask'])
+            : previous?.workDaysMask ?? 0b0011111;
+        if (!/^\d{2}:\d{2}$/.test(startsAt) || !/^\d{2}:\d{2}$/.test(endsAt) || startsAt === endsAt) {
+          throw new ApiError(400, 'VALIDATION_FAILED');
+        }
+        if (workDaysMask <= 0 || workDaysMask > 0b1111111) throw new ApiError(400, 'VALIDATION_FAILED');
+        const existing = p2().attendanceSchedules.find(
+          (x) => x.staffId === staff.id && x.effectiveFrom === effectiveFrom,
+        );
+        const row = existing ?? { staffId: staff.id, effectiveFrom, startsAt, endsAt, graceMinutes, workDaysMask };
+        row.startsAt = startsAt;
+        row.endsAt = endsAt;
+        row.graceMinutes = graceMinutes;
+        row.workDaysMask = workDaysMask;
+        if (!existing) p2().attendanceSchedules.push(row);
+        return scheduleDto(row);
+      },
+    ],
     // ---- recall campaigns ----
     ['GET', /^\/dashboard\/recall-campaigns$/, () => p2().campaigns],
     [

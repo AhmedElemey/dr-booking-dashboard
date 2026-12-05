@@ -108,6 +108,28 @@ export interface Phase2State {
   sends: (RecallSend & { campaignId: string })[];
   messages: OutboundMessage[];
   extras: Record<string, MockApptExtra>;
+  attendanceSchedules: MockWorkSchedule[];
+  attendanceEntries: MockAttendanceEntry[];
+}
+
+/** When one person is expected at the clinic: `HH:mm` times and the bit mask of working days. */
+export interface MockWorkSchedule {
+  staffId: string;
+  startsAt: string;
+  endsAt: string;
+  graceMinutes: number;
+  workDaysMask: number;
+  effectiveFrom: string;
+}
+
+/** One check-in and its check-out. `checkedOutAt` is null while the entry is open. */
+export interface MockAttendanceEntry {
+  id: string;
+  staffId: string;
+  workDate: string;
+  checkedInAt: string;
+  checkedOutAt: string | null;
+  note: string | null;
 }
 
 export interface SeedInput {
@@ -1010,8 +1032,52 @@ export function seedPhase2(input: SeedInput): Phase2State {
     ),
   ];
 
+  // ---- attendance: a fixed 09:00-17:00 schedule from each person's first day, and two days of entries ----
+  const attendanceSchedules: MockWorkSchedule[] = staff
+    .filter((s) => s.status === 'Active')
+    .map((s) => ({
+      staffId: s.id,
+      startsAt: '09:00',
+      endsAt: '17:00',
+      graceMinutes: 10,
+      workDaysMask: 0b0011111,
+      effectiveFrom: s.hiredOn,
+    }));
+  const attendanceEntries: MockAttendanceEntry[] = [];
+  const active = staff.filter((s) => s.status === 'Active');
+  if (active.length > 0) {
+    attendanceEntries.push({
+      id: 'att-1',
+      staffId: active[0].id,
+      workDate: dayKey(-1),
+      checkedInAt: at(-1, 9, 4),
+      checkedOutAt: at(-1, 17, 12),
+      note: null,
+    });
+    attendanceEntries.push({
+      id: 'att-2',
+      staffId: active[0].id,
+      workDate: dayKey(-2),
+      checkedInAt: at(-2, 9, 38),
+      checkedOutAt: at(-2, 17, 2),
+      note: null,
+    });
+  }
+  if (active.length > 1) {
+    attendanceEntries.push({
+      id: 'att-3',
+      staffId: active[1].id,
+      workDate: dayKey(-1),
+      checkedInAt: at(-1, 8, 58),
+      checkedOutAt: at(-1, 16, 55),
+      note: null,
+    });
+  }
+
   return {
     staff,
+    attendanceSchedules,
+    attendanceEntries,
     members,
     salaryHistory,
     staffAudit,

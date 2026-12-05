@@ -36,6 +36,23 @@ export const roleGuard: CanActivateFn = (route) => {
   );
 };
 
+/**
+ * Allows only a clinic admin. `roleGuard` separates staff from doctors, not an admin from a reception user,
+ * so the admin-only screens (the team records) need this as well.
+ */
+export const clinicAdminGuard: CanActivateFn = (_route, state) => {
+  const auth = inject(AuthService);
+  const router = inject(Router);
+  return auth.loadUser().pipe(
+    map((user) => {
+      if (!user) return router.createUrlTree(['/login'], { queryParams: { returnUrl: state.url } });
+      return user.role === 'ClinicStaff' && user.isClinicAdmin === true
+        ? true
+        : router.createUrlTree([homeFor(user.role)]);
+    }),
+  );
+};
+
 /** For the login page: already signed-in users are sent straight to their home. */
 export const guestGuard: CanActivateFn = () => {
   const auth = inject(AuthService);

@@ -69,6 +69,7 @@
         "recallCampaigns",
         "reports",
         "liveQueue",
+        "teamManagement",
         "publicPrices"
       ],
       "properties": {
@@ -94,6 +95,7 @@
         "recallCampaigns": { "type": "boolean" },
         "reports": { "type": "boolean" },
         "liveQueue": { "type": "boolean" },
+        "teamManagement": { "type": "boolean" },
         "publicPrices": { "type": "boolean" }
       }
     }

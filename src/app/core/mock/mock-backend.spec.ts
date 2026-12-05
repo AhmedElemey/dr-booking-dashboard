@@ -40,6 +40,76 @@ describe('mock backend (phase 2)', () => {
     backend = new MockBackend();
   });
 
+  it('keeps one salary row per date and writes the audit trail', async () => {
+    const today = DateTime.now().setZone(MOCK_TZ).toFormat('yyyy-MM-dd');
+    const created = await call<{ id: string; monthlySalaryEgp: number; status: string }>(
+      'POST',
+      '/dashboard/staff',
+      { fullName: 'Same Day', jobTitle: 'Assistant', monthlySalaryEgp: 5000 },
+    );
+    expect(created.monthlySalaryEgp).toBe(5000);
+
+    // Two changes on the same day: the day keeps one row, carrying the salary it ended at.
+    await call('PUT', `/dashboard/staff/${created.id}`, { monthlySalaryEgp: 5500 });
+    await call('PUT', `/dashboard/staff/${created.id}`, { monthlySalaryEgp: 6000 });
+    const history = await call<{ effectiveFrom: string; monthlySalaryEgp: number }[]>(
+      'GET',
+      `/dashboard/staff/${created.id}/salary-history`,
+    );
+    expect(history.length).toBe(1);
+    expect(history[0].effectiveFrom).toBe(today);
+    expect(history[0].monthlySalaryEgp).toBe(6000);
+
+    const audit = await call<{ action: string }[]>('GET', `/dashboard/staff/${created.id}/audit`);
+    expect(audit.filter((a) => a.action === 'updated').length).toBe(2);
+  });
+
+  it('lists the team, links an account once, ends work and reactivates', async () => {
+    const rows = await call<{ id: string; status: string; membershipId: string | null }[]>(
+      'GET',
+      '/dashboard/staff',
+    );
+    expect(rows.length).toBeGreaterThanOrEqual(3);
+
+    const linkable = await call<{ membershipId: string; role: string }[]>(
+      'GET',
+      '/dashboard/staff/linkable',
+    );
+    expect(linkable.length).toBeGreaterThan(0);
+    expect(linkable.every((m) => m.role === 'Doctor' || m.role === 'ClinicStaff')).toBe(true);
+
+    const free = rows.find((r) => !r.membershipId)!;
+    const linked = await call<{ membershipId: string }>('PUT', `/dashboard/staff/${free.id}/link`, {
+      membershipId: linkable[0].membershipId,
+    });
+    expect(linked.membershipId).toBe(linkable[0].membershipId);
+
+    // The same account on a second record is refused.
+    const other = rows.find((r) => r.id !== free.id && !r.membershipId)!;
+    const taken = await fail(
+      call('PUT', `/dashboard/staff/${other.id}/link`, {
+        membershipId: linkable[0].membershipId,
+      }),
+    );
+    expect(taken.status).toBe(409);
+
+    const ended = await call<{ status: string; endedOn: string }>(
+      'POST',
+      `/dashboard/staff/${free.id}/end`,
+      { endedOn: DateTime.now().setZone(MOCK_TZ).toFormat('yyyy-MM-dd'), reason: 'moved' },
+    );
+    expect(ended.status).toBe('Left');
+    const left = await call<{ id: string }[]>('GET', '/dashboard/staff?status=Left');
+    expect(left.some((r) => r.id === free.id)).toBe(true);
+
+    const back = await call<{ status: string; endedOn: string | null }>(
+      'POST',
+      `/dashboard/staff/${free.id}/reactivate`,
+    );
+    expect(back.status).toBe('Active');
+    expect(back.endedOn).toBeNull();
+  });
+
   it('turns every phase 2 feature on', async () => {
     const { features } = await call<{ features: Record<string, boolean> }>('GET', '/features');
     for (const key of PHASE2_FEATURE_KEYS) expect(features[key]).toBe(true);

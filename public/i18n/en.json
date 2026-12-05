@@ -49,7 +49,8 @@
     "insurance": "Insurance",
     "coupons": "Coupons",
     "recall": "Recall campaigns",
-    "messages": "Messages"
+    "messages": "Messages",
+    "team": "Team"
   },
   "roles": {
     "Patient": "Patient",
@@ -1009,5 +1010,60 @@
       "liveQueue": "Live queue",
       "whatsappOtp": "WhatsApp login codes"
     }
+  },
+  "team": {
+    "title": "Team",
+    "intro": "Who works at the clinic, what they are paid and what changed. Clinic admins only.",
+    "add": "Add someone",
+    "addTitle": "Add someone to the team",
+    "editTitle": "Edit staff record",
+    "fullName": "Full name",
+    "jobTitle": "Job title",
+    "phone": "Phone",
+    "phoneInvalid": "An Egyptian mobile number, like 01012345678.",
+    "salary": "Monthly salary",
+    "salaryHint": "Stored as a number. Nothing is deducted from it here.",
+    "salaryInvalid": "The salary cannot be negative.",
+    "hiredOn": "Hired on",
+    "endedOn": "Work ended",
+    "notes": "Notes",
+    "statuses": {
+      "Active": "Active",
+      "Left": "Left"
+    },
+    "search": "Name, job title or phone",
+    "empty": "No one on the team yet.",
+    "linked": "Linked to an account",
+    "notLinked": "No account linked",
+    "link": "Link to an account",
+    "unlink": "Unlink the account",
+    "linkTitle": "Link to an account",
+    "linkIntro": "Choose the account {{name}} signs in with.",
+    "noLinkable": "Every account in this clinic is already linked to a staff record.",
+    "end": "End work",
+    "endTitle": "End work",
+    "endIntro": "{{name}} stays on the list as Left, with the record and its history.",
+    "endReason": "Reason (optional)",
+    "reactivate": "Reactivate",
+    "history": "Salary and history",
+    "salaryHistory": "Salary history",
+    "effectiveFrom": "From",
+    "when": "Recorded",
+    "audit": "What was done",
+    "noHistory": "No salary recorded yet.",
+    "noAudit": "Nothing recorded yet.",
+    "actions": {
+      "created": "Added",
+      "updated": "Changed",
+      "ended": "Ended",
+      "reactivated": "Reactivated",
+      "linked": "Linked",
+      "unlinked": "Unlinked"
+    },
+    "saved": "Saved.",
+    "ended": "Work ended.",
+    "reactivated": "Back on the team.",
+    "linkedSaved": "Account linked.",
+    "unlinked": "Account unlinked."
   }
 }

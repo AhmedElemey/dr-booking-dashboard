@@ -41,7 +41,54 @@ export interface MockApptExtra {
   review?: { rating: number; comment: string };
 }
 
+export interface MockStaff {
+  id: string;
+  fullName: string;
+  jobTitle: string;
+  phone: string | null;
+  monthlySalaryEgp: number;
+  hiredOn: string;
+  endedOn: string | null;
+  status: 'Active' | 'Left';
+  membershipId: string | null;
+  notes: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface MockSalary {
+  id: string;
+  staffId: string;
+  effectiveFrom: string;
+  monthlySalaryEgp: number;
+  changedByUserId: string;
+  createdAt: string;
+}
+
+export interface MockStaffAudit {
+  id: string;
+  staffId: string;
+  actorUserId: string;
+  action: string;
+  reason: string | null;
+  beforeJson: string | null;
+  afterJson: string | null;
+  createdAt: string;
+}
+
+export interface MockMember {
+  id: string;
+  userId: string;
+  fullName: string;
+  phone: string;
+  role: 'Doctor' | 'ClinicStaff';
+}
+
 export interface Phase2State {
+  staff: MockStaff[];
+  members: MockMember[];
+  salaryHistory: MockSalary[];
+  staffAudit: MockStaffAudit[];
   holidays: Holiday[];
   templates: WorkingHoursTemplate[];
   waiting: (WaitingListEntry & { doctorId: string; patientId: string })[];
@@ -140,6 +187,55 @@ export function seedPhase2(input: SeedInput): Phase2State {
     input.slots.find(
       (s) => s.id === input.appointments.find((a) => a.id === appointmentId)?.slotId,
     );
+
+  // ---- the clinic team: two people still working, one who left ----
+  const staffRow = (
+    id: string,
+    fullName: string,
+    jobTitle: string,
+    phone: string | null,
+    salary: number,
+    hiredDaysAgo: number,
+    membershipId: string | null = null,
+    endedDaysAgo: number | null = null,
+  ): MockStaff => ({
+    id,
+    fullName,
+    jobTitle,
+    phone,
+    monthlySalaryEgp: salary,
+    hiredOn: dayKey(-hiredDaysAgo),
+    endedOn: endedDaysAgo === null ? null : dayKey(-endedDaysAgo),
+    status: endedDaysAgo === null ? 'Active' : 'Left',
+    membershipId,
+    notes: null,
+    createdAt: at(-hiredDaysAgo, 10),
+    updatedAt: at(-hiredDaysAgo, 10),
+  });
+  const staff: MockStaff[] = [
+    staffRow('staff-1', 'هدى سامي', 'Reception', '+201001234567', 6500, 420, 'mem-1'),
+    staffRow('staff-2', 'مصطفى كامل', 'Assistant', '+201112345678', 5200, 180),
+    staffRow('staff-3', 'نادية فؤاد', 'Assistant', '+201223456789', 4800, 700, null, 30),
+  ];
+  const members: MockMember[] = [
+    { id: 'mem-1', userId: 'u-staff', fullName: 'هدى سامي', phone: '+201001234567', role: 'ClinicStaff' },
+    { id: 'mem-2', userId: 'u-doc', fullName: 'د. سارة حسن', phone: '+201000000011', role: 'Doctor' },
+    { id: 'mem-3', userId: 'u-doc2', fullName: 'د. عمر خالد', phone: '+201000000012', role: 'Doctor' },
+    { id: 'mem-4', userId: 'u-staff2', fullName: 'منى عبد الله', phone: '+201112223334', role: 'ClinicStaff' },
+  ];
+  const salaryHistory: MockSalary[] = [
+    { id: 'sal-1', staffId: 'staff-1', effectiveFrom: dayKey(-420), monthlySalaryEgp: 5500, changedByUserId: 'u-admin', createdAt: at(-420, 10) },
+    { id: 'sal-2', staffId: 'staff-1', effectiveFrom: dayKey(-120), monthlySalaryEgp: 6500, changedByUserId: 'u-admin', createdAt: at(-120, 10) },
+    { id: 'sal-3', staffId: 'staff-2', effectiveFrom: dayKey(-180), monthlySalaryEgp: 5200, changedByUserId: 'u-admin', createdAt: at(-180, 10) },
+    { id: 'sal-4', staffId: 'staff-3', effectiveFrom: dayKey(-700), monthlySalaryEgp: 4800, changedByUserId: 'u-admin', createdAt: at(-700, 10) },
+  ];
+  const staffAudit: MockStaffAudit[] = [
+    { id: 'aud-1', staffId: 'staff-1', actorUserId: 'u-admin', action: 'created', reason: null, beforeJson: null, afterJson: JSON.stringify({ monthlySalaryEgp: 5500 }), createdAt: at(-420, 10) },
+    { id: 'aud-2', staffId: 'staff-1', actorUserId: 'u-admin', action: 'updated', reason: null, beforeJson: JSON.stringify({ monthlySalaryEgp: 5500 }), afterJson: JSON.stringify({ monthlySalaryEgp: 6500 }), createdAt: at(-120, 10) },
+    { id: 'aud-3', staffId: 'staff-2', actorUserId: 'u-admin', action: 'created', reason: null, beforeJson: null, afterJson: JSON.stringify({ monthlySalaryEgp: 5200 }), createdAt: at(-180, 10) },
+    { id: 'aud-4', staffId: 'staff-3', actorUserId: 'u-admin', action: 'created', reason: null, beforeJson: null, afterJson: JSON.stringify({ monthlySalaryEgp: 4800 }), createdAt: at(-700, 10) },
+    { id: 'aud-5', staffId: 'staff-3', actorUserId: 'u-admin', action: 'ended', reason: 'انتقلت لمدينة أخرى', beforeJson: null, afterJson: null, createdAt: at(-30, 12) },
+  ];
 
   // ---- holidays: this year's fixed ones plus a clinic day off in the demo window ----
   const year = today.year;
@@ -915,6 +1011,10 @@ export function seedPhase2(input: SeedInput): Phase2State {
   ];
 
   return {
+    staff,
+    members,
+    salaryHistory,
+    staffAudit,
     holidays,
     templates,
     waiting,

@@ -1,7 +1,13 @@
 import { Routes } from '@angular/router';
 
 import { Role } from './core/api/models';
-import { authGuard, guestGuard, homeRedirectGuard, roleGuard } from './core/auth/guards';
+import {
+  authGuard,
+  clinicAdminGuard,
+  guestGuard,
+  homeRedirectGuard,
+  roleGuard,
+} from './core/auth/guards';
 import { featureGuard } from './core/config/feature.guard';
 import { FeatureKey } from './core/config/brand';
 import { Shell } from './core/layout/shell';
@@ -137,6 +143,12 @@ export const routes: Routes = [
         path: 'messages',
         ...adminFeature('whatsappReminders'),
         loadComponent: () => import('./features/messages/messages').then((m) => m.Messages),
+      },
+      {
+        path: 'team',
+        canActivate: [roleGuard, clinicAdminGuard, featureGuard('teamManagement')],
+        data: { roles: ['ClinicStaff'] satisfies Role[] },
+        loadComponent: () => import('./features/team/team').then((m) => m.Team),
       },
       {
         path: 'clinic',

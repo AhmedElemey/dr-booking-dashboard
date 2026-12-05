@@ -1092,6 +1092,15 @@
     "clockedOut": "Clocked out",
     "yes": "Yes",
     "no": "No",
-    "saved": "Saved"
+    "saved": "Saved",
+    "fix": "Fix a day",
+    "fixTitle": "Fix a day",
+    "fixHint": "A correction sets its own time and needs a reason. It is written to the clinic audit.",
+    "fixTime": "Time",
+    "fixKind": "Correction",
+    "fixIn": "Check-in",
+    "fixOut": "Check-out",
+    "fixReason": "Reason",
+    "fixSaved": "Day corrected"
   }
 }

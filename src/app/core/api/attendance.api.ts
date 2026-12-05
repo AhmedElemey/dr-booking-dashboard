@@ -28,12 +28,13 @@ export class AttendanceApi {
     });
   }
 
-  checkIn(staffMemberId: string, note?: string | null): Observable<AttendanceEntry> {
-    return this.http.post<AttendanceEntry>(apiUrl('/dashboard/attendance/check-in'), { staffMemberId, note });
+  /** `at` is the correction instant, already in UTC with a trailing Z, and needs a reason. */
+  checkIn(staffMemberId: string, note?: string | null, at?: string | null, reason?: string | null): Observable<AttendanceEntry> {
+    return this.http.post<AttendanceEntry>(apiUrl('/dashboard/attendance/check-in'), { staffMemberId, note, at, reason });
   }
 
-  checkOut(staffMemberId: string): Observable<AttendanceEntry> {
-    return this.http.post<AttendanceEntry>(apiUrl('/dashboard/attendance/check-out'), { staffMemberId });
+  checkOut(staffMemberId: string, at?: string | null, reason?: string | null): Observable<AttendanceEntry> {
+    return this.http.post<AttendanceEntry>(apiUrl('/dashboard/attendance/check-out'), { staffMemberId, at, reason });
   }
 
   schedule(staffMemberId: string): Observable<WorkSchedule> {

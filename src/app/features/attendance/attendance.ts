@@ -5,18 +5,23 @@ import { MatCheckbox } from '@angular/material/checkbox';
 import { MatFormField, MatLabel } from '@angular/material/form-field';
 import { MatIcon } from '@angular/material/icon';
 import { MatInput } from '@angular/material/input';
+import { MatOption, MatSelect } from '@angular/material/select';
 import { MatProgressBar } from '@angular/material/progress-bar';
 import { TranslatePipe } from '@ngx-translate/core';
+import { DateTime } from 'luxon';
 
 import { AttendanceApi } from '../../core/api/attendance.api';
 import { StaffAttendance, WorkSchedule } from '../../core/api/attendance.models';
+import { LanguageService } from '../../core/i18n/language.service';
 import { ToastService } from '../../core/http/toast.service';
 import { ClinicTime } from '../../core/time/clinic-time.service';
+import { DateField } from '../../shared/date-field';
 
 /** teamManagement: the clinic's attendance. Clinic admin only, and the backend enforces the same. */
 @Component({
   selector: 'app-attendance',
   imports: [
+    DateField,
     FormsModule,
     MatButton,
     MatIconButton,
@@ -25,7 +30,9 @@ import { ClinicTime } from '../../core/time/clinic-time.service';
     MatLabel,
     MatInput,
     MatIcon,
+    MatOption,
     MatProgressBar,
+    MatSelect,
     TranslatePipe,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -37,14 +44,16 @@ import { ClinicTime } from '../../core/time/clinic-time.service';
       <p class="muted intro">{{ 'attendance.intro' | translate }}</p>
 
       <div class="filters">
-        <mat-form-field appearance="outline" subscriptSizing="dynamic">
-          <mat-label>{{ 'attendance.from' | translate }}</mat-label>
-          <input matInput type="date" [ngModel]="from()" (ngModelChange)="from.set($event); load()" />
-        </mat-form-field>
-        <mat-form-field appearance="outline" subscriptSizing="dynamic">
-          <mat-label>{{ 'attendance.to' | translate }}</mat-label>
-          <input matInput type="date" [ngModel]="to()" (ngModelChange)="to.set($event); load()" />
-        </mat-form-field>
+        <app-date-field
+          [label]="'attendance.from' | translate"
+          [ngModel]="from()"
+          (ngModelChange)="from.set($event); load()"
+        />
+        <app-date-field
+          [label]="'attendance.to' | translate"
+          [ngModel]="to()"
+          (ngModelChange)="to.set($event); load()"
+        />
       </div>
 
       <section class="panel">
@@ -89,6 +98,9 @@ import { ClinicTime } from '../../core/time/clinic-time.service';
                       <button mat-icon-button type="button" [title]="'attendance.schedule' | translate" (click)="openSchedule(person)">
                         <mat-icon>schedule</mat-icon>
                       </button>
+                      <button mat-icon-button type="button" [title]="'attendance.fix' | translate" (click)="openFix(person)">
+                        <mat-icon>edit_calendar</mat-icon>
+                      </button>
                     </td>
                   </tr>
                   @if (isOpen(person.staffMemberId)) {
@@ -126,6 +138,41 @@ import { ClinicTime } from '../../core/time/clinic-time.service';
         }
       </section>
 
+      @if (fixing(); as person) {
+        <section class="panel">
+          <h2>{{ 'attendance.fixTitle' | translate }} — {{ person.fullName }}</h2>
+          <p class="muted">{{ 'attendance.fixHint' | translate }}</p>
+          <div class="filters">
+            <app-date-field
+              [label]="'attendance.day' | translate"
+              [ngModel]="fix().date"
+              (ngModelChange)="patchFix({ date: $event })"
+            />
+            <mat-form-field appearance="outline" subscriptSizing="dynamic">
+              <mat-label>{{ 'attendance.fixTime' | translate }}</mat-label>
+              <input matInput type="time" [ngModel]="fix().time" (ngModelChange)="patchFix({ time: $event })" />
+            </mat-form-field>
+            <mat-form-field appearance="outline" subscriptSizing="dynamic">
+              <mat-label>{{ 'attendance.fixKind' | translate }}</mat-label>
+              <mat-select [value]="fix().kind" (selectionChange)="patchFix({ kind: $event.value })">
+                <mat-option value="in">{{ 'attendance.fixIn' | translate }}</mat-option>
+                <mat-option value="out">{{ 'attendance.fixOut' | translate }}</mat-option>
+              </mat-select>
+            </mat-form-field>
+            <mat-form-field appearance="outline" subscriptSizing="dynamic" class="reason">
+              <mat-label>{{ 'attendance.fixReason' | translate }}</mat-label>
+              <input matInput [ngModel]="fix().reason" (ngModelChange)="patchFix({ reason: $event })" />
+            </mat-form-field>
+          </div>
+          <div class="row-actions">
+            <button mat-flat-button type="button" [disabled]="!fix().reason.trim()" (click)="saveFix()">
+              {{ 'common.save' | translate }}
+            </button>
+            <button mat-button type="button" (click)="fixing.set(null)">{{ 'common.cancel' | translate }}</button>
+          </div>
+        </section>
+      }
+
       @if (editing(); as person) {
         <section class="panel">
           <h2>{{ 'attendance.scheduleTitle' | translate }} — {{ person.fullName }}</h2>
@@ -142,10 +189,11 @@ import { ClinicTime } from '../../core/time/clinic-time.service';
               <mat-label>{{ 'attendance.grace' | translate }}</mat-label>
               <input matInput type="number" min="0" max="120" [ngModel]="draft().graceMinutes" (ngModelChange)="patch({ graceMinutes: +$event })" />
             </mat-form-field>
-            <mat-form-field appearance="outline" subscriptSizing="dynamic">
-              <mat-label>{{ 'attendance.effectiveFrom' | translate }}</mat-label>
-              <input matInput type="date" [ngModel]="draft().effectiveFrom" (ngModelChange)="patch({ effectiveFrom: $event })" />
-            </mat-form-field>
+            <app-date-field
+              [label]="'attendance.effectiveFrom' | translate"
+              [ngModel]="draft().effectiveFrom"
+              (ngModelChange)="patch({ effectiveFrom: $event })"
+            />
           </div>
           <div class="days">
             @for (day of weekDays(); track day.bit) {
@@ -174,6 +222,9 @@ import { ClinicTime } from '../../core/time/clinic-time.service';
       gap: 12px;
       margin: 8px 0 16px;
     }
+    .reason {
+      min-width: 260px;
+    }
     .nested {
       margin: 8px 0;
       background: transparent;
@@ -183,6 +234,7 @@ import { ClinicTime } from '../../core/time/clinic-time.service';
 export class Attendance {
   private readonly api = inject(AttendanceApi);
   private readonly toast = inject(ToastService);
+  private readonly language = inject(LanguageService);
   protected readonly time = inject(ClinicTime);
 
   protected readonly rows = signal<StaffAttendance[]>([]);
@@ -191,6 +243,13 @@ export class Attendance {
   protected readonly to = signal(this.time.today());
   protected readonly open = signal<ReadonlySet<string>>(new Set());
   protected readonly editing = signal<StaffAttendance | null>(null);
+  protected readonly fixing = signal<StaffAttendance | null>(null);
+  protected readonly fix = signal<FixDraft>({
+    date: this.time.today(),
+    time: '09:00',
+    kind: 'in',
+    reason: '',
+  });
   protected readonly draft = signal<ScheduleDraft>({
     startsAt: '09:00',
     endsAt: '17:00',
@@ -201,7 +260,8 @@ export class Attendance {
 
   /** Sunday to Saturday, each with the bit the backend's mask uses for it. */
   protected readonly weekDays = computed(() => {
-    const formatter = new Intl.DateTimeFormat(undefined, { weekday: 'short' });
+    const locale = this.language.language() === 'ar' ? 'ar-EG' : 'en-GB';
+    const formatter = new Intl.DateTimeFormat(locale, { weekday: 'short' });
     // 1 January 2023 was a Sunday, so the week lines up from there.
     return Array.from({ length: 7 }, (_, index) => ({
       bit: 1 << index,
@@ -280,6 +340,45 @@ export class Attendance {
     this.editing.set(person);
   }
 
+  protected openFix(person: StaffAttendance): void {
+    this.fix.set({ date: this.time.today(), time: '09:00', kind: 'in', reason: '' });
+    this.fixing.set(person);
+  }
+
+  protected patchFix(change: Partial<FixDraft>): void {
+    this.fix.set({ ...this.fix(), ...change });
+  }
+
+  /**
+   * Saves the correction. The backend reads `at` as UTC, so the clinic wall-clock the admin picked is converted here and
+   * sent with its trailing Z; sending it without one would land two hours off in Cairo.
+   */
+  protected saveFix(): void {
+    const person = this.fixing();
+    if (!person) {
+      return;
+    }
+
+    const draft = this.fix();
+    const at = DateTime.fromISO(`${draft.date}T${draft.time}`, { zone: this.time.timezone() }).toUTC().toISO();
+    if (!at) {
+      return;
+    }
+
+    const reason = draft.reason.trim();
+    const call =
+      draft.kind === 'in'
+        ? this.api.checkIn(person.staffMemberId, null, at, reason)
+        : this.api.checkOut(person.staffMemberId, at, reason);
+    call.subscribe({
+      next: () => {
+        this.toast.success('attendance.fixSaved');
+        this.fixing.set(null);
+        this.load();
+      },
+    });
+  }
+
   protected patch(change: Partial<ScheduleDraft>): void {
     this.draft.set({ ...this.draft(), ...change });
   }
@@ -310,6 +409,13 @@ export class Attendance {
   private monthStart(): string {
     return `${this.time.today().slice(0, 8)}01`;
   }
+}
+
+interface FixDraft {
+  date: string;
+  time: string;
+  kind: 'in' | 'out';
+  reason: string;
 }
 
 interface ScheduleDraft {

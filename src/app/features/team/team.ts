@@ -114,6 +114,7 @@ import { StaffLinkDialog } from './staff-link-dialog';
                     </td>
                     <td [attr.data-label]="'team.salary' | translate">
                       <span class="ltr-text">{{ money(s.monthlySalaryEgp) }}</span>
+                      {{ 'common.egp' | translate }}
                     </td>
                     <td [attr.data-label]="'team.hiredOn' | translate">
                       {{ clinicTime.keyLabel(s.hiredOn, 'ccc d LLL yyyy') }}

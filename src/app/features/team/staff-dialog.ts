@@ -7,7 +7,7 @@ import { MatInput } from '@angular/material/input';
 import { TranslatePipe } from '@ngx-translate/core';
 
 import { TeamApi } from '../../core/api/team.api';
-import { StaffMember } from '../../core/api/team.models';
+import { StaffMember, StaffRequest } from '../../core/api/team.models';
 import { numOrNull } from '../../core/util/format';
 import { DateField } from '../../shared/date-field';
 
@@ -116,15 +116,7 @@ export class StaffDialog {
       return;
     }
 
-    const value = this.form.getRawValue();
-    const body = {
-      fullName: value.fullName?.trim() ?? '',
-      jobTitle: value.jobTitle?.trim() ?? '',
-      phone: value.phone?.trim() ? value.phone.trim() : null,
-      monthlySalaryEgp: numOrNull(value.monthlySalaryEgp),
-      hiredOn: value.hiredOn || null,
-      notes: value.notes?.trim() ? value.notes.trim() : null,
-    };
+    const body = staffRequest(this.form.getRawValue());
 
     this.saving.set(true);
     const request = this.data.member
@@ -138,4 +130,26 @@ export class StaffDialog {
       error: () => this.saving.set(false),
     });
   }
+}
+
+/**
+ * The body an add or an edit sends. A cleared phone or notes goes as "" and never as null: the backend reads null as
+ * "leave this alone", so a null here is exactly the clear that never happens, and it turns "" into null itself.
+ */
+export function staffRequest(value: {
+  fullName: string | null;
+  jobTitle: string | null;
+  phone: string | null;
+  monthlySalaryEgp: string | number | null;
+  hiredOn: string | null;
+  notes: string | null;
+}): StaffRequest {
+  return {
+    fullName: value.fullName?.trim() ?? '',
+    jobTitle: value.jobTitle?.trim() ?? '',
+    phone: value.phone?.trim() ?? '',
+    monthlySalaryEgp: numOrNull(value.monthlySalaryEgp),
+    hiredOn: value.hiredOn || null,
+    notes: value.notes?.trim() ?? '',
+  };
 }

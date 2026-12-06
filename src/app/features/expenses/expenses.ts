@@ -186,7 +186,7 @@ import { DateField } from '../../shared/date-field';
                           {{ 'expenses.void' | translate }}
                         </button>
                       }
-                      @if (row.status === 'Recorded') {
+                      @if (row.status === 'Recorded' && !row.isAutomatic) {
                         <button mat-button type="button" (click)="pickFile(row)">
                           {{ 'expenses.uploadReceipt' | translate }}
                         </button>

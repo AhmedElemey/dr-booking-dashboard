@@ -138,4 +138,32 @@ describe('Expenses', () => {
     expect(post.request.body).toEqual({ reason: 'Recorded twice' });
     post.flush({ ...rent, status: 'Voided', voidedReason: 'Recorded twice' });
   });
+
+  it('offers no receipt on the automatic payroll row, which the backend refuses', async () => {
+    const automatic = {
+      ...rent,
+      id: 'e9',
+      categoryName: 'مرتبات',
+      note: null,
+      isAutomatic: true,
+      payslipId: 'p1',
+    };
+    const h = setupPage(Expenses);
+    h.fixture.detectChanges();
+
+    h.backend
+      .expectOne((r) => r.url.endsWith('/dashboard/expenses/categories'))
+      .flush([{ id: 'c9', name: 'مرتبات', isSystem: true }]);
+    h.backend
+      .expectOne((r) => r.url.endsWith('/dashboard/expenses'))
+      .flush([automatic], { headers: { 'X-Total-Count': '1' } });
+    h.backend
+      .expectOne((r) => r.url.endsWith('/dashboard/expenses/money-out'))
+      .flush(moneyOut);
+    await h.settle();
+
+    const labels = [...h.el.querySelectorAll('tbody button')].map((button) => button.textContent?.trim());
+    expect(labels).not.toContain('Attach a receipt');
+    expect(labels).not.toContain('Void');
+  });
 });

@@ -51,7 +51,8 @@
     "recall": "Recall campaigns",
     "messages": "Messages",
     "team": "Team",
-    "attendance": "Attendance"
+    "attendance": "Attendance",
+    "expenses": "Expenses"
   },
   "roles": {
     "Patient": "Patient",
@@ -1102,5 +1103,34 @@
     "fixOut": "Check-out",
     "fixReason": "Reason",
     "fixSaved": "Day corrected"
+  },
+  "expenses": {
+    "title": "Expenses",
+    "intro": "What the clinic spent, and what left it in the range you pick.",
+    "from": "From",
+    "to": "To",
+    "category": "Category",
+    "allCategories": "All categories",
+    "status": "Status",
+    "allStatuses": "All",
+    "recorded": "Recorded",
+    "voided": "Voided",
+    "empty": "No expenses in this range.",
+    "date": "Date",
+    "amount": "Amount",
+    "note": "Note",
+    "automatic": "from payroll",
+    "total": "Total",
+    "count": "Count",
+    "moneyOut": "Money out",
+    "moneyOutHint": "Advances on the day they were handed over, payslips on the day they were marked paid, expenses on the day they were spent.",
+    "advances": "Advances",
+    "payslips": "Payslips",
+    "spent": "Expenses",
+    "byCategory": "By category",
+    "byMonth": "By month",
+    "month": "Month",
+    "recordTitle": "Record an expense",
+    "saved": "The expense was recorded."
   }
 }

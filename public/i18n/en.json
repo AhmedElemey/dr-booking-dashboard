@@ -1131,6 +1131,17 @@
     "byMonth": "By month",
     "month": "Month",
     "recordTitle": "Record an expense",
-    "saved": "The expense was recorded."
+    "saved": "The expense was recorded.",
+    "actions": "Actions",
+    "void": "Void",
+    "voidTitle": "Void this expense",
+    "voidReason": "Reason",
+    "voidSaved": "The expense was voided.",
+    "uploadReceipt": "Attach a receipt",
+    "downloadReceipt": "Open the receipt",
+    "receiptSaved": "The receipt was attached.",
+    "newCategory": "New category",
+    "addCategory": "Add",
+    "categorySaved": "The category was added."
   }
 }

@@ -53,6 +53,12 @@ export class FeaturesService {
   /** True once the backend has answered (or failed to) at least once since startup. */
   readonly settled = signal(false);
 
+  /**
+   * The token the last answer was asked with: `null` for the deployment defaults, the session's token for the clinic's
+   * own switches. A deep link is only decided on an answer that belongs to the session asking for it.
+   */
+  private readonly answeredFor = signal<string | null>(null);
+
   /** Reads one switch; reactive when called from a template, computed or effect. */
   isOn(key: FeatureKey): boolean {
     return this.features()[key];
@@ -66,13 +72,24 @@ export class FeaturesService {
    * service was never started (tests) or already settled.
    */
   whenSettled(): Observable<boolean> {
-    if (!this.started || this.settled()) return of(true);
-    return toObservable(this.settled, { injector: this.injector }).pipe(
+    if (!this.started || this.ready()) return of(true);
+    return toObservable(this.ready, { injector: this.injector }).pipe(
       switchMap((done) => (done ? of(true) : EMPTY)),
       take(1),
       map(() => true),
     );
   }
+
+  /**
+   * True once the switches in hand were answered for the session that is signed in now. The first fetch at startup
+   * runs before the session is restored and answers with the deployment defaults; deciding a deep link on that answer
+   * sent a signed-in clinic admin away from Team and Attendance on every cold load.
+   */
+  private readonly ready = computed(() => {
+    if (!this.settled()) return false;
+    const token = this.injector.get(AuthService).accessToken?.() ?? null;
+    return this.answeredFor() === token;
+  });
 
   /** Fetches now and every five minutes, and again whenever the session's token changes. Safe to call more than once. */
   start(): void {
@@ -128,10 +145,12 @@ export class FeaturesService {
           // back on the screen, so it is dropped instead.
           if ((auth.accessToken?.() ?? null) !== asked) return EMPTY;
           if (authenticated) this.apply(response?.features);
+          this.answeredFor.set(asked);
           this.settled.set(true);
           return EMPTY;
         }),
         catchError(() => {
+          this.answeredFor.set(asked);
           this.settled.set(true);
           return EMPTY;
         }),

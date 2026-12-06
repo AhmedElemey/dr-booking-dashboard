@@ -1,6 +1,6 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { ActivatedRouteSnapshot, Router, RouterStateSnapshot, UrlTree } from '@angular/router';
+import { ActivatedRouteSnapshot, GuardResult, Router, RouterStateSnapshot, UrlTree } from '@angular/router';
 import { provideRouter } from '@angular/router';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -68,6 +68,29 @@ describe('featureGuard', () => {
       .flush({ features: { reports: true } });
     expect(await pending).toBe(true);
     expect(features.settled()).toBe(true);
+  });
+
+  it('waits for the signed-in answer, not the deployment defaults, before deciding a deep link', async () => {
+    // The first fetch at startup runs before the session is restored and answers with the deployment defaults. Deciding
+    // a deep link on that answer is what sent a clinic admin away from Team and Attendance on a cold load.
+    const features = TestBed.inject(FeaturesService);
+    const http = TestBed.inject(HttpTestingController);
+    const token = TestBed.inject(AuthService).accessToken as unknown as { set(value: string | null): void };
+    token.set(null);
+    features.start();
+    await new Promise((r) => setTimeout(r, 10));
+    http.expectOne(`${API_ROOT}/features`).flush({ features: { teamManagement: false }, source: 'defaults' });
+
+    token.set('clinic-token');
+    await new Promise((r) => setTimeout(r, 10));
+    const pending = run('teamManagement');
+    let decided: GuardResult | null = null;
+    void pending.then((value) => (decided = value));
+    await new Promise((r) => setTimeout(r, 10));
+    expect(decided).toBeNull();
+
+    http.expectOne(`${API_ROOT}/features`).flush({ features: { teamManagement: true }, source: 'override' });
+    expect(await pending).toBe(true);
   });
 
   it('settles when GET /features fails, keeping the cached switches', async () => {

@@ -189,6 +189,15 @@ export class Shell implements OnInit {
         feature: 'promotions',
       },
       {
+        labelKey: 'nav.expenses',
+        icon: 'receipt_long',
+        group: 'money',
+        link: '/expenses',
+        roles: CLINIC_ROLES,
+        feature: 'clinicFinance',
+        clinicAdminOnly: true,
+      },
+      {
         labelKey: 'nav.recall',
         icon: 'campaign',
         group: 'growth',

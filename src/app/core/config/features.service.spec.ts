@@ -143,6 +143,20 @@ describe('FeaturesService', () => {
     });
   });
 
+  it('forgets the clinic switches when the session ends', async () => {
+    const service = setup();
+    service.start();
+    await vi.advanceTimersByTimeAsync(0);
+    answer({ ...BRAND.features, teamManagement: false });
+    expect(service.isOn('teamManagement')).toBe(false);
+
+    accessToken.set(null); // signing out clears the session's token
+    TestBed.tick();
+
+    expect(service.isOn('teamManagement')).toBe(BRAND.features.teamManagement);
+    expect(localStorage.getItem(FEATURES_CACHE_KEY)).toBeNull();
+  });
+
   it('keeps the last known value when the backend is unreachable', async () => {
     localStorage.setItem(FEATURES_CACHE_KEY, JSON.stringify({ multiBranch: false }));
     const service = setup();

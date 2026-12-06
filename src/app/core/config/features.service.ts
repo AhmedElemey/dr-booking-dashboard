@@ -107,7 +107,9 @@ export class FeaturesService {
     // The switches are the clinic's, so only an answer the backend gave for this session's clinic may replace the
     // cached ones: an answer asked for without a token is the deployment default, and applying it flipped a clinic's
     // teamManagement and attendance off again on every reload.
-    const authenticated = Boolean(this.injector.get(AuthService).accessToken?.());
+    const auth = this.injector.get(AuthService);
+    const asked = auth.accessToken?.() ?? null;
+    const authenticated = asked !== null;
     return this.injector
       .get(HttpClient)
       .get<FeaturesResponse>(apiUrl('/features'), {
@@ -115,6 +117,10 @@ export class FeaturesService {
       })
       .pipe(
         switchMap((response) => {
+          // The answer belongs to the clinic whose token asked for it. Switching clinic mints a new token and asks
+          // again, and the older answer can still be in flight: applying it would put the clinic the user just left
+          // back on the screen, so it is dropped instead.
+          if ((auth.accessToken?.() ?? null) !== asked) return EMPTY;
           if (authenticated) this.apply(response?.features);
           this.settled.set(true);
           return EMPTY;

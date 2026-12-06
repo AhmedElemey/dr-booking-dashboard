@@ -122,6 +122,27 @@ describe('FeaturesService', () => {
     });
   });
 
+  it('drops an answer asked for under the clinic the user has left', async () => {
+    const service = setup();
+    service.start();
+    await vi.advanceTimersByTimeAsync(0);
+    const beforeSwitch = backend.expectOne(apiUrl('/features'));
+
+    // Switching clinic mints a new token and asks again while the older answer is still in flight.
+    accessToken.set('clinic-b');
+    TestBed.tick();
+    await vi.advanceTimersByTimeAsync(0);
+    const afterSwitch = backend.expectOne(apiUrl('/features'));
+
+    afterSwitch.flush({ features: { ...BRAND.features, teamManagement: true }, source: 'override' });
+    beforeSwitch.flush({ features: { ...BRAND.features, teamManagement: false }, source: 'override' });
+
+    expect(service.isOn('teamManagement')).toBe(true);
+    expect(JSON.parse(localStorage.getItem(FEATURES_CACHE_KEY)!)).toMatchObject({
+      teamManagement: true,
+    });
+  });
+
   it('keeps the last known value when the backend is unreachable', async () => {
     localStorage.setItem(FEATURES_CACHE_KEY, JSON.stringify({ multiBranch: false }));
     const service = setup();

@@ -1,6 +1,9 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+
+import { AuthService } from '../auth/auth.service';
 
 import { apiUrl } from './api-url';
 import { BRAND } from './brand';
@@ -13,10 +16,15 @@ import {
 
 describe('FeaturesService', () => {
   let backend: HttpTestingController;
+  const accessToken = signal<string | null>('token');
 
   const setup = () => {
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: AuthService, useValue: { accessToken } },
+      ],
     });
     backend = TestBed.inject(HttpTestingController);
     return TestBed.inject(FeaturesService);
@@ -28,6 +36,7 @@ describe('FeaturesService', () => {
 
   beforeEach(() => {
     localStorage.clear();
+    accessToken.set('token');
     vi.useFakeTimers();
   });
   afterEach(() => {
@@ -75,6 +84,42 @@ describe('FeaturesService', () => {
     await vi.advanceTimersByTimeAsync(1);
     answer({ multiBranch: true });
     expect(service.multiBranch()).toBe(true);
+  });
+
+  it('keeps the clinic switches when the answer arrives before the session', async () => {
+    accessToken.set(null);
+    localStorage.setItem(FEATURES_CACHE_KEY, JSON.stringify({ teamManagement: true }));
+    const service = setup();
+    service.start();
+    await vi.advanceTimersByTimeAsync(0);
+    backend
+      .expectOne(apiUrl('/features'))
+      .flush({ features: { ...BRAND.features, teamManagement: false }, source: 'defaults' });
+    expect(service.isOn('teamManagement')).toBe(true);
+    expect(JSON.parse(localStorage.getItem(FEATURES_CACHE_KEY)!)).toMatchObject({
+      teamManagement: true,
+    });
+  });
+
+  it('asks again as soon as the session has a token', async () => {
+    accessToken.set(null);
+    const service = setup();
+    service.start();
+    await vi.advanceTimersByTimeAsync(0);
+    backend
+      .expectOne(apiUrl('/features'))
+      .flush({ features: { ...BRAND.features, teamManagement: false }, source: 'defaults' });
+
+    accessToken.set('fresh');
+    TestBed.tick();
+    await vi.advanceTimersByTimeAsync(0);
+    backend
+      .expectOne(apiUrl('/features'))
+      .flush({ features: { ...BRAND.features, teamManagement: true }, source: 'override' });
+    expect(service.isOn('teamManagement')).toBe(true);
+    expect(JSON.parse(localStorage.getItem(FEATURES_CACHE_KEY)!)).toMatchObject({
+      teamManagement: true,
+    });
   });
 
   it('keeps the last known value when the backend is unreachable', async () => {

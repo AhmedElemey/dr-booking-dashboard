@@ -22,7 +22,7 @@ describe('featureGuard', () => {
         provideRouter([]),
         provideHttpClient(),
         provideHttpClientTesting(),
-        { provide: AuthService, useValue: { role } },
+        { provide: AuthService, useValue: { role, accessToken: signal<string | null>('token') } },
       ],
     });
   });

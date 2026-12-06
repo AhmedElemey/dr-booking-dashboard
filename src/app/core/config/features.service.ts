@@ -10,7 +10,7 @@ import { BRAND, FEATURE_KEYS, FeatureFlags, FeatureKey } from './brand';
 import { apiUrl } from './api-url';
 
 export const FEATURES_CACHE_KEY = 'drbooking.features';
-export const FEATURES_REFRESH_MS = 5 * 60 * 1000;
+export const FEATURES_REFRESH_MS = 60 * 1000;
 
 interface FeaturesResponse {
   features?: Record<string, unknown>;
@@ -32,7 +32,8 @@ export function mergeFeatures(raw: unknown): FeatureFlags {
 
 /**
  * The clinic's feature switches. Starts from the last value seen (localStorage) or the defaults in
- * clinic.config.json, then follows `GET /features` at startup and every five minutes.
+ * clinic.config.json, then follows `GET /features` at startup and every minute. A minute, not five: the owner turns a
+ * switch on in the console and the open tab is what he is watching, so five minutes read as "it did not work".
  */
 @Injectable({ providedIn: 'root' })
 export class FeaturesService {
@@ -91,7 +92,7 @@ export class FeaturesService {
     return this.answeredFor() === token;
   });
 
-  /** Fetches now and every five minutes, and again whenever the session's token changes. Safe to call more than once. */
+  /** Fetches now and every minute, and again whenever the session's token changes. Safe to call more than once. */
   start(): void {
     if (this.started) return;
     this.started = true;
@@ -104,7 +105,7 @@ export class FeaturesService {
 
     // Before sign-in the backend answers with the deployment defaults, and the first fetch at startup always runs
     // before the session is restored. Signing in, and switching clinic, both mint a new token: ask again then, so the
-    // clinic's own switches arrive now instead of at the next five-minute tick.
+    // clinic's own switches arrive now instead of at the next refresh tick.
     const auth = this.injector.get(AuthService);
     let asked: string | null = auth.accessToken();
     effect(

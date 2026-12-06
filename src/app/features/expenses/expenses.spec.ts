@@ -98,4 +98,44 @@ describe('Expenses', () => {
     };
     expect(component.spendableCategories().map((c) => c.name)).toEqual(['Rent']);
   });
+
+  it('voids an expense with a reason and reloads the range', async () => {
+    const h = setupPage(Expenses);
+    h.fixture.detectChanges();
+
+    h.backend
+      .expectOne((r) => r.url.endsWith('/dashboard/expenses/categories'))
+      .flush([{ id: 'c1', name: 'Rent', isSystem: false }]);
+    h.backend
+      .expectOne((r) => r.url.endsWith('/dashboard/expenses'))
+      .flush([rent], { headers: { 'X-Total-Count': '1' } });
+    h.backend
+      .expectOne((r) => r.url.endsWith('/dashboard/expenses/money-out'))
+      .flush(moneyOut);
+    await h.settle();
+
+    const voidButton = [...h.el.querySelectorAll('button')].find(
+      (button) => button.textContent?.trim() === 'Void',
+    ) as HTMLButtonElement;
+    voidButton.click();
+    h.fixture.detectChanges();
+
+    const voidPanel = [...h.el.querySelectorAll('section.panel')].find((panel) =>
+      panel.textContent?.includes('Void this expense'),
+    ) as HTMLElement;
+    const reason = voidPanel.querySelector('input') as HTMLInputElement;
+    reason.value = 'Recorded twice';
+    reason.dispatchEvent(new Event('input'));
+    h.fixture.detectChanges();
+
+    const save = [...voidPanel.querySelectorAll('button')].find(
+      (button) => button.textContent?.trim() === 'Save',
+    ) as HTMLButtonElement;
+    save.click();
+
+    const post = h.backend.expectOne((r) => r.method === 'POST');
+    expect(post.request.url).toContain('/dashboard/expenses/e1/void');
+    expect(post.request.body).toEqual({ reason: 'Recorded twice' });
+    post.flush({ ...rent, status: 'Voided', voidedReason: 'Recorded twice' });
+  });
 });

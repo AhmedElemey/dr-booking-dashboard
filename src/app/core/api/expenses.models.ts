@@ -83,3 +83,10 @@ export interface MoneyOut {
   expensesByCategory: MoneyOutCategory[];
   months: MoneyOutMonth[];
 }
+
+/** The receipt of an expense as the upload answers it: where to read it back, what it was called, its size. */
+export interface ExpenseReceipt {
+  url: string;
+  fileName: string;
+  bytes: number;
+}

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
 import { MatFormField, MatLabel } from '@angular/material/form-field';
@@ -161,6 +161,7 @@ import { DateField } from '../../shared/date-field';
                   <th scope="col">{{ 'expenses.note' | translate }}</th>
                   <th scope="col">{{ 'expenses.amount' | translate }}</th>
                   <th scope="col">{{ 'expenses.status' | translate }}</th>
+                  <th scope="col"><span class="sr-only">{{ 'expenses.actions' | translate }}</span></th>
                 </tr>
               </thead>
               <tbody>
@@ -179,6 +180,23 @@ import { DateField } from '../../shared/date-field';
                     </td>
                     <td>{{ egp(row.amountEgp) }} {{ 'common.egp' | translate }}</td>
                     <td>{{ (row.status === 'Voided' ? 'expenses.voided' : 'expenses.recorded') | translate }}</td>
+                    <td class="row-actions">
+                      @if (row.status === 'Recorded' && !row.isAutomatic) {
+                        <button mat-button type="button" (click)="openVoid(row)">
+                          {{ 'expenses.void' | translate }}
+                        </button>
+                      }
+                      @if (row.status === 'Recorded') {
+                        <button mat-button type="button" (click)="pickFile(row)">
+                          {{ 'expenses.uploadReceipt' | translate }}
+                        </button>
+                      }
+                      @if (row.hasReceipt) {
+                        <button mat-button type="button" (click)="download(row)">
+                          {{ 'expenses.downloadReceipt' | translate }}
+                        </button>
+                      }
+                    </td>
                   </tr>
                 }
               </tbody>
@@ -187,6 +205,39 @@ import { DateField } from '../../shared/date-field';
           <p class="muted">{{ 'expenses.total' | translate }}: {{ total() }}</p>
         }
       </section>
+
+      <input
+        #fileInput
+        type="file"
+        hidden
+        accept="application/pdf,image/jpeg,image/png"
+        (change)="uploadReceipt(fileInput)"
+      />
+
+      @if (voiding(); as row) {
+        <section class="panel">
+          <h2>{{ 'expenses.voidTitle' | translate }} — {{ row.categoryName }}</h2>
+          <div class="filters">
+            <mat-form-field appearance="outline" subscriptSizing="dynamic" class="note">
+              <mat-label>{{ 'expenses.voidReason' | translate }}</mat-label>
+              <input matInput [ngModel]="voidReason()" (ngModelChange)="voidReason.set($event)" />
+            </mat-form-field>
+          </div>
+          <div class="row-actions">
+            <button
+              mat-flat-button
+              type="button"
+              [disabled]="voidReason().trim() === ''"
+              (click)="saveVoid()"
+            >
+              {{ 'common.save' | translate }}
+            </button>
+            <button mat-button type="button" (click)="voiding.set(null)">
+              {{ 'common.cancel' | translate }}
+            </button>
+          </div>
+        </section>
+      }
 
       <section class="panel">
         <h2>{{ 'expenses.recordTitle' | translate }}</h2>
@@ -223,6 +274,15 @@ import { DateField } from '../../shared/date-field';
         <div class="row-actions">
           <button mat-flat-button type="button" [disabled]="!canSave() || saving()" (click)="save()">
             {{ 'common.save' | translate }}
+          </button>
+        </div>
+        <div class="filters">
+          <mat-form-field appearance="outline" subscriptSizing="dynamic" class="note">
+            <mat-label>{{ 'expenses.newCategory' | translate }}</mat-label>
+            <input matInput [ngModel]="newCategory()" (ngModelChange)="newCategory.set($event)" />
+          </mat-form-field>
+          <button mat-button type="button" [disabled]="newCategory().trim() === ''" (click)="addCategory()">
+            {{ 'expenses.addCategory' | translate }}
           </button>
         </div>
       </section>
@@ -281,6 +341,12 @@ export class Expenses {
   protected readonly to = signal(this.time.today());
   protected readonly categoryId = signal<string | null>(null);
   protected readonly status = signal<string | null>(null);
+
+  protected readonly voiding = signal<Expense | null>(null);
+  protected readonly voidReason = signal('');
+  protected readonly newCategory = signal('');
+  private readonly fileInput = viewChild<ElementRef<HTMLInputElement>>('fileInput');
+  private picked: Expense | null = null;
 
   protected readonly draft = signal<ExpenseDraft>({
     amount: null,
@@ -390,6 +456,79 @@ export class Expenses {
           this.toast.error(error);
         },
       });
+  }
+
+  protected openVoid(row: Expense): void {
+    this.voidReason.set('');
+    this.voiding.set(row);
+  }
+
+  protected saveVoid(): void {
+    const row = this.voiding();
+    const reason = this.voidReason().trim();
+    if (!row || reason === '') {
+      return;
+    }
+
+    this.api.void(row.id, reason).subscribe({
+      next: () => {
+        this.toast.success('expenses.voidSaved');
+        this.voiding.set(null);
+        this.load();
+      },
+      error: (error) => this.toast.error(error),
+    });
+  }
+
+  /** Remembers which row the picker is for, then opens it. */
+  protected pickFile(row: Expense): void {
+    this.picked = row;
+    this.fileInput()?.nativeElement.click();
+  }
+
+  protected uploadReceipt(input: HTMLInputElement): void {
+    const file = input.files?.[0];
+    input.value = '';
+    const row = this.picked;
+    if (!file || !row) {
+      return;
+    }
+
+    this.api.uploadReceipt(row.id, file).subscribe({
+      next: () => {
+        this.toast.success('expenses.receiptSaved');
+        this.load();
+      },
+      error: (error) => this.toast.error(error),
+    });
+  }
+
+  protected download(row: Expense): void {
+    this.api.downloadReceipt(row.id).subscribe({
+      next: (blob) => {
+        const url = URL.createObjectURL(blob);
+        window.open(url, '_blank');
+        setTimeout(() => URL.revokeObjectURL(url), 10_000);
+      },
+      error: (error) => this.toast.error(error),
+    });
+  }
+
+  protected addCategory(): void {
+    const name = this.newCategory().trim();
+    if (name === '') {
+      return;
+    }
+
+    this.api.createCategory(name).subscribe({
+      next: (category) => {
+        this.toast.success('expenses.categorySaved');
+        this.newCategory.set('');
+        this.categories.update((list) => [...list, category]);
+        this.patch({ categoryId: category.id });
+      },
+      error: (error) => this.toast.error(error),
+    });
   }
 
   private monthStart(): string {

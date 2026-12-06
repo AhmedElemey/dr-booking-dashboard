@@ -1131,6 +1131,17 @@
     "byMonth": "حسب الشهر",
     "month": "الشهر",
     "recordTitle": "تسجيل مصروف",
-    "saved": "تم تسجيل المصروف."
+    "saved": "تم تسجيل المصروف.",
+    "actions": "إجراءات",
+    "void": "إلغاء",
+    "voidTitle": "إلغاء هذا المصروف",
+    "voidReason": "السبب",
+    "voidSaved": "تم إلغاء المصروف.",
+    "uploadReceipt": "إرفاق إيصال",
+    "downloadReceipt": "فتح الإيصال",
+    "receiptSaved": "تم إرفاق الإيصال.",
+    "newCategory": "تصنيف جديد",
+    "addCategory": "إضافة",
+    "categorySaved": "تم إضافة التصنيف."
   }
 }

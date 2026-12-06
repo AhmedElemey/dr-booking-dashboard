@@ -73,7 +73,10 @@ describe('FeaturesService', () => {
     });
   });
 
-  it('refreshes every five minutes', async () => {
+  it('refreshes every minute, so a switch turned on in the console lands in the open tab', async () => {
+    // A clinic flag change has to reach the tab the owner is looking at: five minutes read as "it did not work".
+    expect(FEATURES_REFRESH_MS).toBe(60_000);
+
     const service = setup();
     service.start();
     service.start(); // idempotent

@@ -198,7 +198,11 @@ import { DateField } from '../../shared/date-field';
                       }
               }}
             </p>
-            <p class="muted">{{ hint.note }}</p>
+            @if (hintNoteKey(hint); as key) {
+              <p class="muted">{{ key | translate }}</p>
+            } @else if (hint.note) {
+              <p class="muted">{{ hint.note }}</p>
+            }
           }
 
           @if (slip.lines.length > 0) {
@@ -298,6 +302,7 @@ import { DateField } from '../../shared/date-field';
 
             <h3>{{ 'payroll.finalizeTitle' | translate }}</h3>
             <p class="muted">{{ 'payroll.finalizeHint' | translate }}</p>
+            <p class="muted">{{ 'payroll.oldestFirst' | translate }}</p>
             <div class="filters">
               <mat-form-field appearance="outline" subscriptSizing="dynamic">
                 <mat-label>{{ 'payroll.instalment' | translate }}</mat-label>
@@ -640,20 +645,37 @@ export class Payroll {
     this.reopenReason.set('');
     this.cancellingLine.set(null);
     this.suggestion.set(null);
+    this.loadSuggestion(slip);
+  }
 
+  /** Reads the month's attendance suggestion; a hint, never the record. */
+  private loadSuggestion(slip: Payslip): void {
     this.api.suggestion(slip.staffMemberId, slip.periodYear, slip.periodMonth).subscribe({
       next: (hint) => {
         // A slower answer for a payslip the admin has already left must not land on the next one.
         if (this.selected()?.id === slip.id) this.suggestion.set(hint);
       },
-      // The suggestion is a hint, never the record: a month with no attendance still has a payslip.
+      // A month with no attendance still has a payslip: the hint is optional.
       error: () => this.suggestion.set(null),
     });
+  }
+
+  /** Codes this screen words itself; anything else falls back to the backend's sentence. */
+  private static readonly HINT_CODES = ['noSchedule', 'attendance'] as const;
+
+  protected hintNoteKey(hint: PayslipSuggestion): string | null {
+    const code = hint.noteCode;
+    return code && (Payroll.HINT_CODES as readonly string[]).includes(code)
+      ? `payroll.hint.${code}`
+      : null;
   }
 
   private refresh(slip: Payslip): void {
     this.selected.set(slip);
     this.notes.set(slip.notes ?? '');
+    // Closing a month takes the instalment off the advance, and reopening gives it back: the hint's outstanding figure
+    // is stale until it is read again, so a screen that keeps the first answer shows money that is no longer owed.
+    this.loadSuggestion(slip);
     this.load();
   }
 

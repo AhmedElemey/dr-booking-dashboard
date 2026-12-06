@@ -137,5 +137,12 @@ export interface PayslipSuggestion {
   minutesWorked: number;
   suggestedDeductionEgp: number;
   outstandingAdvanceEgp: number;
+  /**
+   * A code for the sentence under the figures, which this screen words itself. The backend used to send a finished
+   * English sentence, which an Arabic screen then showed in English. Absent on an older backend, so `note` stays as the
+   * fallback.
+   */
+  noteCode: string | null;
+  /** The finished sentence, kept for a backend that does not send a code yet. */
   note: string;
 }

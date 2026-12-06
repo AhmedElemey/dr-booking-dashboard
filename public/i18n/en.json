@@ -1237,6 +1237,11 @@
     "finalized": "The month was closed.",
     "markedPaid": "The payment was recorded.",
     "reopened": "The month was reopened.",
-    "opened": "The month was opened."
+    "opened": "The month was opened.",
+    "oldestFirst": "The instalment comes off the oldest advance first: what the month takes is paid back against the earliest money still owed, not spread across the newer ones.",
+    "hint": {
+      "noSchedule": "No work schedule is set for this month, so the attendance figures are empty.",
+      "attendance": "The figures above come from the days this person was scheduled to work."
+    }
   }
 }

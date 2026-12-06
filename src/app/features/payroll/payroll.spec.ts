@@ -67,6 +67,7 @@ const suggestion = {
   minutesWorked: 9200,
   suggestedDeductionEgp: 666.67,
   outstandingAdvanceEgp: 2000,
+  noteCode: null,
   note: 'Two days absent, both without an excuse.',
 };
 
@@ -200,6 +201,71 @@ describe('Payroll', () => {
     post.flush(draft, { status: 201, statusText: 'Created' });
     h.backend.expectOne((r) => r.url.endsWith('/dashboard/payslips/suggestion')).flush(suggestion);
     flushReload(h);
+  });
+
+  it('tells the admin, on the close screen, that the instalment comes off the oldest advance first', async () => {
+    const h = open();
+    await openPayslip(h);
+
+    // Closing a month can take money off an advance the admin was not thinking of, so the rule is on the screen.
+    expect(h.el.textContent).toContain('The instalment comes off the oldest advance first');
+  });
+
+  it('reads the hint again once the month is closed, so the outstanding figure is not stale', async () => {
+    const h = open();
+    await openPayslip(h);
+    expect(h.el.textContent).toContain('2,000 EGP is still owed');
+
+    internals(h.fixture)['instalment'].set(500);
+    h.fixture.detectChanges();
+
+    const close = [...h.el.querySelectorAll('button')].find(
+      (button) => button.textContent?.trim() === 'Close the month',
+    ) as HTMLButtonElement;
+    close.click();
+
+    h.backend
+      .expectOne((r) => r.method === 'POST')
+      .flush({
+        ...draft,
+        status: 'Finalized',
+        advanceInstalmentEgp: 500,
+        netEgp: 8000,
+      });
+    // The instalment came off the advance, so the API's own answer is a smaller figure now. The screen must ask again
+    // instead of keeping the one it read when the payslip was opened.
+    h.backend
+      .expectOne((r) => r.url.endsWith('/dashboard/payslips/suggestion'))
+      .flush({ ...suggestion, outstandingAdvanceEgp: 0 });
+    flushReload(h);
+    await h.settle();
+
+    expect(h.el.textContent).toContain('0 EGP is still owed');
+    expect(h.el.textContent).not.toContain('2,000 EGP is still owed');
+  });
+
+  it('words the hint sentence itself when the backend sends a code', async () => {
+    const h = open();
+    await h.settle();
+
+    const openButton = [...h.el.querySelectorAll('tbody button')].find(
+      (button) => button.textContent?.trim() === 'Open',
+    ) as HTMLButtonElement;
+    openButton.click();
+
+    h.backend.expectOne((r) => r.url.endsWith('/dashboard/payslips/p1')).flush(draft);
+    h.backend
+      .expectOne((r) => r.url.endsWith('/dashboard/payslips/suggestion'))
+      .flush({
+        ...suggestion,
+        noteCode: 'noSchedule',
+        // An Arabic screen showed this English sentence as it came, so a code replaces it.
+        note: 'Raw backend sentence that the screen must not print.',
+      });
+    await h.settle();
+
+    expect(h.el.textContent).toContain('No work schedule is set for this month');
+    expect(h.el.textContent).not.toContain('Raw backend sentence');
   });
 
   it('prints the payslip through the API, with the bearer token, into a new tab', async () => {

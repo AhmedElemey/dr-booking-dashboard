@@ -11,6 +11,11 @@ export type AppLanguage = 'ar' | 'en';
 
 const LANGUAGE_KEY = 'drbooking.language';
 
+/** Separator for lists written into a sentence: the Arabic comma in Arabic, a plain comma in English. */
+export function listSeparator(language: AppLanguage): string {
+  return language === 'ar' ? '، ' : ', ';
+}
+
 @Injectable({ providedIn: 'root' })
 export class LanguageService {
   private readonly translate = inject(TranslateService);
@@ -21,6 +26,8 @@ export class LanguageService {
 
   readonly language = signal<AppLanguage>('ar');
   readonly direction = computed<Direction>(() => (this.language() === 'ar' ? 'rtl' : 'ltr'));
+  /** List separator that follows the page language, for summaries built in code. */
+  readonly listSeparator = computed(() => listSeparator(this.language()));
 
   constructor() {
     // englishLanguage off: the clinic is Arabic only, whatever was remembered or switched to.

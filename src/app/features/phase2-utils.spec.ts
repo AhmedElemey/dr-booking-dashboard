@@ -68,6 +68,6 @@ describe('working hours rules', () => {
     );
     expect(summary).toHaveLength(2);
     expect(summary[0].hours).toBe('09:00-14:00');
-    expect(summary[0].days.split('،')).toHaveLength(2);
+    expect(summary[0].days.split(', ')).toHaveLength(2);
   });
 });

@@ -69,6 +69,7 @@ export class DoctorEditor {
   private readonly auth = inject(AuthService);
   protected readonly features = inject(FeaturesService);
   protected readonly languages = inject(LanguageService);
+  protected readonly listSeparator = this.languages.listSeparator;
 
   /** Route parameter `:id`. */
   readonly id = input.required<string>();

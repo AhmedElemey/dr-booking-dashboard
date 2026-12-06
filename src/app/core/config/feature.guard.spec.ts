@@ -1,6 +1,6 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { ActivatedRouteSnapshot, Router, RouterStateSnapshot, UrlTree } from '@angular/router';
+import { ActivatedRouteSnapshot, GuardResult, Router, RouterStateSnapshot, UrlTree } from '@angular/router';
 import { provideRouter } from '@angular/router';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -84,7 +84,7 @@ describe('featureGuard', () => {
     token.set('clinic-token');
     await new Promise((r) => setTimeout(r, 10));
     const pending = run('teamManagement');
-    let decided: boolean | UrlTree | null = null;
+    let decided: GuardResult | null = null;
     void pending.then((value) => (decided = value));
     await new Promise((r) => setTimeout(r, 10));
     expect(decided).toBeNull();

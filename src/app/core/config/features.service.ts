@@ -1,9 +1,10 @@
 import { HttpClient, HttpContext } from '@angular/common/http';
-import { DestroyRef, Injectable, Injector, computed, inject, signal } from '@angular/core';
+import { DestroyRef, Injectable, Injector, computed, effect, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { EMPTY, Observable, catchError, map, of, switchMap, take, timer } from 'rxjs';
 import { toObservable } from '@angular/core/rxjs-interop';
 
+import { AuthService } from '../auth/auth.service';
 import { SKIP_ERROR_TOAST } from '../http/http-context';
 import { BRAND, FEATURE_KEYS, FeatureFlags, FeatureKey } from './brand';
 import { apiUrl } from './api-url';
@@ -73,7 +74,7 @@ export class FeaturesService {
     );
   }
 
-  /** Fetches now and every five minutes. Safe to call more than once. */
+  /** Fetches now and every five minutes, and again whenever the session's token changes. Safe to call more than once. */
   start(): void {
     if (this.started) return;
     this.started = true;
@@ -83,10 +84,30 @@ export class FeaturesService {
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe();
+
+    // Before sign-in the backend answers with the deployment defaults, and the first fetch at startup always runs
+    // before the session is restored. Signing in, and switching clinic, both mint a new token: ask again then, so the
+    // clinic's own switches arrive now instead of at the next five-minute tick.
+    const auth = this.injector.get(AuthService);
+    let asked: string | null = auth.accessToken();
+    effect(
+      () => {
+        const token = auth.accessToken();
+        if (token === asked) return;
+        asked = token;
+        if (!token) return;
+        this.fetch().pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
+      },
+      { injector: this.injector },
+    );
   }
 
   /** One fetch; failures are swallowed so the last known value stays in force. */
   private fetch() {
+    // The switches are the clinic's, so only an answer the backend gave for this session's clinic may replace the
+    // cached ones: an answer asked for without a token is the deployment default, and applying it flipped a clinic's
+    // teamManagement and attendance off again on every reload.
+    const authenticated = Boolean(this.injector.get(AuthService).accessToken?.());
     return this.injector
       .get(HttpClient)
       .get<FeaturesResponse>(apiUrl('/features'), {
@@ -94,7 +115,7 @@ export class FeaturesService {
       })
       .pipe(
         switchMap((response) => {
-          this.apply(response?.features);
+          if (authenticated) this.apply(response?.features);
           this.settled.set(true);
           return EMPTY;
         }),

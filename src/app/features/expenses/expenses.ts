@@ -131,7 +131,7 @@ import { DateField } from '../../shared/date-field';
                 <tbody>
                   @for (month of money.months; track month.month) {
                     <tr>
-                      <td>{{ month.month }}</td>
+                      <td>{{ time.keyLabel(month.month + '-01', 'MM/yyyy') }}</td>
                       <td>{{ egp(month.advancesEgp) }}</td>
                       <td>{{ egp(month.payslipsEgp) }}</td>
                       <td>{{ egp(month.expensesEgp) }}</td>
@@ -166,7 +166,7 @@ import { DateField } from '../../shared/date-field';
               <tbody>
                 @for (row of rows(); track row.id) {
                   <tr>
-                    <td>{{ time.dateKey(row.spentOn) }}</td>
+                    <td>{{ time.keyLabel(row.spentOn, 'dd/MM/yyyy') }}</td>
                     <td>{{ row.categoryName }}</td>
                     <td>
                       {{ row.note || '-' }}
@@ -266,6 +266,7 @@ import { DateField } from '../../shared/date-field';
 })
 export class Expenses {
   private readonly api = inject(ExpensesApi);
+  private loadSeq = 0;
   private readonly toast = inject(ToastService);
   protected readonly time = inject(ClinicTime);
 
@@ -291,9 +292,12 @@ export class Expenses {
   protected readonly egp = egp;
   protected readonly numOrNull = numOrNull;
 
-  /** The salaries category belongs to payroll: a payslip writes that row, so the form does not offer it. */
+  /**
+   * The salaries category belongs to payroll: a payslip writes that row, so the form does not offer it. It is a system
+   * category, and the backend names it in Arabic ("مرتبات"), so the flag decides this, never the name.
+   */
   protected spendableCategories(): ExpenseCategory[] {
-    return this.categories().filter((category) => !category.name.trim().toLowerCase().startsWith('salary'));
+    return this.categories().filter((category) => !category.isSystem);
   }
 
   protected canSave(): boolean {
@@ -316,21 +320,43 @@ export class Expenses {
       status: this.status(),
     };
 
+    // Filters can change faster than the answers arrive; only the newest request may write the screen.
+    const seq = ++this.loadSeq;
+
     this.loading.set(true);
     this.api.list(query).subscribe({
       next: (page) => {
+        if (seq !== this.loadSeq) {
+          return;
+        }
         this.rows.set(page.items);
         this.total.set(page.totalCount);
         this.loading.set(false);
       },
       error: (error) => {
+        if (seq !== this.loadSeq) {
+          return;
+        }
         this.loading.set(false);
         this.toast.error(error);
       },
     });
 
     this.api.moneyOut(this.from(), this.to()).subscribe({
-      next: (money) => this.moneyOut.set(money),
+      next: (money) => {
+        if (seq !== this.loadSeq) {
+          return;
+        }
+        this.moneyOut.set(money);
+      },
+      // A range the backend refuses (more than 24 months) must say so instead of leaving the summary blank.
+      error: (error) => {
+        if (seq !== this.loadSeq) {
+          return;
+        }
+        this.moneyOut.set(null);
+        this.toast.error(error);
+      },
     });
   }
 

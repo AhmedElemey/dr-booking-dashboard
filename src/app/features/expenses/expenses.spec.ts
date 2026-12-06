@@ -68,6 +68,8 @@ describe('Expenses', () => {
     expect(h.el.textContent).toContain('November rent');
     expect(h.el.textContent).toContain('1,200');
     expect(h.el.textContent).toContain('1,700');
+    // The day reads as dd/MM/yyyy, the way every other screen shows a clinic day.
+    expect(h.el.textContent).toContain('02/11/2026');
   });
 
   it('keeps the record button disabled until an amount and a category are chosen', async () => {
@@ -76,7 +78,11 @@ describe('Expenses', () => {
 
     h.backend
       .expectOne((r) => r.url.endsWith('/dashboard/expenses/categories'))
-      .flush([{ id: 'c1', name: 'Rent', isSystem: false }]);
+      .flush([
+        { id: 'c1', name: 'Rent', isSystem: false },
+        // Payroll writes this row itself, so the record form must not offer it, whatever it is called.
+        { id: 'c9', name: 'مرتبات', isSystem: true },
+      ]);
     h.backend.expectOne((r) => r.url.endsWith('/dashboard/expenses')).flush([]);
     h.backend
       .expectOne((r) => r.url.endsWith('/dashboard/expenses/money-out'))
@@ -86,5 +92,10 @@ describe('Expenses', () => {
     const buttons = [...h.el.querySelectorAll('button')];
     const save = buttons.find((button) => button.textContent?.trim() === 'Save') as HTMLButtonElement;
     expect(save.disabled).toBe(true);
+
+    const component = h.fixture.componentInstance as unknown as {
+      spendableCategories(): { name: string }[];
+    };
+    expect(component.spendableCategories().map((c) => c.name)).toEqual(['Rent']);
   });
 });

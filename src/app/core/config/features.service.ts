@@ -94,8 +94,14 @@ export class FeaturesService {
       () => {
         const token = auth.accessToken();
         if (token === asked) return;
+        const hadSession = asked !== null;
         asked = token;
-        if (!token) return;
+        if (!token) {
+          // Signing out must not leave the clinic's switches behind: the next account on this browser would start
+          // from the clinic that just left until its own answer lands.
+          if (hadSession) this.forget();
+          return;
+        }
         this.fetch().pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
       },
       { injector: this.injector },
@@ -130,6 +136,16 @@ export class FeaturesService {
           return EMPTY;
         }),
       );
+  }
+
+  /** Drops the remembered switches so a new session on this browser starts from the deployment defaults. */
+  private forget(): void {
+    this.features.set(mergeFeatures(null));
+    try {
+      localStorage.removeItem(FEATURES_CACHE_KEY);
+    } catch {
+      // Storage unavailable: nothing was remembered anyway.
+    }
   }
 
   private apply(raw: unknown): void {

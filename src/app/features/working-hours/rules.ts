@@ -55,6 +55,7 @@ export interface RuleSummary {
 export function summarizeRules(
   rules: TemplateRule[],
   dayLabel: (key: string) => string,
+  separator = ', ',
 ): RuleSummary[] {
   const groups = new Map<string, string[]>();
   for (const opt of WEEKDAY_OPTIONS) {
@@ -63,5 +64,5 @@ export function summarizeRules(
       groups.set(hours, [...(groups.get(hours) ?? []), dayLabel(opt.key)]);
     }
   }
-  return [...groups.entries()].map(([hours, days]) => ({ days: days.join('، '), hours }));
+  return [...groups.entries()].map(([hours, days]) => ({ days: days.join(separator), hours }));
 }

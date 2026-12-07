@@ -8,6 +8,7 @@ import { filter, switchMap } from 'rxjs';
 
 import { WorkingHoursTemplate } from '../../core/api/phase2.models';
 import { WorkingHoursApi } from '../../core/api/working-hours.api';
+import { LanguageService } from '../../core/i18n/language.service';
 import { ToastService } from '../../core/http/toast.service';
 import { ConfirmDialog } from '../../shared/confirm-dialog';
 import { RuleSummary, summarizeRules } from './rules';
@@ -99,6 +100,7 @@ export class WorkingHours {
   private readonly dialog = inject(MatDialog);
   private readonly toast = inject(ToastService);
   private readonly translate = inject(TranslateService);
+  private readonly lang = inject(LanguageService);
 
   protected readonly templates = signal<WorkingHoursTemplate[]>([]);
   protected readonly loading = signal(true);
@@ -118,7 +120,11 @@ export class WorkingHours {
   }
 
   protected summary(t: WorkingHoursTemplate): RuleSummary[] {
-    return summarizeRules(t.rules, (key) => this.translate.instant(`days.${key}`));
+    return summarizeRules(
+      t.rules,
+      (key) => this.translate.instant(`days.${key}`),
+      this.lang.listSeparator(),
+    );
   }
 
   protected open(template?: WorkingHoursTemplate): void {

@@ -55,6 +55,13 @@
   flex: 1;
 }
 
+.clinic-button .clinic-name {
+  max-inline-size: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .user-button {
   .user-name {
     max-inline-size: 180px;

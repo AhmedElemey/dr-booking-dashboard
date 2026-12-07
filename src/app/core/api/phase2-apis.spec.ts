@@ -129,6 +129,25 @@ describe('Phase 2 API services', () => {
     expect(expectReq('GET', '/dashboard/patients/u1').params.toString()).toBe('familyMemberId=f1');
   });
 
+  it('record access log pages with the total from the header', () => {
+    const api = TestBed.inject(PatientsApi);
+    let result: { items: unknown[]; totalCount: number; page: number } | undefined;
+    api.accessLog('u1', 2).subscribe((page) => (result = page));
+    const req = http.expectOne(
+      (r) => r.method === 'GET' && r.url === `${API_ROOT}/dashboard/patients/u1/access-log`,
+    );
+    expect(req.request.params.toString()).toBe('page=2&pageSize=20');
+    req.flush([{ id: 'a1', action: 'Viewed', resource: 'Chart' }], {
+      headers: { 'X-Total-Count': '31' },
+    });
+    expect(result).toEqual({
+      items: [{ id: 'a1', action: 'Viewed', resource: 'Chart' }],
+      totalCount: 31,
+      page: 2,
+      pageSize: 20,
+    });
+  });
+
   it('patient records', () => {
     const api = TestBed.inject(PatientsApi);
     api.saveMedicalInfo('u1', { bloodType: 'A+' } as never, null).subscribe();

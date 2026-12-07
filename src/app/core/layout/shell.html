@@ -50,7 +50,9 @@
       @if (auth.multipleClinics()) {
         <button mat-button type="button" class="clinic-button" [matMenuTriggerFor]="clinicMenu">
           <mat-icon>apartment</mat-icon>
-          <span class="clinic-name">{{ currentClinicName() }}</span>
+          @if (!compact()) {
+            <span class="clinic-name">{{ currentClinicName() }}</span>
+          }
           <mat-icon>arrow_drop_down</mat-icon>
         </button>
         <mat-menu #clinicMenu="matMenu">
@@ -72,10 +74,12 @@
           }
         </mat-menu>
       }
-      <app-language-toggle />
+      <app-language-toggle [iconOnly]="compact()" />
       <button mat-button type="button" class="user-button" [matMenuTriggerFor]="userMenu">
         <mat-icon>account_circle</mat-icon>
-        <span class="user-name">{{ auth.user()?.fullName || auth.user()?.phone }}</span>
+        @if (!compact()) {
+          <span class="user-name">{{ auth.user()?.fullName || auth.user()?.phone }}</span>
+        }
         <mat-icon>arrow_drop_down</mat-icon>
       </button>
       <mat-menu #userMenu="matMenu">

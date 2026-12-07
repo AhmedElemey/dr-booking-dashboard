@@ -731,7 +731,32 @@
     "attachHint": "PDF, JPG or PNG, up to 10 MB",
     "consentNeedsFile": "A consent needs the signed paper form: upload a photo or PDF of it",
     "hasAttachment": "A file is already attached; pick one to replace it",
-    "attachmentInvalid": "The file must be a PDF, JPG or PNG of at most 10 MB."
+    "attachmentInvalid": "The file must be a PDF, JPG or PNG of at most 10 MB.",
+    "access": {
+      "title": "Record access log",
+      "hint": "Who opened or changed this record, and when. Clinic admins only.",
+      "empty": "Nobody has opened this record yet.",
+      "loadMore": "Load more",
+      "showing": "Showing {{shown}} of {{total}}",
+      "actions": {
+        "Viewed": "Opened",
+        "Created": "Added",
+        "Updated": "Edited",
+        "Deleted": "Deleted",
+        "Uploaded": "Uploaded",
+        "Replaced": "Replaced",
+        "Downloaded": "Downloaded"
+      },
+      "resources": {
+        "PatientRecord": "the record",
+        "Entry": "an entry",
+        "Attachment": "a file",
+        "MedicalInfo": "the medical info",
+        "Chart": "the dental chart",
+        "Prescription": "a prescription",
+        "Consent": "a consent"
+      }
+    }
   },
   "chart": {
     "title": "Dental chart",

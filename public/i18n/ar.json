@@ -731,7 +731,32 @@
     "attachHint": "PDF أو JPG أو PNG، حتى 10 ميجابايت",
     "consentNeedsFile": "الإقرار لازم يتصوّر: ارفع صورة أو PDF للإقرار الورقي الموقّع",
     "hasAttachment": "يوجد ملف مرفق بالفعل؛ اختر ملفًا لاستبداله",
-    "attachmentInvalid": "يجب أن يكون الملف PDF أو JPG أو PNG بحجم لا يزيد عن 10 ميجابايت."
+    "attachmentInvalid": "يجب أن يكون الملف PDF أو JPG أو PNG بحجم لا يزيد عن 10 ميجابايت.",
+    "access": {
+      "title": "سجل الوصول للسجل الطبي",
+      "hint": "مين فتح السجل أو غيّر فيه، وإمتى. لمدير العيادة فقط.",
+      "empty": "محدش فتح السجل لسه.",
+      "loadMore": "عرض المزيد",
+      "showing": "بيظهر {{shown}} من {{total}}",
+      "actions": {
+        "Viewed": "فتح",
+        "Created": "أضاف",
+        "Updated": "عدّل",
+        "Deleted": "حذف",
+        "Uploaded": "رفع",
+        "Replaced": "استبدل",
+        "Downloaded": "نزّل"
+      },
+      "resources": {
+        "PatientRecord": "السجل",
+        "Entry": "تدوينة",
+        "Attachment": "ملف",
+        "MedicalInfo": "المعلومات الطبية",
+        "Chart": "مخطط الأسنان",
+        "Prescription": "روشتة",
+        "Consent": "إقرار"
+      }
+    }
   },
   "chart": {
     "title": "خريطة الأسنان",

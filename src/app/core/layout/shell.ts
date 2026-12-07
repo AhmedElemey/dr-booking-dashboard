@@ -76,6 +76,14 @@ export class Shell implements OnInit {
     { initialValue: false },
   );
 
+  /** Phone widths: the toolbar keeps the icons and drops the words beside them. */
+  protected readonly compact = toSignal(
+    inject(BreakpointObserver)
+      .observe('(max-width: 600px)')
+      .pipe(map((state) => state.matches)),
+    { initialValue: false },
+  );
+
   protected readonly nav = computed<NavItem[]>(() => {
     const user = this.auth.user();
     if (!user) return [];

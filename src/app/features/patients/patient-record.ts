@@ -22,7 +22,7 @@ import { catchError, filter, of, switchMap } from 'rxjs';
 
 import { ClinicApi } from '../../core/api/clinic.api';
 import { PatientsApi } from '../../core/api/patients.api';
-import { PatientDetail, RecordEntry } from '../../core/api/phase2.models';
+import { PatientDetail, RecordAccessRow, RecordEntry } from '../../core/api/phase2.models';
 import { AuthService } from '../../core/auth/auth.service';
 import { BRAND } from '../../core/config/brand';
 import { ToastService } from '../../core/http/toast.service';
@@ -59,6 +59,16 @@ const KIND_ICONS: Record<string, string> = {
   Prescription: 'medication',
   Attachment: 'attach_file',
   Consent: 'draw',
+};
+
+const ACCESS_ICONS: Record<string, string> = {
+  Viewed: 'visibility',
+  Created: 'add',
+  Updated: 'edit',
+  Deleted: 'delete_outline',
+  Uploaded: 'upload',
+  Replaced: 'swap_horiz',
+  Downloaded: 'download',
 };
 
 /** patientRecords: medical info, appointment timeline and record entries of one patient. */
@@ -296,6 +306,45 @@ const KIND_ICONS: Record<string, string> = {
               </article>
             }
           </section>
+
+          @if (isClinicAdmin()) {
+            <section class="panel box" aria-labelledby="access-h">
+              <div class="row between">
+                <h2 id="access-h">{{ 'records.access.title' | translate }}</h2>
+                @if (accessTotal() > 0) {
+                  <span class="muted small">{{
+                    'records.access.showing' | translate: { shown: accessLog().length, total: accessTotal() }
+                  }}</span>
+                }
+              </div>
+              <p class="muted">{{ 'records.access.hint' | translate }}</p>
+              @if (accessLog().length === 0) {
+                <p class="muted">{{ 'records.access.empty' | translate }}</p>
+              }
+              <ol class="access">
+                @for (a of accessLog(); track a.id) {
+                  <li>
+                    <mat-icon class="kind" aria-hidden="true">{{ accessIcon(a) }}</mat-icon>
+                    <span class="what">
+                      <strong>{{ 'records.access.actions.' + a.action | translate }}</strong>
+                      {{ 'records.access.resources.' + a.resource | translate }}
+                      @if (a.actorName) {
+                        <span dir="auto">· {{ a.actorName }}</span>
+                      }
+                    </span>
+                    <span class="muted small">
+                      {{ clinicTime.date(a.createdAt) }} · {{ clinicTime.time(a.createdAt) }}
+                    </span>
+                  </li>
+                }
+              </ol>
+              @if (accessLog().length < accessTotal()) {
+                <button mat-button type="button" [disabled]="accessLoading()" (click)="loadMoreAccess()">
+                  <mat-icon aria-hidden="true">expand_more</mat-icon>{{ 'records.access.loadMore' | translate }}
+                </button>
+              }
+            </section>
+          }
         </div>
       }
     </div>
@@ -349,6 +398,24 @@ const KIND_ICONS: Record<string, string> = {
       }
     }
     .grow {
+      flex: 1;
+    }
+    .access {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+    .access li {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding-block: 6px;
+      border-block-end: 1px solid var(--mat-sys-outline-variant);
+    }
+    .access li:last-child {
+      border-block-end: none;
+    }
+    .access .what {
       flex: 1;
     }
     .small {
@@ -433,6 +500,12 @@ export class PatientRecord {
   /** Clinic names for the printed prescription; loaded once so printing stays synchronous. */
   private readonly clinicNames = signal<{ ar: string; en: string } | null>(null);
   protected readonly canEditAll = computed(() => this.auth.role() === 'ClinicStaff');
+  /** The access log is for a clinic admin only: the backend refuses everyone else. */
+  protected readonly isClinicAdmin = computed(() => this.auth.user()?.isClinicAdmin === true);
+  protected readonly accessLog = signal<RecordAccessRow[]>([]);
+  protected readonly accessTotal = signal(0);
+  protected readonly accessLoading = signal(false);
+  private accessPage = 0;
 
   protected readonly medical = this.fb.nonNullable.group({
     bloodType: [''],
@@ -468,9 +541,44 @@ export class PatientRecord {
           medications: detail.medicalInfo?.medications ?? '',
         });
         this.loading.set(false);
+        this.resetAccess();
       },
-      error: () => this.loading.set(false),
+      error: () => {
+        this.loading.set(false);
+        this.resetAccess();
+      },
     });
+  }
+
+  /** The trail belongs to the record on screen, so it starts again whenever the record (or member) changes. */
+  private resetAccess(): void {
+    this.accessLog.set([]);
+    this.accessTotal.set(0);
+    this.accessPage = 0;
+    if (this.isClinicAdmin()) this.loadAccess();
+  }
+
+  private loadAccess(): void {
+    if (this.accessLoading()) return;
+    const page = this.accessPage + 1;
+    this.accessLoading.set(true);
+    this.api.accessLog(this.id(), page).subscribe({
+      next: (result) => {
+        this.accessLog.update((rows) => [...rows, ...result.items]);
+        this.accessTotal.set(result.totalCount);
+        this.accessPage = page;
+        this.accessLoading.set(false);
+      },
+      error: () => this.accessLoading.set(false),
+    });
+  }
+
+  protected loadMoreAccess(): void {
+    this.loadAccess();
+  }
+
+  protected accessIcon(row: RecordAccessRow): string {
+    return ACCESS_ICONS[row.action] ?? 'history';
   }
 
   private reload(): void {

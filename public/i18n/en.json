@@ -191,6 +191,8 @@
     "Africa/Cairo": "Cairo (Egypt time)"
   },
   "agenda": {
+    "deletionNotices": "Account deletion cancellations",
+    "deletedPatientCancelled": "Patient account deleted. Cancelled visit:",
     "title": "Agenda",
     "previous": "Previous",
     "next": "Next",

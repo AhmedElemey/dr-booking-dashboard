@@ -6,6 +6,12 @@ import { apiUrl } from '../config/api-url';
 import { AppointmentQuery, CreateAppointmentRequest, DashboardAppointment, Paged } from './models';
 import { DashboardQueueEntry, VideoLink } from './phase2.models';
 
+export interface AppointmentDeletionNotice {
+  appointmentId: string;
+  startsAt: string;
+  createdAt: string;
+}
+
 @Injectable({ providedIn: 'root' })
 export class AppointmentsApi {
   private readonly http = inject(HttpClient);
@@ -18,6 +24,12 @@ export class AppointmentsApi {
     return this.http.get<Paged<DashboardAppointment>>(apiUrl('/dashboard/appointments'), {
       params,
     });
+  }
+
+  deletionNotices(): Observable<AppointmentDeletionNotice[]> {
+    return this.http.get<AppointmentDeletionNotice[]>(
+      apiUrl('/dashboard/appointments/deletion-notices'),
+    );
   }
 
   get(id: string): Observable<DashboardAppointment> {

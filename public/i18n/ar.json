@@ -191,6 +191,8 @@
     "Africa/Cairo": "القاهرة (بتوقيت مصر)"
   },
   "agenda": {
+    "deletionNotices": "مواعيد أُلغيت بسبب حذف الحساب",
+    "deletedPatientCancelled": "حُذف حساب المريض وأُلغي الموعد:",
     "title": "جدول المواعيد",
     "previous": "السابق",
     "next": "التالي",

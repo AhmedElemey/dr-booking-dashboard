@@ -6,6 +6,28 @@
     </a>
   </div>
 
+  @if (deletionNotices().length) {
+    <section
+      class="panel deletion-notices"
+      aria-live="polite"
+      aria-labelledby="deletion-notices-title"
+    >
+      <h2 id="deletion-notices-title">{{ 'agenda.deletionNotices' | translate }}</h2>
+      <ul>
+        @for (notice of deletionNotices(); track notice.appointmentId) {
+          <li>
+            <button mat-button type="button" (click)="selectedId.set(notice.appointmentId)">
+              {{ 'agenda.deletedPatientCancelled' | translate }}
+              <bdi
+                >{{ clinicTime.date(notice.startsAt) }} {{ clinicTime.time(notice.startsAt) }}</bdi
+              >
+            </button>
+          </li>
+        }
+      </ul>
+    </section>
+  }
+
   <div class="nav-row">
     <div class="nav-buttons">
       <button

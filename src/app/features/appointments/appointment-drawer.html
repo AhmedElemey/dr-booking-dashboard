@@ -21,7 +21,9 @@
       <dt><mat-icon>person</mat-icon>{{ 'drawer.patient' | translate }}</dt>
       <dd>
         <div dir="auto">{{ a.patient.fullName || '-' }}</div>
-        <a class="ltr-text" [href]="'tel:' + a.patient.phone">{{ a.patient.phone }}</a>
+        @if (a.patient.phone) {
+          <a class="ltr-text" [href]="'tel:' + a.patient.phone">{{ a.patient.phone }}</a>
+        }
       </dd>
 
       @if (features.isOn('familyAccounts') && a.familyMember; as m) {

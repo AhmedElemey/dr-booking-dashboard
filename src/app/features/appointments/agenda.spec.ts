@@ -43,6 +43,11 @@ describe('Agenda', () => {
     fixture.detectChanges();
 
     backend.expectOne(`${API_ROOT}/dashboard/doctors`).flush([]);
+    backend
+      .expectOne(`${API_ROOT}/dashboard/appointments/deletion-notices`)
+      .flush([
+        { appointmentId: '3', startsAt: '2026-11-09T08:00:00Z', createdAt: '2026-11-03T06:00:00Z' },
+      ]);
     const req = backend.expectOne((r) => r.url === `${API_ROOT}/dashboard/appointments`);
     expect(req.request.params.get('from')).toBe('2026-11-03');
     expect(req.request.params.get('to')).toBe('2026-11-03');
@@ -59,6 +64,9 @@ describe('Agenda', () => {
     fixture.detectChanges();
 
     const el = fixture.nativeElement as HTMLElement;
+    const notice = el.querySelector('.deletion-notices');
+    expect(notice?.textContent).toContain('Cancelled visit');
+    expect(notice?.textContent).not.toContain('Patient 1');
     const rows = [...el.querySelectorAll('tbody tr')];
     expect(rows).toHaveLength(2);
     expect(rows[0].textContent).toContain('09:00');

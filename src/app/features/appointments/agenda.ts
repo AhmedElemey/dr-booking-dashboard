@@ -12,7 +12,7 @@ import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { EMPTY, Subject, catchError, merge, switchMap, tap, timer } from 'rxjs';
 
-import { AppointmentsApi } from '../../core/api/appointments.api';
+import { AppointmentDeletionNotice, AppointmentsApi } from '../../core/api/appointments.api';
 import { DoctorsApi } from '../../core/api/doctors.api';
 import { AppointmentStatus, DashboardAppointment, Doctor } from '../../core/api/models';
 import { LanguageService } from '../../core/i18n/language.service';
@@ -82,6 +82,7 @@ export class Agenda {
   protected readonly doctors = signal<Doctor[]>([]);
   protected readonly items = signal<DashboardAppointment[]>([]);
   protected readonly loading = signal(true);
+  protected readonly deletionNotices = signal<AppointmentDeletionNotice[]>([]);
   protected readonly selectedId = signal<string | null>(null);
 
   private readonly manualRefresh$ = new Subject<void>();
@@ -135,6 +136,13 @@ export class Agenda {
 
   constructor() {
     this.doctorsApi.list().subscribe((doctors) => this.doctors.set(doctors));
+
+    merge(timer(0, AGENDA_REFRESH_MS), this.manualRefresh$)
+      .pipe(
+        switchMap(() => this.api.deletionNotices().pipe(catchError(() => EMPTY))),
+        takeUntilDestroyed(),
+      )
+      .subscribe((notices) => this.deletionNotices.set(notices));
 
     const query$ = toObservable(
       computed(() => ({

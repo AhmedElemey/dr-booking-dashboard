@@ -981,7 +981,8 @@
     "body": "الرسالة",
     "status": {
       "Sent": "تم الإرسال",
-      "Failed": "فشل"
+      "Failed": "فشل",
+      "NotConfigured": "غير مُهيأ"
     },
     "empty": "لا توجد رسائل في هذه الفترة.",
     "kinds": {
@@ -993,7 +994,9 @@
       "appointment_cancelled": "إلغاء من العيادة",
       "waiting_list": "قائمة الانتظار",
       "recall": "حملة استدعاء",
-      "review_request": "قيّم زيارتك"
+      "review_request": "قيّم زيارتك",
+      "appointment_received": "تم استلام الحجز",
+      "appointment_confirmed": "تأكيد الحجز"
     }
   },
   "couponReason": {

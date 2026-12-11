@@ -106,7 +106,7 @@ const CHANNELS: MessageChannel[] = ['Push', 'Sms', 'WhatsApp'];
                         class="pill"
                         [class.ok]="m.status === 'Sent'"
                         [class.bad]="m.status === 'Failed'"
-                        >{{ 'messages.status.' + m.status | translate }}</span
+                        >{{ statusLabel(m.status) }}</span
                       >
                       @if (m.error) {
                         <div class="danger-text small">{{ m.error }}</div>
@@ -216,12 +216,28 @@ export class Messages {
     return r.pageSize > 0 && r.page * r.pageSize < r.totalCount;
   }
 
-  /** A translated name for known kinds, otherwise `appointment_reminder` as "Appointment reminder". */
+  /** A translated name for known kinds, otherwise `appointment.received` as "Appointment received". */
   protected kindLabel(kind: string): string {
-    const key = `messages.kinds.${kind.toLowerCase().replace(/[-\s]+/g, '_')}`;
+    const key = `messages.kinds.${this.keyOf(kind)}`;
     const known = this.translate.instant(key);
     if (known !== key) return known;
-    const text = kind.replace(/[_-]+/g, ' ').trim();
+    const text = kind.replace(/[._-]+/g, ' ').trim();
     return text.charAt(0).toUpperCase() + text.slice(1);
+  }
+
+  /** A translated provider state, so a state the API names never shows as a raw English key. The API sends states in
+   *  PascalCase (`Sent`, `NotConfigured`), so the case is kept here and only the separators are normalised. */
+  protected statusLabel(status: string): string {
+    const key = `messages.status.${status.trim().replace(/[.\s-]+/g, '_')}`;
+    const known = this.translate.instant(key);
+    return known === key ? status : known;
+  }
+
+  /** `appointment.received`, `appointment-received` and `Appointment Received` all become `appointment_received`. */
+  private keyOf(value: string): string {
+    return value
+      .trim()
+      .toLowerCase()
+      .replace(/[.\-_\s]+/g, '_');
   }
 }

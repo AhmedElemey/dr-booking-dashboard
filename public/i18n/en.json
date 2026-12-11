@@ -981,11 +981,12 @@
     "body": "Message",
     "status": {
       "Sent": "Sent",
-      "Failed": "Failed"
+      "Failed": "Failed",
+      "NotConfigured": "Not configured"
     },
     "empty": "No messages in this period.",
     "kinds": {
-      "booking_confirmation": "Booking confirmation",
+      "booking_confirmation": "Booking confirmed",
       "appointment_confirmation": "Booking confirmation",
       "appointment_reminder": "Appointment reminder",
       "reminder": "Appointment reminder",
@@ -993,7 +994,9 @@
       "appointment_cancelled": "Cancelled by the clinic",
       "waiting_list": "Waiting list",
       "recall": "Recall campaign",
-      "review_request": "Rate your visit"
+      "review_request": "Rate your visit",
+      "appointment_received": "Booking received",
+      "appointment_confirmed": "Booking confirmed"
     }
   },
   "couponReason": {

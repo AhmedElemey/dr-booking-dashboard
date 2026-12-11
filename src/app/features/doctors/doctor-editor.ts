@@ -82,6 +82,17 @@ export class DoctorEditor {
   protected readonly providers = signal<InsuranceProvider[]>([]);
   protected readonly acceptedIds = signal<string[]>([]);
   protected readonly canEditInsurance = computed(() => this.auth.role() === 'ClinicStaff');
+  /** Reception is clinic staff without the clinic-admin flag: it reads a doctor but changes nothing on him. */
+  protected readonly isReception = computed(
+    () => this.auth.role() === 'ClinicStaff' && this.auth.user()?.isClinicAdmin !== true,
+  );
+  /** A doctor may edit his own bio and specialty; the fee, the name, the years and the published flag are his clinic
+   *  admin's, so those controls are read-only for him instead of answering a 403 after he fills them in. */
+  protected readonly basicsLocked = computed(
+    () => this.auth.role() === 'Doctor' || this.isReception(),
+  );
+  /** Only a clinic admin or the doctor himself can save the profile at all. */
+  protected readonly canSaveProfile = computed(() => !this.isReception());
   protected readonly uploading = signal(false);
 
   protected readonly form = this.fb.nonNullable.group({
@@ -97,6 +108,24 @@ export class DoctorEditor {
   });
 
   constructor() {
+    // Lock what the signed-in role cannot change. This runs on the form itself rather than only through the template,
+    // because a control inside a feature flag is not rendered at all and would otherwise stay editable underneath.
+    effect(() => {
+      const locked = this.basicsLocked();
+      const reception = this.isReception();
+      const setLocked = (name: keyof typeof this.form.controls, lock: boolean) => {
+        const control = this.form.controls[name];
+        if (lock && control.enabled) control.disable({ emitEvent: false });
+        if (!lock && control.disabled) control.enable({ emitEvent: false });
+      };
+      for (const name of ['nameAr', 'nameEn', 'yearsExperience', 'consultationFeeEgp', 'isPublished', 'offersVideo'] as const) {
+        setLocked(name, locked);
+      }
+      for (const name of ['bioAr', 'bioEn', 'specialtyId'] as const) {
+        setLocked(name, reception);
+      }
+    });
+
     // Names come localized from the API, so reload them when the language changes.
     effect(() => {
       this.languages.language();

@@ -28,7 +28,7 @@
             <button
               mat-stroked-button
               type="button"
-              [disabled]="uploading()"
+              [disabled]="uploading() || isReception()"
               (click)="file.click()"
             >
               <mat-icon>upload</mat-icon>{{ 'doctors.uploadPhoto' | translate }}
@@ -36,7 +36,7 @@
             <p class="muted hint">{{ 'doctors.photoHint' | translate }}</p>
           </div>
           <span class="grow"></span>
-          <mat-slide-toggle formControlName="isPublished">
+          <mat-slide-toggle formControlName="isPublished" [disabled]="basicsLocked()">
             {{ 'doctors.publish' | translate }}
           </mat-slide-toggle>
         </div>
@@ -44,14 +44,14 @@
         <div class="form-grid">
           <mat-form-field appearance="outline">
             <mat-label>{{ 'doctors.nameAr' | translate }}</mat-label>
-            <input matInput formControlName="nameAr" dir="rtl" />
+            <input matInput formControlName="nameAr" dir="rtl" [readonly]="basicsLocked()" />
             @if (form.controls.nameAr.hasError('required')) {
               <mat-error>{{ 'validation.required' | translate }}</mat-error>
             }
           </mat-form-field>
           <mat-form-field appearance="outline">
             <mat-label>{{ 'doctors.nameEn' | translate }}</mat-label>
-            <input matInput formControlName="nameEn" dir="ltr" />
+            <input matInput formControlName="nameEn" dir="ltr" [readonly]="basicsLocked()" />
             @if (form.controls.nameEn.hasError('required')) {
               <mat-error>{{ 'validation.required' | translate }}</mat-error>
             }
@@ -59,7 +59,7 @@
 
           <mat-form-field appearance="outline">
             <mat-label>{{ 'doctors.specialty' | translate }}</mat-label>
-            <mat-select formControlName="specialtyId">
+            <mat-select formControlName="specialtyId" [disabled]="isReception()">
               @for (s of specialties(); track s.id) {
                 <mat-option [value]="s.id">{{ specialtyName(s) }}</mat-option>
               }
@@ -68,12 +68,25 @@
           <div class="pair">
             <mat-form-field appearance="outline">
               <mat-label>{{ 'doctors.experience' | translate }}</mat-label>
-              <input matInput type="number" formControlName="yearsExperience" min="0" max="70" />
+              <input
+                matInput
+                type="number"
+                formControlName="yearsExperience"
+                min="0"
+                max="70"
+                [readonly]="basicsLocked()"
+              />
               <span matTextSuffix>{{ 'doctors.years' | translate }}</span>
             </mat-form-field>
             <mat-form-field appearance="outline">
               <mat-label>{{ 'doctors.fee' | translate }}</mat-label>
-              <input matInput type="number" formControlName="consultationFeeEgp" min="0" />
+              <input
+                matInput
+                type="number"
+                formControlName="consultationFeeEgp"
+                min="0"
+                [readonly]="basicsLocked()"
+              />
               <span matTextSuffix>{{ 'common.egp' | translate }}</span>
               <mat-hint>{{ 'doctors.feeHint' | translate }}</mat-hint>
             </mat-form-field>
@@ -81,17 +94,29 @@
 
           <mat-form-field appearance="outline">
             <mat-label>{{ 'doctors.bioAr' | translate }}</mat-label>
-            <textarea matInput rows="4" formControlName="bioAr" dir="rtl"></textarea>
+            <textarea
+              matInput
+              rows="4"
+              formControlName="bioAr"
+              dir="rtl"
+              [readonly]="isReception()"
+            ></textarea>
           </mat-form-field>
           <mat-form-field appearance="outline">
             <mat-label>{{ 'doctors.bioEn' | translate }}</mat-label>
-            <textarea matInput rows="4" formControlName="bioEn" dir="ltr"></textarea>
+            <textarea
+              matInput
+              rows="4"
+              formControlName="bioEn"
+              dir="ltr"
+              [readonly]="isReception()"
+            ></textarea>
           </mat-form-field>
         </div>
 
         @if (features.isOn('videoConsultation')) {
           <div class="feature-row">
-            <mat-slide-toggle formControlName="offersVideo">
+            <mat-slide-toggle formControlName="offersVideo" [disabled]="isReception()">
               {{ 'doctors.offersVideo' | translate }}
             </mat-slide-toggle>
             <p class="muted hint">{{ 'doctors.offersVideoHint' | translate }}</p>
@@ -126,11 +151,19 @@
           </div>
         }
 
-        <div class="row">
-          <button mat-flat-button type="submit" [disabled]="saving()">
-            {{ 'common.save' | translate }}
-          </button>
-        </div>
+        @if (basicsLocked()) {
+          <p class="muted hint">{{ 'doctors.readOnlyHint' | translate }}</p>
+        }
+
+        <!-- Reception reads a doctor and cannot change him, so there is no save button to press and no field that
+             looks editable: a generic 403 after filling the form is not an answer. -->
+        @if (canSaveProfile()) {
+          <div class="row">
+            <button mat-flat-button type="submit" [disabled]="saving()">
+              {{ 'common.save' | translate }}
+            </button>
+          </div>
+        }
       </form>
     </mat-tab>
 

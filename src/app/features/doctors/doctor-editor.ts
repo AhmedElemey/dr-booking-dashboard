@@ -82,6 +82,17 @@ export class DoctorEditor {
   protected readonly providers = signal<InsuranceProvider[]>([]);
   protected readonly acceptedIds = signal<string[]>([]);
   protected readonly canEditInsurance = computed(() => this.auth.role() === 'ClinicStaff');
+  /** Reception is clinic staff without the clinic-admin flag: it reads a doctor but changes nothing on him. */
+  protected readonly isReception = computed(
+    () => this.auth.role() === 'ClinicStaff' && this.auth.user()?.isClinicAdmin !== true,
+  );
+  /** A doctor may edit his own bio and specialty; the fee, the name, the years and the published flag are his clinic
+   *  admin's, so those controls are read-only for him instead of answering a 403 after he fills them in. */
+  protected readonly basicsLocked = computed(
+    () => this.auth.role() === 'Doctor' || this.isReception(),
+  );
+  /** Only a clinic admin or the doctor himself can save the profile at all. */
+  protected readonly canSaveProfile = computed(() => !this.isReception());
   protected readonly uploading = signal(false);
 
   protected readonly form = this.fb.nonNullable.group({

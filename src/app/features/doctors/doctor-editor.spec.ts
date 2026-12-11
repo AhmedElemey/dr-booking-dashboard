@@ -1,0 +1,82 @@
+import { of } from 'rxjs';
+
+import { TestBed } from '@angular/core/testing';
+
+import { setupPage } from '../../../testing/phase2';
+import { DoctorsApi } from '../../core/api/doctors.api';
+import { Role } from '../../core/api/models';
+import { AuthService } from '../../core/auth/auth.service';
+import { DoctorEditor } from './doctor-editor';
+
+// What the editor lets each role touch. The API refuses a doctor's fee change and any reception edit with a 403, so the
+// page must not offer a field that looks editable and answers with a generic refusal after it is filled in.
+describe('Doctor editor permissions', () => {
+  const doctor = {
+    id: 'doc-1',
+    slug: 'amr',
+    nameAr: 'عمرو',
+    nameEn: 'Amr',
+    specialtyId: 'sp-1',
+    bioAr: 'نبذة',
+    bioEn: 'Bio',
+    yearsExperience: 8,
+    consultationFeeEgp: 250,
+    isPublished: true,
+    offersVideo: false,
+    insuranceProviders: [],
+  };
+
+  const api = {
+    get: () => of(doctor),
+    specialties: () => of([]),
+    update: () => of(doctor),
+    listServices: () => of([]),
+    services: () => of([]),
+  };
+
+  const render = (role: Role, clinicAdmin = false) => {
+    const harness = setupPage(DoctorEditor, {
+      role,
+      providers: [{ provide: DoctorsApi, useValue: api }],
+    });
+    if (clinicAdmin) {
+      const auth = TestBed.inject(AuthService);
+      auth.user.update((u) => (u ? { ...u, isClinicAdmin: true } : u));
+    }
+    harness.fixture.componentRef.setInput('id', 'doc-1');
+    return harness;
+  };
+
+  const field = (el: HTMLElement, name: string) =>
+    el.querySelector<HTMLInputElement>(`[formcontrolname="${name}"]`);
+
+  it('gives a clinic admin every field and the save button', async () => {
+    const h = render('ClinicStaff', true);
+    await h.settle();
+
+    expect(field(h.el, 'consultationFeeEgp')?.hasAttribute('readonly')).toBe(false);
+    expect(field(h.el, 'nameAr')?.hasAttribute('readonly')).toBe(false);
+    expect(h.el.querySelector('button[type="submit"]')).toBeTruthy();
+  });
+
+  it('makes a doctor\'s fee, name and years read-only but keeps his save button', async () => {
+    const h = render('Doctor');
+    await h.settle();
+
+    expect(field(h.el, 'consultationFeeEgp')?.hasAttribute('readonly')).toBe(true);
+    expect(field(h.el, 'yearsExperience')?.hasAttribute('readonly')).toBe(true);
+    expect(field(h.el, 'nameAr')?.hasAttribute('readonly')).toBe(true);
+    // His bio and specialty stay his to edit, so the form is still savable.
+    expect(field(h.el, 'bioAr')?.hasAttribute('readonly')).toBe(false);
+    expect(h.el.querySelector('button[type="submit"]')).toBeTruthy();
+  });
+
+  it('gives reception no save button and nothing that looks editable', async () => {
+    const h = render('ClinicStaff');
+    await h.settle();
+
+    expect(h.el.querySelector('button[type="submit"]')).toBeNull();
+    expect(field(h.el, 'bioAr')?.hasAttribute('readonly')).toBe(true);
+    expect(field(h.el, 'nameEn')?.hasAttribute('readonly')).toBe(true);
+  });
+});

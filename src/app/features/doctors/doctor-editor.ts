@@ -108,6 +108,24 @@ export class DoctorEditor {
   });
 
   constructor() {
+    // Lock what the signed-in role cannot change. This runs on the form itself rather than only through the template,
+    // because a control inside a feature flag is not rendered at all and would otherwise stay editable underneath.
+    effect(() => {
+      const locked = this.basicsLocked();
+      const reception = this.isReception();
+      const setLocked = (name: keyof typeof this.form.controls, lock: boolean) => {
+        const control = this.form.controls[name];
+        if (lock && control.enabled) control.disable({ emitEvent: false });
+        if (!lock && control.disabled) control.enable({ emitEvent: false });
+      };
+      for (const name of ['nameAr', 'nameEn', 'yearsExperience', 'consultationFeeEgp', 'isPublished', 'offersVideo'] as const) {
+        setLocked(name, locked);
+      }
+      for (const name of ['bioAr', 'bioEn', 'specialtyId'] as const) {
+        setLocked(name, reception);
+      }
+    });
+
     // Names come localized from the API, so reload them when the language changes.
     effect(() => {
       this.languages.language();

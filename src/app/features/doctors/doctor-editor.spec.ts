@@ -1,6 +1,7 @@
 import { of } from 'rxjs';
 
 import { TestBed } from '@angular/core/testing';
+import { FormGroup } from '@angular/forms';
 
 import { setupPage } from '../../../testing/phase2';
 import { DoctorsApi } from '../../core/api/doctors.api';
@@ -47,6 +48,9 @@ describe('Doctor editor permissions', () => {
     return harness;
   };
 
+  const form = (h: ReturnType<typeof setupPage>) =>
+    (h.fixture.componentInstance as unknown as { form: FormGroup }).form;
+
   const field = (el: HTMLElement, name: string) =>
     el.querySelector<HTMLInputElement>(`[formcontrolname="${name}"]`);
 
@@ -57,6 +61,7 @@ describe('Doctor editor permissions', () => {
     expect(field(h.el, 'consultationFeeEgp')?.hasAttribute('readonly')).toBe(false);
     expect(field(h.el, 'nameAr')?.hasAttribute('readonly')).toBe(false);
     expect(h.el.querySelector('button[type="submit"]')).toBeTruthy();
+    expect(form(h).controls['offersVideo'].disabled).toBe(false);
   });
 
   it('makes a doctor\'s fee, name and years read-only but keeps his save button', async () => {
@@ -69,6 +74,9 @@ describe('Doctor editor permissions', () => {
     // His bio and specialty stay his to edit, so the form is still savable.
     expect(field(h.el, 'bioAr')?.hasAttribute('readonly')).toBe(false);
     expect(h.el.querySelector('button[type="submit"]')).toBeTruthy();
+    // The backend refuses a doctor's change to the video switch since #112, so it is locked like the fee and the name
+    // instead of answering 403 after he flips it.
+    expect(form(h).controls['offersVideo'].disabled).toBe(true);
   });
 
   it('gives reception no save button and nothing that looks editable', async () => {

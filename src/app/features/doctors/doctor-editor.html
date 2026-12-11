@@ -116,7 +116,7 @@
 
         @if (features.isOn('videoConsultation')) {
           <div class="feature-row">
-            <mat-slide-toggle formControlName="offersVideo" [disabled]="isReception()">
+            <mat-slide-toggle formControlName="offersVideo" [disabled]="basicsLocked()">
               {{ 'doctors.offersVideo' | translate }}
             </mat-slide-toggle>
             <p class="muted hint">{{ 'doctors.offersVideoHint' | translate }}</p>

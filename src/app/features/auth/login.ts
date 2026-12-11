@@ -55,6 +55,8 @@ export class Login {
   protected readonly busy = signal(false);
   protected readonly errorKey = signal<string | null>(null);
   protected readonly resendIn = signal(0);
+  /** Set only when the backend hands the code back (dev-only reveal), so a test phone can read it. */
+  protected readonly devOtp = signal<string | null>(null);
 
   protected readonly phoneForm = this.fb.nonNullable.group({
     phone: ['', [Validators.required, egyptPhoneValidator]],
@@ -74,8 +76,9 @@ export class Login {
     this.busy.set(true);
     this.errorKey.set(null);
     this.auth.requestOtp(this.phone).subscribe({
-      next: () => {
+      next: (revealed) => {
         this.busy.set(false);
+        this.devOtp.set(revealed?.devOtp ?? null);
         this.step.set('code');
         this.startResendTimer();
       },

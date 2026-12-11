@@ -66,6 +66,30 @@ describe('Login', () => {
     expect(req.request.method).toBe('POST');
   });
 
+  it('shows the code when the backend hands it back (dev-only reveal)', async () => {
+    const { fixture, el, type, submit } = await setup();
+    await type('input[type=tel]', '010 1234 5678');
+    await submit();
+    backend.expectOne(`${API_ROOT}/auth/otp/request`).flush({ devOtp: '654321' });
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const status = el.querySelector('[role=status]')?.textContent ?? '';
+    expect(status).toContain('654321');
+    expect(status).toContain('(test mode)');
+  });
+
+  it('shows no code when the response carries none', async () => {
+    const { fixture, el, type, submit } = await setup();
+    await type('input[type=tel]', '010 1234 5678');
+    await submit();
+    backend.expectOne(`${API_ROOT}/auth/otp/request`).flush(null);
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(el.querySelector('[role=status]')).toBeNull();
+  });
+
   it('shows the localized error inline for a wrong code and does not navigate', async () => {
     const { fixture, el, type, submit } = await setup();
     await type('input[type=tel]', '01012345678');

@@ -4,7 +4,7 @@ import { Observable } from 'rxjs';
 
 import { apiUrl } from '../config/api-url';
 import { SKIP_AUTH, SKIP_ERROR_TOAST } from '../http/http-context';
-import { AppLang, CurrentUser, TokenResponse } from './models';
+import { AppLang, CurrentUser, OtpRequested, TokenResponse } from './models';
 
 @Injectable({ providedIn: 'root' })
 export class AuthApi {
@@ -13,8 +13,12 @@ export class AuthApi {
   private readonly anonymous = () =>
     new HttpContext().set(SKIP_AUTH, true).set(SKIP_ERROR_TOAST, true);
 
-  requestOtp(phone: string): Observable<void> {
-    return this.http.post<void>(
+  /**
+   * Sends the login code. The backend answers with no body, except on a host running with the dev-only reveal on, where
+   * it returns the code in `devOtp` so a test phone can read it.
+   */
+  requestOtp(phone: string): Observable<OtpRequested | null> {
+    return this.http.post<OtpRequested | null>(
       apiUrl('/auth/otp/request'),
       { phone },
       { context: this.anonymous() },

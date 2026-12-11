@@ -300,3 +300,8 @@ export interface AdminUser {
   doctorId?: string | null;
   isAdmin?: boolean | null;
 }
+
+/** The OTP request answer when the backend runs with the dev-only reveal on; every other host sends no body. */
+export interface OtpRequested {
+  devOtp: string;
+}

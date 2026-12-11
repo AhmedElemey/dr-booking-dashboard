@@ -13,7 +13,7 @@ import {
 } from 'rxjs';
 
 import { AuthApi } from '../api/auth.api';
-import { AppLang, CurrentUser, Membership, Role, TokenResponse } from '../api/models';
+import { AppLang, CurrentUser, Membership, OtpRequested, Role, TokenResponse } from '../api/models';
 
 export const REFRESH_TOKEN_KEY = 'drbooking.refreshToken';
 
@@ -82,7 +82,7 @@ export class AuthService {
 
   // ---- login ----
 
-  requestOtp(phone: string): Observable<void> {
+  requestOtp(phone: string): Observable<OtpRequested | null> {
     return this.api.requestOtp(phone);
   }
 

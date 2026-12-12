@@ -13,8 +13,9 @@ import { MatIcon } from '@angular/material/icon';
 import { MatProgressBar } from '@angular/material/progress-bar';
 import { MatOption, MatSelect } from '@angular/material/select';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { forkJoin } from 'rxjs';
+import { forkJoin, of } from 'rxjs';
 
+import { AuthService } from '../../core/auth/auth.service';
 import { DoctorsApi } from '../../core/api/doctors.api';
 import { Doctor } from '../../core/api/models';
 import { BookingsReport, GroupBy, RevenueReport } from '../../core/api/phase2.models';
@@ -240,6 +241,7 @@ export function ratePercent(rate: number): number {
 export class Reports {
   private readonly api = inject(ReportsApi);
   private readonly doctorsApi = inject(DoctorsApi);
+  private readonly auth = inject(AuthService);
   private readonly languages = inject(LanguageService);
   private readonly translate = inject(TranslateService);
   protected readonly clinicTime = inject(ClinicTime);
@@ -253,6 +255,12 @@ export class Reports {
   protected readonly bookings = signal<BookingsReport | null>(null);
   protected readonly revenue = signal<RevenueReport | null>(null);
   protected readonly loading = signal(false);
+
+  /**
+   * The revenue report is money, and the API keeps it for the clinic admin: asking for it as
+   * reception answers 403, which would fail the bookings report loaded beside it.
+   */
+  protected readonly readsRevenue = computed(() => this.auth.user()?.isClinicAdmin === true);
 
   protected readonly bookingColors = ['var(--ml-confirmed)', 'var(--ml-completed)'];
   protected readonly revenueColors = ['var(--ml-confirmed)', 'var(--ml-completed)'];
@@ -375,7 +383,8 @@ export class Reports {
 
   private load(query: { from: string; to: string; groupBy: GroupBy; doctorId?: string }): void {
     this.loading.set(true);
-    forkJoin([this.api.bookings(query), this.api.revenue(query)]).subscribe({
+    const revenue$ = this.readsRevenue() ? this.api.revenue(query) : of(null);
+    forkJoin([this.api.bookings(query), revenue$]).subscribe({
       next: ([bookings, revenue]) => {
         this.bookings.set(bookings);
         this.revenue.set(revenue);
@@ -396,6 +405,8 @@ export class Reports {
 
   protected download(kind: ReportKind): void {
     if (!this.rangeValid()) return;
+    // The button only exists for a clinic admin, and the API would refuse it anyway.
+    if (kind === 'revenue' && !this.readsRevenue()) return;
     const query = {
       from: this.from(),
       to: this.to(),

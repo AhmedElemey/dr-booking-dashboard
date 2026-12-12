@@ -1,3 +1,4 @@
+import en from '../../../../public/i18n/en.json';
 import { internals, pendingGet, setupPage } from '../../../testing/phase2';
 import { Role } from '../../core/api/models';
 import { AppointmentDrawer } from './appointment-drawer';
@@ -53,6 +54,15 @@ describe('AppointmentDrawer phase 2 blocks', () => {
     expect(text).not.toContain('Little Ali');
     expect(text).not.toContain('Wonderful');
     expect(h.el.querySelector('.join')).toBeNull();
+  });
+
+  // QA DEF-10: with video on, the dialog showed two rows both labelled "Visit type".
+  it('labels the service type and the visit mode differently side by side', async () => {
+    const h = await open(['videoConsultation']);
+    const terms = [...h.el.querySelectorAll('dt')].map((d) => d.textContent!.trim());
+    expect(terms.filter((t) => t.includes(en.drawer.service)).length).toBe(1);
+    expect(terms.filter((t) => t.includes(en.drawer.mode)).length).toBe(1);
+    expect(en.drawer.service).not.toBe(en.drawer.mode);
   });
 
   it('shows family, video, payment, insurance and review when on', async () => {

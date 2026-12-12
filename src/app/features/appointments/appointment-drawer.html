@@ -283,6 +283,15 @@
           @if (slotsLoading()) {
             <!-- The list is empty until the request answers: show that, not "no available slots". -->
             <div class="center"><mat-spinner diameter="32" /></div>
+          } @else if (slotsError()) {
+            <!-- A failed request says so and offers a retry: an empty picker would read as "no open slots". -->
+            <div class="slots-error" role="alert">
+              <mat-icon aria-hidden="true">error_outline</mat-icon>
+              <p>{{ 'drawer.slotsLoadError' | translate }}</p>
+              <button mat-stroked-button type="button" (click)="retrySlots()" [disabled]="busy()">
+                {{ 'drawer.slotsRetry' | translate }}
+              </button>
+            </div>
           } @else {
             <app-slot-picker
               [slots]="openSlots()"

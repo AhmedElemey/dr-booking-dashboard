@@ -100,7 +100,10 @@ export class AppointmentDrawer implements OnInit {
   protected readonly openSlots = signal<Slot[]>([]);
   /** True until the availability request answers: an empty list before then is not "no slots". */
   protected readonly slotsLoading = signal(false);
+  /** The availability request failed: say so and offer a retry, instead of an empty list. */
+  protected readonly slotsError = signal(false);
   protected readonly targetSlot = signal<Slot | null>(null);
+  private slotsDoctorId: string | null = null;
 
   protected readonly actions = computed(() => {
     const a = this.appointment();
@@ -251,7 +254,9 @@ export class AppointmentDrawer implements OnInit {
 
   private loadOpenSlots(doctorId: string): void {
     const today = this.clinicTime.today();
+    this.slotsDoctorId = doctorId;
     this.slotsLoading.set(true);
+    this.slotsError.set(false);
     this.openSlots.set([]);
     this.doctorsApi
       .slots(doctorId, { from: today, to: addDays(today, 13), status: 'Open' })
@@ -260,8 +265,18 @@ export class AppointmentDrawer implements OnInit {
           this.openSlots.set(slots);
           this.slotsLoading.set(false);
         },
-        error: () => this.slotsLoading.set(false),
+        error: () => {
+          this.slotsLoading.set(false);
+          // A failed request is not "no open slots": the fortnight may be full of them.
+          this.slotsError.set(true);
+        },
       });
+  }
+
+  /** Asks for the same doctor's open slots again after a failed request. */
+  protected retrySlots(): void {
+    const doctorId = this.slotsDoctorId ?? this.appointment()?.doctor.id;
+    if (doctorId) this.loadOpenSlots(doctorId);
   }
 
   protected submitReschedule(): void {

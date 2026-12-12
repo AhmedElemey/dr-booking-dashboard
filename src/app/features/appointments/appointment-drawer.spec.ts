@@ -100,6 +100,39 @@ describe('AppointmentDrawer', () => {
     expect(el.textContent).not.toContain(en.slotPicker.none);
   });
 
+  // Review note on #54: a failed availability request fell back to "no open slots", which is a different fact.
+  it('says the slot request failed, and retries it, instead of claiming there are no slots', async () => {
+    const { fixture, el } = await open('2026-11-02T08:00:00', appointment());
+    [...el.querySelectorAll<HTMLButtonElement>('.actions button')]
+      .find((b) => b.textContent!.includes(en.drawer.reschedule))!
+      .click();
+    fixture.detectChanges();
+
+    backend
+      .expectOne((r) => r.url.includes('/dashboard/doctors/d1/slots'))
+      .flush({ title: 'boom' }, { status: 500, statusText: 'Server Error' });
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(el.textContent).toContain(en.drawer.slotsLoadError);
+    expect(el.textContent).not.toContain(en.slotPicker.none);
+    const retry = [...el.querySelectorAll<HTMLButtonElement>('.slots-error button')].find((b) =>
+      b.textContent!.includes(en.drawer.slotsRetry),
+    )!;
+    expect(retry).toBeTruthy();
+
+    retry.click();
+    fixture.detectChanges();
+    expect(el.textContent).not.toContain(en.drawer.slotsLoadError);
+    backend
+      .expectOne((r) => r.url.includes('/dashboard/doctors/d1/slots'))
+      .flush([{ id: 's9', startsAt: '2026-11-03T09:00:00Z', endsAt: '2026-11-03T09:30:00Z', status: 'Open' }]);
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(el.querySelector('app-slot-picker')).not.toBeNull();
+    expect(el.textContent).not.toContain(en.slotPicker.none);
+  });
+
   it('shows the time in the clinic timezone', async () => {
     const { el } = await open('2026-11-02T08:00:00', appointment());
     expect(el.textContent).toContain('09:00 - 09:30');

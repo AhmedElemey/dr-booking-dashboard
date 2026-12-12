@@ -220,7 +220,7 @@
     "when": "When",
     "patient": "Patient",
     "doctor": "Doctor",
-    "service": "Visit type",
+    "service": "Service type",
     "noService": "Not specified",
     "note": "Patient note",
     "cancelledBy": "Cancelled by",
@@ -246,7 +246,7 @@
     "video": "Video consultation",
     "forMember": "Visit for",
     "forMemberLine": "For {{name}} ({{relation}}), booked by {{booker}}",
-    "mode": "Visit type",
+    "mode": "Visit mode",
     "modes": {
       "InPerson": "In person",
       "Video": "Video consultation"
@@ -306,7 +306,7 @@
     "toAgenda": "Go to agenda",
     "stepDoctor": "Doctor and visit type",
     "doctor": "Doctor",
-    "service": "Visit type (optional)",
+    "service": "Service type (optional)",
     "noService": "Not specified",
     "serviceHint": "For information only",
     "stepSlot": "Pick an open slot",
@@ -317,7 +317,7 @@
     "patientName": "Patient name",
     "note": "Note (optional)",
     "submit": "Book appointment",
-    "mode": "Visit type"
+    "mode": "Visit mode"
   },
   "doctors": {
     "title": "Doctors",

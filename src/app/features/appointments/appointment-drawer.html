@@ -280,11 +280,16 @@
       @case ('reschedule') {
         <section class="sub" aria-live="polite">
           <h3>{{ 'drawer.rescheduleTitle' | translate }}</h3>
-          <app-slot-picker
-            [slots]="openSlots()"
-            [selectedId]="targetSlot()?.id ?? null"
-            (selected)="targetSlot.set($event)"
-          />
+          @if (slotsLoading()) {
+            <!-- The list is empty until the request answers: show that, not "no available slots". -->
+            <div class="center"><mat-spinner diameter="32" /></div>
+          } @else {
+            <app-slot-picker
+              [slots]="openSlots()"
+              [selectedId]="targetSlot()?.id ?? null"
+              (selected)="targetSlot.set($event)"
+            />
+          }
           <div class="row">
             <button mat-button type="button" (click)="back()" [disabled]="busy()">
               {{ 'common.back' | translate }}

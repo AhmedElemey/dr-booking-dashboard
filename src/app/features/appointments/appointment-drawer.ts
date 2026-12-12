@@ -98,6 +98,8 @@ export class AppointmentDrawer implements OnInit {
   protected readonly correctTarget = signal<'Completed' | 'NoShow' | null>(null);
 
   protected readonly openSlots = signal<Slot[]>([]);
+  /** True until the availability request answers: an empty list before then is not "no slots". */
+  protected readonly slotsLoading = signal(false);
   protected readonly targetSlot = signal<Slot | null>(null);
 
   protected readonly actions = computed(() => {
@@ -249,9 +251,17 @@ export class AppointmentDrawer implements OnInit {
 
   private loadOpenSlots(doctorId: string): void {
     const today = this.clinicTime.today();
+    this.slotsLoading.set(true);
+    this.openSlots.set([]);
     this.doctorsApi
       .slots(doctorId, { from: today, to: addDays(today, 13), status: 'Open' })
-      .subscribe((slots) => this.openSlots.set(slots));
+      .subscribe({
+        next: (slots) => {
+          this.openSlots.set(slots);
+          this.slotsLoading.set(false);
+        },
+        error: () => this.slotsLoading.set(false),
+      });
   }
 
   protected submitReschedule(): void {

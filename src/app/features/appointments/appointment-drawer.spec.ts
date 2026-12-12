@@ -67,6 +67,39 @@ describe('AppointmentDrawer', () => {
     return { fixture, el, buttons, host: fixture.componentInstance };
   }
 
+  // QA DEF-10: the dialog labelled the service type and the visit mode with the same words, so the two rows read
+  // "Visit type" twice for two different values.
+  it('names the service type apart from the visit mode', async () => {
+    const { el } = await open('2026-11-02T08:00:00', appointment());
+    // Each term carries its icon's ligature text, so match on containment.
+    const terms = [...el.querySelectorAll('dt')].map((d) => d.textContent!.trim());
+    expect(en.drawer.service).not.toBe(en.drawer.mode);
+    expect(terms.filter((t) => t.includes(en.drawer.service)).length).toBe(1);
+    // The mode row only exists when the clinic offers video visits; the phase 2 spec covers both rows together.
+    expect(terms.filter((t) => t.includes(en.drawer.mode)).length).toBe(0);
+  });
+
+  // QA DEF-10: "No available slots in 14 days" appeared before the availability request answered.
+  it('shows a spinner, not "no available slots", until the slot list arrives', async () => {
+    const { fixture, el } = await open('2026-11-02T08:00:00', appointment());
+    [...el.querySelectorAll<HTMLButtonElement>('.actions button')]
+      .find((b) => b.textContent!.includes(en.drawer.reschedule))!
+      .click();
+    fixture.detectChanges();
+
+    // The request is still open: nothing may claim the fortnight is empty.
+    expect(el.textContent).not.toContain(en.slotPicker.none);
+    expect(el.querySelector('mat-spinner')).not.toBeNull();
+
+    backend
+      .expectOne((r) => r.url.includes('/dashboard/doctors/d1/slots'))
+      .flush([{ id: 's9', startsAt: '2026-11-03T09:00:00Z', endsAt: '2026-11-03T09:30:00Z', status: 'Open' }]);
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(el.querySelector('mat-spinner')).toBeNull();
+    expect(el.textContent).not.toContain(en.slotPicker.none);
+  });
+
   it('shows the time in the clinic timezone', async () => {
     const { el } = await open('2026-11-02T08:00:00', appointment());
     expect(el.textContent).toContain('09:00 - 09:30');

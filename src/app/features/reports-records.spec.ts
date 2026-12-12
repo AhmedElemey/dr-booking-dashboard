@@ -1,4 +1,7 @@
+import { TestBed } from '@angular/core/testing';
+
 import { flushDoctors, internals, pendingGet, setupPage } from '../../testing/phase2';
+import { AuthService } from '../core/auth/auth.service';
 import { API_ROOT } from '../core/config/api-url';
 import { PatientRecord, attachmentFileName } from './patients/patient-record';
 import { MAX_REPORT_DAYS, Reports } from './reports/reports';
@@ -17,8 +20,13 @@ const revenue = {
 };
 
 describe('Reports', () => {
-  async function open() {
-    const h = setupPage(Reports);
+  async function open({ clinicAdmin = true }: { clinicAdmin?: boolean } = {}) {
+    const h = setupPage(Reports, { role: 'ClinicStaff' });
+    if (clinicAdmin) {
+      TestBed.inject(AuthService).user.update((u) =>
+        u ? { ...u, isClinicAdmin: true } : u,
+      );
+    }
     h.fixture.detectChanges();
     flushDoctors(h.backend);
     const b = pendingGet(h.backend, '/dashboard/reports/bookings');
@@ -35,6 +43,22 @@ describe('Reports', () => {
     const h = await open();
     expect(h.el.querySelector('app-bar-chart')).not.toBeNull();
     expect(h.el.textContent).toContain('20');
+  });
+
+  // The API keeps the revenue report for the clinic admin, so a reception user asking for it gets a
+  // 403 - and a failed revenue call used to take the bookings report down with it.
+  it('asks only for the bookings report when the account is not a clinic admin', async () => {
+    const h = setupPage(Reports, { role: 'ClinicStaff' });
+    h.fixture.detectChanges();
+    flushDoctors(h.backend);
+    pendingGet(h.backend, '/dashboard/reports/bookings').flush(bookings);
+    await h.settle();
+
+    h.backend.expectNone((r) => r.url.endsWith('/dashboard/reports/revenue'));
+    expect(h.el.querySelector('#revenue-h')).toBeNull();
+    expect(h.el.textContent).toContain('20');
+    internals(h.fixture)['download']('revenue');
+    h.backend.expectNone((r) => r.url.endsWith('/dashboard/reports/revenue'));
   });
 
   it('reloads when the grouping changes', async () => {

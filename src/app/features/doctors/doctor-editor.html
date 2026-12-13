@@ -167,14 +167,16 @@
       </form>
     </mat-tab>
 
-    @if (isClinicAdmin()) {
+    @if (canSeeServices()) {
       <mat-tab [label]="'doctors.tabServices' | translate">
         <section class="panel box">
           <div class="row between">
             <p class="muted">{{ 'services.intro' | translate }}</p>
-            <button mat-flat-button type="button" (click)="openService()">
-              <mat-icon>add</mat-icon>{{ 'services.add' | translate }}
-            </button>
+            @if (isClinicAdmin()) {
+              <button mat-flat-button type="button" (click)="openService()">
+                <mat-icon>add</mat-icon>{{ 'services.add' | translate }}
+              </button>
+            }
           </div>
 
           @if (services().length === 0) {
@@ -208,23 +210,25 @@
                       {{ (s.isActive ? 'services.active' : 'services.inactive') | translate }}
                     </td>
                     <td class="end">
-                      <button
-                        mat-icon-button
-                        type="button"
-                        [attr.aria-label]="'common.edit' | translate"
-                        (click)="openService(s)"
-                      >
-                        <mat-icon>edit</mat-icon>
-                      </button>
-                      @if (s.isActive) {
+                      @if (isClinicAdmin()) {
                         <button
                           mat-icon-button
                           type="button"
-                          [attr.aria-label]="'services.delete' | translate"
-                          (click)="deactivate(s)"
+                          [attr.aria-label]="'common.edit' | translate"
+                          (click)="openService(s)"
                         >
-                          <mat-icon>delete_outline</mat-icon>
+                          <mat-icon>edit</mat-icon>
                         </button>
+                        @if (s.isActive) {
+                          <button
+                            mat-icon-button
+                            type="button"
+                            [attr.aria-label]="'services.delete' | translate"
+                            (click)="deactivate(s)"
+                          >
+                            <mat-icon>delete_outline</mat-icon>
+                          </button>
+                        }
                       }
                     </td>
                   </tr>

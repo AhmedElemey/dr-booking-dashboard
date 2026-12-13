@@ -27,12 +27,21 @@ describe('Doctor editor permissions', () => {
     insuranceProviders: [],
   };
 
+  const service = {
+    id: 'sv-1',
+    nameAr: 'تنظيف',
+    nameEn: 'Cleaning',
+    durationMinutes: 30,
+    priceEgp: 400,
+    isActive: true,
+  };
+
   const api = {
     get: () => of(doctor),
     specialties: () => of([]),
     update: () => of(doctor),
     listServices: () => of([]),
-    services: () => of([]),
+    services: () => of([service]),
   };
 
   const render = (role: Role, clinicAdmin = false) => {
@@ -83,6 +92,11 @@ describe('Doctor editor permissions', () => {
   // list is the admin's tab too; everyone else would only reach a 403 from its Add button.
   const tabs = (h: ReturnType<typeof setupPage>) =>
     [...h.el.querySelectorAll('.mat-mdc-tab')].map((t) => t.textContent!.trim());
+  /** Material renders a tab's body only once it is the selected one. */
+  const openServices = async (h: ReturnType<typeof setupPage>) => {
+    (h.el.querySelectorAll('.mat-mdc-tab')[1] as HTMLElement).click();
+    await h.settle();
+  };
 
   it('shows the services tab to the clinic admin', async () => {
     const h = render('ClinicStaff', true);
@@ -91,15 +105,40 @@ describe('Doctor editor permissions', () => {
     expect(tabs(h)).toEqual(['Profile', 'Services']);
   });
 
-  it('hides the services tab from reception and from a doctor', async () => {
+  it('hides the services tab from reception', async () => {
     const reception = render('ClinicStaff');
     await reception.settle();
-    expect(tabs(reception)).toEqual(['Profile']);
-    TestBed.resetTestingModule();
 
-    const doctor = render('Doctor');
-    await doctor.settle();
-    expect(tabs(doctor)).toEqual(['Profile']);
+    expect(tabs(reception)).toEqual(['Profile']);
+  });
+
+  // The price list is the admin's to change (backend #135), but a doctor still reads his own.
+  it('shows a doctor his own services with no way to change them', async () => {
+    const h = render('Doctor');
+    await h.settle();
+    await openServices(h);
+
+    expect(tabs(h)).toEqual(['Profile', 'Services']);
+    const rows = [...h.el.querySelectorAll('tbody tr')];
+    expect(rows).toHaveLength(1);
+    expect(rows[0].textContent).toContain('Cleaning');
+    expect(rows[0].textContent).toContain('400');
+    // No add, no edit, no delete anywhere in the list.
+    expect(h.el.querySelectorAll('tbody button')).toHaveLength(0);
+    expect([...h.el.querySelectorAll('button')].some((b) => b.textContent!.includes('add'))).toBe(
+      false,
+    );
+  });
+
+  it('gives the clinic admin the add, edit and delete controls on the same list', async () => {
+    const h = render('ClinicStaff', true);
+    await h.settle();
+    await openServices(h);
+
+    const add = [...h.el.querySelectorAll('button')].find((b) => b.textContent!.includes('add'));
+    expect(add).toBeTruthy();
+    const rowButtons = [...h.el.querySelectorAll('tbody button')].map((b) => b.textContent!.trim());
+    expect(rowButtons).toEqual(['edit', 'delete_outline']);
   });
 
   it('gives reception no save button and nothing that looks editable', async () => {

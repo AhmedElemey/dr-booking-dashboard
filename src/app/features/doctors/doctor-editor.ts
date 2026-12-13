@@ -93,6 +93,10 @@ export class DoctorEditor {
   );
   /** The clinic admin, as on every other admin-only screen. */
   protected readonly isClinicAdmin = computed(() => this.auth.user()?.isClinicAdmin === true);
+  /** The doctor reads his own price list; the admin manages it; reception sees neither. */
+  protected readonly canSeeServices = computed(
+    () => this.isClinicAdmin() || this.auth.role() === 'Doctor',
+  );
   /** Only a clinic admin or the doctor himself can save the profile at all. */
   protected readonly canSaveProfile = computed(() => !this.isReception());
   protected readonly uploading = signal(false);

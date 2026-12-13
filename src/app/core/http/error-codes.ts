@@ -33,6 +33,7 @@ export const KNOWN_ERROR_CODES = [
   'INTERNAL_ERROR',
   'MEMBER_HAS_APPOINTMENTS',
   'LAST_ADMIN',
+  'DOCTOR_NOT_ON_CLINIC',
 ] as const;
 
 export function problemOf(error: unknown): ProblemDetails | null {

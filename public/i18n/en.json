@@ -113,6 +113,7 @@
   },
   "errors": {
     "MEMBER_HAS_APPOINTMENTS": "This doctor still has appointments booked. Cancel or move them first.",
+    "DOCTOR_NOT_ON_CLINIC": "This doctor is no longer on the clinic team, so he cannot be published. Add him back to the clinic first.",
     "LAST_ADMIN": "A clinic needs one admin. Give the role to someone else first.",
     "VALIDATION_FAILED": "Some of the entered data is not valid. Please check and try again.",
     "OTP_INVALID": "The verification code is incorrect.",

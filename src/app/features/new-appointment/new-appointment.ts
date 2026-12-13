@@ -81,9 +81,13 @@ export class NewAppointment {
   });
 
   constructor() {
+    // Only a published doctor can be booked, so an unpublished one is not
+    // offered here at all: picking it filled the calendar with an empty day and
+    // no reason for it (QA QC-02).
     this.doctorsApi.list().subscribe((doctors) => {
-      this.doctors.set(doctors);
-      if (doctors.length === 1) this.chooseDoctor(doctors[0].id);
+      const published = doctors.filter((d) => d.isPublished);
+      this.doctors.set(published);
+      if (published.length === 1) this.chooseDoctor(published[0].id);
     });
   }
 

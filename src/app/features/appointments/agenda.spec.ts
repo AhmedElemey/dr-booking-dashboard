@@ -84,4 +84,40 @@ describe('Agenda', () => {
     fixture.destroy();
     backend.verify();
   });
+  it('keeps unpublished doctors out of the doctor filter (QC-03)', async () => {
+    TestBed.configureTestingModule({
+      imports: [Agenda],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideTestTranslations('en'),
+        provideFixedClock('2026-11-03T01:30:00'),
+      ],
+    });
+    const backend = TestBed.inject(HttpTestingController);
+    const fixture = TestBed.createComponent(Agenda);
+    fixture.detectChanges();
+    await new Promise((r) => setTimeout(r, 0));
+    fixture.detectChanges();
+
+    const published = {
+      id: 'd1',
+      clinicId: 'c1',
+      specialtyId: 's1',
+      slug: 'amr',
+      nameAr: 'د. عمرو',
+      nameEn: 'Dr. Amr',
+      isPublished: true,
+      offersVideo: false,
+    };
+    backend
+      .expectOne(`${API_ROOT}/dashboard/doctors`)
+      .flush([published, { ...published, id: 'd2', slug: 'hidden', isPublished: false }]);
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const offered = (fixture.componentInstance as unknown as { doctors: () => { id: string }[] }).doctors();
+    expect(offered.map((d) => d.id)).toEqual(['d1']);
+  });
 });

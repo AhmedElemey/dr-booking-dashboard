@@ -161,3 +161,82 @@ describe('patient record: access log panel', () => {
     expect(ar.el.querySelector('.access li')!.textContent).toMatch(/[\u0600-\u06FF]/);
   });
 });
+
+// Backend #134: writing a record entry (a note, a diagnosis, a prescription, a consent, an attachment) is the doctor's.
+// Reception and the clinic admin keep the read, so the record must still open for them with nothing to press. The
+// patient's medical info is the exception the API kept for staff, so its save stays.
+describe('patient record: who may write an entry', () => {
+  const entry = {
+    id: 'r1',
+    kind: 'Note',
+    title: 'First visit',
+    body: 'Nothing to report',
+    visibleToPatient: false,
+    authorUserId: 'u-test',
+    authorName: 'Test User',
+    createdAt: '2026-11-14T08:00:00Z',
+  };
+
+  function open(role: Role, isClinicAdmin = false) {
+    const h = setupPage(PatientRecord, { role });
+    TestBed.inject(AuthService).user.update((u) => ({ ...u!, isClinicAdmin }));
+    h.fixture.componentRef.setInput('id', 'p1');
+    h.fixture.detectChanges();
+    answer(h.backend, 'GET', '/dashboard/patients/p1', { ...detail, records: [entry] });
+    return h;
+  }
+
+  const entriesSection = (h: ReturnType<typeof open>) =>
+    h.el.querySelector('section[aria-labelledby="entries-h"]') as HTMLElement;
+  const newEntryActions = (h: ReturnType<typeof open>) =>
+    [...entriesSection(h).querySelectorAll('.row.between > .row-actions button')].map((b) =>
+      b.textContent!.trim(),
+    );
+  const entryActions = (h: ReturnType<typeof open>) =>
+    [...entriesSection(h).querySelectorAll('article.entry .row-actions button')].map((b) =>
+      b.textContent!.trim(),
+    );
+  const medicalSave = (h: ReturnType<typeof open>) =>
+    h.el.querySelector('form button[type="submit"]');
+
+  it('gives a doctor the entry actions, the entry buttons and the medical save', async () => {
+    const h = open('Doctor');
+    await h.settle();
+
+    expect(newEntryActions(h)).toEqual(['drawConsent form', 'addAdd entry']);
+    expect(entryActions(h)).toEqual(['edit', 'delete_outline']);
+    expect(medicalSave(h)).not.toBeNull();
+  });
+
+  it("keeps the pencil off another doctor's entry, which the API refuses him", async () => {
+    const other = setupPage(PatientRecord, { role: 'Doctor' });
+    other.fixture.componentRef.setInput('id', 'p1');
+    other.fixture.detectChanges();
+    answer(other.backend, 'GET', '/dashboard/patients/p1', {
+      ...detail,
+      records: [{ ...entry, authorUserId: 'u-other', authorName: 'Other Doctor' }],
+    });
+    await other.settle();
+
+    // He may still write a new entry, just not change a colleague's.
+    expect(newEntryActions(other)).toEqual(['drawConsent form', 'addAdd entry']);
+    expect(entryActions(other)).toEqual([]);
+    expect(other.el.textContent).toContain('First visit');
+  });
+
+  it('gives reception and the clinic admin nothing to write an entry with, and still shows the record', async () => {
+    for (const isClinicAdmin of [false, true]) {
+      TestBed.resetTestingModule();
+      const h = open('ClinicStaff', isClinicAdmin);
+      await h.settle();
+
+      expect(entriesSection(h).querySelector('.row.between > .row-actions')).toBeNull();
+      // Her own older entry is no exception: the API refuses her the edit now.
+      expect(entryActions(h)).toEqual([]);
+      expect(h.el.textContent).toContain('Test Patient');
+      expect(h.el.textContent).toContain('First visit');
+      // The medical info write stayed open to staff on the API, so its save button stays.
+      expect(medicalSave(h)).not.toBeNull();
+    }
+  });
+});

@@ -64,7 +64,7 @@ describe('Doctor editor permissions', () => {
     expect(form(h).controls['offersVideo'].disabled).toBe(false);
   });
 
-  it('makes a doctor\'s fee, name and years read-only but keeps his save button', async () => {
+  it("makes a doctor's fee, name and years read-only but keeps his save button", async () => {
     const h = render('Doctor');
     await h.settle();
 
@@ -77,6 +77,29 @@ describe('Doctor editor permissions', () => {
     // The backend refuses a doctor's change to the video switch since #112, so it is locked like the fee and the name
     // instead of answering 403 after he flips it.
     expect(form(h).controls['offersVideo'].disabled).toBe(true);
+  });
+
+  // Coupons, recall campaigns and doctor services became the clinic admin's on the API (backend #135), so the price
+  // list is the admin's tab too; everyone else would only reach a 403 from its Add button.
+  const tabs = (h: ReturnType<typeof setupPage>) =>
+    [...h.el.querySelectorAll('.mat-mdc-tab')].map((t) => t.textContent!.trim());
+
+  it('shows the services tab to the clinic admin', async () => {
+    const h = render('ClinicStaff', true);
+    await h.settle();
+
+    expect(tabs(h)).toEqual(['Profile', 'Services']);
+  });
+
+  it('hides the services tab from reception and from a doctor', async () => {
+    const reception = render('ClinicStaff');
+    await reception.settle();
+    expect(tabs(reception)).toEqual(['Profile']);
+    TestBed.resetTestingModule();
+
+    const doctor = render('Doctor');
+    await doctor.settle();
+    expect(tabs(doctor)).toEqual(['Profile']);
   });
 
   it('gives reception no save button and nothing that looks editable', async () => {

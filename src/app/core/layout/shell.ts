@@ -195,6 +195,8 @@ export class Shell implements OnInit {
         link: '/coupons',
         roles: CLINIC_ROLES,
         feature: 'promotions',
+        // Coupons are money: the clinic admin's, not reception's (Ahmed's review of #135).
+        clinicAdminOnly: true,
       },
       {
         labelKey: 'nav.expenses',
@@ -230,6 +232,8 @@ export class Shell implements OnInit {
         link: '/recall',
         roles: CLINIC_ROLES,
         feature: 'recallCampaigns',
+        // A campaign messages the clinic's whole patient list: the clinic admin's, not reception's.
+        clinicAdminOnly: true,
       },
       {
         labelKey: 'nav.messages',

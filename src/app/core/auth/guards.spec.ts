@@ -11,10 +11,17 @@ import {
 } from '@angular/router';
 import { Observable } from 'rxjs';
 
-import { CurrentUser, Role } from '../api/models';
+import { CurrentUser, Membership, Role } from '../api/models';
 import { API_ROOT } from '../config/api-url';
 import { AuthService, REFRESH_TOKEN_KEY } from './auth.service';
-import { authGuard, clinicAdminGuard, guestGuard, homeFor, roleGuard } from './guards';
+import {
+  authGuard,
+  clinicAdminGuard,
+  guestGuard,
+  homeFor,
+  multiClinicGuard,
+  roleGuard,
+} from './guards';
 
 const userWith = (role: Role): CurrentUser => ({
   id: 'u',
@@ -159,5 +166,53 @@ describe('route guards', () => {
   // keep the unused import honest
   it('runs guards in an environment injector', () => {
     expect(() => runInInjectionContext(TestBed.inject(EnvironmentInjector), () => 1)).not.toThrow();
+  });
+  describe('multiClinicGuard', () => {
+    const membership = (clinicId: string): Membership => ({
+      clinicId,
+      clinicNameAr: 'عيادة',
+      clinicNameEn: 'Clinic',
+      role: 'ClinicStaff',
+      isClinicAdmin: false,
+    });
+
+    function at(url: string) {
+      return { url, root: { queryParamMap: new Map() } } as unknown as RouterStateSnapshot;
+    }
+
+    function withQuery(url: string, returnUrl: string) {
+      const params = new URLSearchParams({ returnUrl });
+      return {
+        url,
+        root: { queryParamMap: { get: (key: string) => params.get(key) } },
+      } as unknown as RouterStateSnapshot;
+    }
+
+    function runGuard(state: RouterStateSnapshot) {
+      const route = {} as unknown as ActivatedRouteSnapshot;
+      return TestBed.runInInjectionContext(() =>
+        multiClinicGuard(route, state),
+      ) as boolean | UrlTree;
+    }
+
+    it('sends an account with one clinic straight to its own home (QC-01)', () => {
+      auth.user.set(userWith('ClinicStaff'));
+      auth.memberships.set([membership('c1')]);
+      const result = runGuard(at('/choose-clinic'));
+      expect(router.serializeUrl(result as UrlTree)).toBe('/agenda');
+    });
+
+    it('keeps the page for an account that answers for more than one clinic', () => {
+      auth.user.set(userWith('ClinicStaff'));
+      auth.memberships.set([membership('c1'), membership('c2')]);
+      expect(runGuard(at('/choose-clinic'))).toBe(true);
+    });
+
+    it('honours a returnUrl for the single-clinic account', () => {
+      auth.user.set(userWith('ClinicStaff'));
+      auth.memberships.set([membership('c1')]);
+      const result = runGuard(withQuery('/choose-clinic', '/appointments'));
+      expect(router.serializeUrl(result as UrlTree)).toBe('/appointments');
+    });
   });
 });

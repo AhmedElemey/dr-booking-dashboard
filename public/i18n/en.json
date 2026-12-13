@@ -112,6 +112,8 @@
     "longitude": "Longitude must be between -180 and 180"
   },
   "errors": {
+    "MEMBER_HAS_APPOINTMENTS": "This doctor still has appointments booked. Cancel or move them first.",
+    "LAST_ADMIN": "A clinic needs one admin. Give the role to someone else first.",
     "VALIDATION_FAILED": "Some of the entered data is not valid. Please check and try again.",
     "OTP_INVALID": "The verification code is incorrect.",
     "OTP_EXPIRED": "The verification code has expired. Request a new one.",
@@ -1050,6 +1052,10 @@
     }
   },
   "team": {
+    "removeAccess": "Remove access",
+    "removeAccessTitle": "Take this person off the clinic?",
+    "removeAccessMessage": "{{name}} will not be able to sign in to this clinic again. The staff record, the salary and the history stay.",
+    "removeAccessDone": "Access removed",
     "title": "Team",
     "intro": "Who works at the clinic, what they are paid and what changed. Clinic admins only.",
     "add": "Add someone",

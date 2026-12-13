@@ -31,6 +31,8 @@ export const KNOWN_ERROR_CODES = [
   'PROVIDER_ERROR',
   'RECORD_LOCKED',
   'INTERNAL_ERROR',
+  'MEMBER_HAS_APPOINTMENTS',
+  'LAST_ADMIN',
 ] as const;
 
 export function problemOf(error: unknown): ProblemDetails | null {
@@ -108,9 +110,7 @@ export const TRANSITION_DETAILS: Record<string, string> = {
 };
 
 /** The localized key (and params) for a known INVALID_TRANSITION detail, or null to show the raw detail. */
-export function transitionDetailKey(
-  detail: string,
-): { key: string; status?: string } | null {
+export function transitionDetailKey(detail: string): { key: string; status?: string } | null {
   const text = detail.trim();
   const known = TRANSITION_DETAILS[text];
   if (known) return { key: `transitionDetail.${known}` };

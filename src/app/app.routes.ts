@@ -6,6 +6,7 @@ import {
   clinicAdminGuard,
   guestGuard,
   homeRedirectGuard,
+  multiClinicGuard,
   roleGuard,
 } from './core/auth/guards';
 import { featureGuard } from './core/config/feature.guard';
@@ -39,7 +40,7 @@ export const routes: Routes = [
   },
   {
     path: 'choose-clinic',
-    canActivate: [authGuard],
+    canActivate: [authGuard, multiClinicGuard],
     loadComponent: () =>
       import('./features/auth/choose-clinic').then((m) => m.ChooseClinic),
   },

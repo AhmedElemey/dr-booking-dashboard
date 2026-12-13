@@ -23,6 +23,22 @@ export const authGuard: CanActivateFn = (_route, state) => {
     );
 };
 
+/**
+ * The clinic picker is for an account that answers for more than one clinic. A
+ * single-clinic account has nothing to choose there, and landing on a page that
+ * asks which clinic to work in when there is only one reads as a choice that
+ * does not exist (QA QC-01), so it goes straight to its own home.
+ */
+export const multiClinicGuard: CanActivateFn = (_route, state) => {
+  const auth = inject(AuthService);
+  const router = inject(Router);
+  if (auth.memberships().length > 1) return true;
+  const returnUrl = state.root.queryParamMap.get('returnUrl');
+  return router.createUrlTree([
+    returnUrl?.startsWith('/') ? returnUrl : homeFor(auth.role()),
+  ]);
+};
+
 /** Allows only the roles listed in route `data.roles`; others go to their own home. */
 export const roleGuard: CanActivateFn = (route) => {
   const auth = inject(AuthService);

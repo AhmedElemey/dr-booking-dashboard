@@ -30,6 +30,7 @@ const NEW_CODES = [
   'VIDEO_NOT_OPEN',
   'ALREADY_WAITING',
   'PROVIDER_ERROR',
+  'DOCTOR_NOT_ON_CLINIC',
 ];
 
 describe('phase 2 error codes', () => {

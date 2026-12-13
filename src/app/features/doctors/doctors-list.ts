@@ -12,8 +12,13 @@ import { MatProgressBar } from '@angular/material/progress-bar';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 
+import { MatDialog } from '@angular/material/dialog';
+
+import { ConfirmDialog, ConfirmDialogData } from '../../shared/confirm-dialog';
 import { DoctorsApi } from '../../core/api/doctors.api';
 import { Doctor, Specialty } from '../../core/api/models';
+import { AuthService } from '../../core/auth/auth.service';
+import { ToastService } from '../../core/http/toast.service';
 import { LanguageService } from '../../core/i18n/language.service';
 import { localized } from '../../core/i18n/localized';
 
@@ -63,6 +68,17 @@ import { localized } from '../../core/i18n/localized';
               <a mat-button [routerLink]="['/slots']" [queryParams]="{ doctorId: d.id }">
                 <mat-icon>event_available</mat-icon>{{ 'nav.slots' | translate }}
               </a>
+              @if (isClinicAdmin() && d.userId) {
+                <button
+                  mat-button
+                  type="button"
+                  class="destructive"
+                  [disabled]="busyId() === d.id"
+                  (click)="removeFromClinic(d)"
+                >
+                  <mat-icon>person_off</mat-icon>{{ 'doctors.removeFromClinic' | translate }}
+                </button>
+              }
             </div>
           </article>
         } @empty {
@@ -138,6 +154,13 @@ import { localized } from '../../core/i18n/localized';
 export class DoctorsList {
   private readonly api = inject(DoctorsApi);
   private readonly languages = inject(LanguageService);
+  private readonly dialog = inject(MatDialog);
+  private readonly toast = inject(ToastService);
+  private readonly auth = inject(AuthService);
+
+  /** Only the clinic admin takes a doctor off the clinic; reception and a doctor himself read this screen. */
+  protected readonly isClinicAdmin = computed(() => this.auth.user()?.isClinicAdmin === true);
+  protected readonly busyId = signal<string | null>(null);
 
   protected readonly doctors = signal<Doctor[]>([]);
   protected readonly loading = signal(true);
@@ -159,6 +182,38 @@ export class DoctorsList {
       },
       error: () => this.loading.set(false),
     });
+  }
+
+  /**
+   * Takes a doctor's clinic access away from the doctors screen, which is the one place that reaches a doctor who has
+   * no staff record. The clinic's own API refuses a doctor who still has patients booked and says how many.
+   */
+  protected removeFromClinic(doctor: Doctor): void {
+    const data: ConfirmDialogData = {
+      titleKey: 'doctors.removeFromClinicTitle',
+      messageKey: 'doctors.removeFromClinicMessage',
+      messageParams: { name: this.name(doctor) },
+      confirmKey: 'doctors.removeFromClinic',
+      destructive: true,
+    };
+    this.dialog
+      .open(ConfirmDialog, { data, maxWidth: '96vw' })
+      .afterClosed()
+      .subscribe((confirmed?: boolean) => {
+        if (!confirmed) return;
+        this.busyId.set(doctor.id);
+        this.api.removeFromClinic(doctor.userId!).subscribe({
+          next: () => {
+            this.busyId.set(null);
+            this.doctors.update((list) => list.filter((d) => d.id !== doctor.id));
+            this.toast.success('doctors.removeFromClinicDone');
+          },
+          error: (error: unknown) => {
+            this.busyId.set(null);
+            this.toast.error(error);
+          },
+        });
+      });
   }
 
   protected name(d: Doctor): string {

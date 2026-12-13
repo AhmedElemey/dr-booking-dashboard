@@ -34,7 +34,10 @@ export class AdminApi {
     return this.http.get<AdminClinicFeatures>(apiUrl(`/admin/clinics/${clinicId}/features`));
   }
 
-  updateClinicFeatures(clinicId: string, body: UpdateClinicFeaturesRequest): Observable<AdminClinicFeatures> {
+  updateClinicFeatures(
+    clinicId: string,
+    body: UpdateClinicFeaturesRequest,
+  ): Observable<AdminClinicFeatures> {
     return this.http.put<AdminClinicFeatures>(apiUrl(`/admin/clinics/${clinicId}/features`), body);
   }
 

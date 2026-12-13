@@ -36,7 +36,9 @@ export class ExpensesApi {
         }),
         observe: 'response',
       })
-      .pipe(map((res) => toPageFromHeader(res.body, res.headers.get('X-Total-Count'), page, pageSize)));
+      .pipe(
+        map((res) => toPageFromHeader(res.body, res.headers.get('X-Total-Count'), page, pageSize)),
+      );
   }
 
   categories(): Observable<ExpenseCategory[]> {

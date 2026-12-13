@@ -324,6 +324,10 @@
     "mode": "طريقة الزيارة"
   },
   "doctors": {
+    "removeFromClinic": "إزالة من العيادة",
+    "removeFromClinicTitle": "إزالة هذا الطبيب من العيادة؟",
+    "removeFromClinicMessage": "لن يستطيع {{name}} الدخول إلى هذه العيادة أو الحجز عليه مرة أخرى. تبقى سجلات الطبيب وزياراته السابقة وملف الموظف كما هي.",
+    "removeFromClinicDone": "تمت إزالة الطبيب من العيادة",
     "title": "الأطباء",
     "published": "منشور",
     "unpublished": "غير منشور",

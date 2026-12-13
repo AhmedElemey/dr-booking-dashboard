@@ -147,6 +147,8 @@ export interface CreateAppointmentRequest {
 export interface Doctor {
   id: string;
   clinicId: string;
+  /** The person behind the doctor: what removing their clinic access is addressed to. */
+  userId?: string;
   specialtyId: string;
   slug: string;
   nameAr: string;

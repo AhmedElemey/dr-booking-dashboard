@@ -4,17 +4,18 @@ import { AuthService } from '../auth/auth.service';
 import { Shell } from './shell';
 
 describe('Shell navigation (phase 2)', () => {
-  const user = (role: string) => ({
+  const user = (role: string, isClinicAdmin = false) => ({
     id: 'u',
     phone: '+20',
     fullName: 'U',
     role,
     preferredLanguage: 'en',
     clinicId: 'c1',
+    isClinicAdmin,
   });
-  const links = (role: string, on: string[] = []) => {
+  const links = (role: string, on: string[] = [], isClinicAdmin = false) => {
     const h = setupPage(Shell, { features: on });
-    TestBed_auth(h).user.set(user(role) as never);
+    TestBed_auth(h).user.set(user(role, isClinicAdmin) as never);
     return (internals(h.fixture)['nav']() as { link: string }[]).map((i) => i.link);
   };
   const TestBed_auth = (h: ReturnType<typeof setupPage>) =>
@@ -40,8 +41,8 @@ describe('Shell navigation (phase 2)', () => {
     expect(l).toContain('/agenda');
   });
 
-  it('shows them for clinic staff when all are on', () => {
-    const l = links('ClinicStaff', [...PHASE2_FEATURE_KEYS]);
+  it('shows them for the clinic admin when all are on', () => {
+    const l = links('ClinicStaff', [...PHASE2_FEATURE_KEYS], true);
     for (const path of [
       '/holidays',
       '/working-hours',
@@ -55,6 +56,17 @@ describe('Shell navigation (phase 2)', () => {
       '/reports',
       '/messages',
     ]) {
+      expect(l).toContain(path);
+    }
+  });
+
+  // Coupons and recall campaigns are the clinic admin's on the API (backend #135): reception keeps the rest of the
+  // staff pages but must not be offered a page that answers 403.
+  it('keeps coupons and recall campaigns away from reception', () => {
+    const l = links('ClinicStaff', [...PHASE2_FEATURE_KEYS]);
+    expect(l).not.toContain('/coupons');
+    expect(l).not.toContain('/recall');
+    for (const path of ['/holidays', '/waiting-list', '/patients', '/messages']) {
       expect(l).toContain(path);
     }
   });

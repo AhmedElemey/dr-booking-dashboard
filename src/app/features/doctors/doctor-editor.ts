@@ -91,6 +91,8 @@ export class DoctorEditor {
   protected readonly basicsLocked = computed(
     () => this.auth.role() === 'Doctor' || this.isReception(),
   );
+  /** The clinic admin, as on every other admin-only screen. */
+  protected readonly isClinicAdmin = computed(() => this.auth.user()?.isClinicAdmin === true);
   /** Only a clinic admin or the doctor himself can save the profile at all. */
   protected readonly canSaveProfile = computed(() => !this.isReception());
   protected readonly uploading = signal(false);
@@ -118,7 +120,14 @@ export class DoctorEditor {
         if (lock && control.enabled) control.disable({ emitEvent: false });
         if (!lock && control.disabled) control.enable({ emitEvent: false });
       };
-      for (const name of ['nameAr', 'nameEn', 'yearsExperience', 'consultationFeeEgp', 'isPublished', 'offersVideo'] as const) {
+      for (const name of [
+        'nameAr',
+        'nameEn',
+        'yearsExperience',
+        'consultationFeeEgp',
+        'isPublished',
+        'offersVideo',
+      ] as const) {
         setLocked(name, locked);
       }
       for (const name of ['bioAr', 'bioEn', 'specialtyId'] as const) {

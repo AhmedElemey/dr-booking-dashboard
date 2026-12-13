@@ -217,14 +217,16 @@ const ACCESS_ICONS: Record<string, string> = {
           <section class="panel box" aria-labelledby="entries-h">
             <div class="row between">
               <h2 id="entries-h">{{ 'records.entries' | translate }}</h2>
-              <span class="row-actions">
-                <button mat-stroked-button type="button" (click)="openConsent()">
-                  <mat-icon>draw</mat-icon>{{ 'consent.new' | translate }}
-                </button>
-                <button mat-flat-button type="button" (click)="open()">
-                  <mat-icon>add</mat-icon>{{ 'records.add' | translate }}
-                </button>
-              </span>
+              @if (canWrite()) {
+                <span class="row-actions">
+                  <button mat-stroked-button type="button" (click)="openConsent()">
+                    <mat-icon>draw</mat-icon>{{ 'consent.new' | translate }}
+                  </button>
+                  <button mat-flat-button type="button" (click)="open()">
+                    <mat-icon>add</mat-icon>{{ 'records.add' | translate }}
+                  </button>
+                </span>
+              }
             </div>
             @if (d.records.length === 0) {
               <p class="muted">{{ 'records.empty' | translate }}</p>
@@ -313,7 +315,8 @@ const ACCESS_ICONS: Record<string, string> = {
                 <h2 id="access-h">{{ 'records.access.title' | translate }}</h2>
                 @if (accessTotal() > 0) {
                   <span class="muted small">{{
-                    'records.access.showing' | translate: { shown: accessLog().length, total: accessTotal() }
+                    'records.access.showing'
+                      | translate: { shown: accessLog().length, total: accessTotal() }
                   }}</span>
                 }
               </div>
@@ -339,8 +342,14 @@ const ACCESS_ICONS: Record<string, string> = {
                 }
               </ol>
               @if (accessLog().length < accessTotal()) {
-                <button mat-button type="button" [disabled]="accessLoading()" (click)="loadMoreAccess()">
-                  <mat-icon aria-hidden="true">expand_more</mat-icon>{{ 'records.access.loadMore' | translate }}
+                <button
+                  mat-button
+                  type="button"
+                  [disabled]="accessLoading()"
+                  (click)="loadMoreAccess()"
+                >
+                  <mat-icon aria-hidden="true">expand_more</mat-icon
+                  >{{ 'records.access.loadMore' | translate }}
                 </button>
               }
             </section>
@@ -499,7 +508,8 @@ export class PatientRecord {
   protected readonly downloadingId = signal<string | null>(null);
   /** Clinic names for the printed prescription; loaded once so printing stays synchronous. */
   private readonly clinicNames = signal<{ ar: string; en: string } | null>(null);
-  protected readonly canEditAll = computed(() => this.auth.role() === 'ClinicStaff');
+  /** Writing the record is the doctor's work (backend #134); admin and reception read it and write nothing. */
+  protected readonly canWrite = computed(() => this.auth.role() === 'Doctor');
   /** The access log is for a clinic admin only: the backend refuses everyone else. */
   protected readonly isClinicAdmin = computed(() => this.auth.user()?.isClinicAdmin === true);
   protected readonly accessLog = signal<RecordAccessRow[]>([]);
@@ -594,9 +604,12 @@ export class PatientRecord {
     return entry.kind === 'Consent' && !!entry.attachmentUrl;
   }
 
+  /** Writing an entry is the doctor's, and only on the entries he wrote: the API refuses a doctor another doctor's
+   *  entry and refuses reception and the clinic admin every one of them, so the pencil and the bin stay away from an
+   *  entry they would be refused on. */
   protected canEdit(entry: RecordEntry): boolean {
     if (this.isLocked(entry)) return false;
-    return this.canEditAll() || entry.authorUserId === this.auth.user()?.id;
+    return this.canWrite() && entry.authorUserId === this.auth.user()?.id;
   }
 
   /** The account holder, when the record is about a child family member (they sign for the child). */

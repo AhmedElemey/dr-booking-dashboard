@@ -21,6 +21,11 @@ const clinicFeature = (feature: FeatureKey) => ({
   canActivate: [roleGuard, featureGuard(feature)],
   data: { roles: ['ClinicStaff'] satisfies Role[] },
 });
+/** Only a clinic admin (not reception) while `feature` is switched on. */
+const clinicAdminFeature = (feature: FeatureKey) => ({
+  canActivate: [roleGuard, clinicAdminGuard, featureGuard(feature)],
+  data: { roles: ['ClinicStaff'] satisfies Role[] },
+});
 /** Staff and doctors (a doctor sees only their own data) while `feature` is switched on. */
 const staffFeature = (feature: FeatureKey) => ({
   canActivate: [roleGuard, featureGuard(feature)],
@@ -127,12 +132,12 @@ export const routes: Routes = [
       },
       {
         path: 'coupons',
-        ...clinicFeature('promotions'),
+        ...clinicAdminFeature('promotions'),
         loadComponent: () => import('./features/coupons/coupons').then((m) => m.Coupons),
       },
       {
         path: 'recall',
-        ...clinicFeature('recallCampaigns'),
+        ...clinicAdminFeature('recallCampaigns'),
         loadComponent: () => import('./features/recall/recall').then((m) => m.Recall),
       },
       {

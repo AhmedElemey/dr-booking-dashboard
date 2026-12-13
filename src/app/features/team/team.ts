@@ -19,6 +19,7 @@ import { StaffDialog } from './staff-dialog';
 import { StaffEndDialog } from './staff-end-dialog';
 import { StaffHistoryDrawer } from './staff-history-drawer';
 import { StaffLinkDialog } from './staff-link-dialog';
+import { ConfirmDialog, ConfirmDialogData } from '../../shared/confirm-dialog';
 
 /** teamManagement: the clinic's staff records. Clinic admin only. */
 @Component({
@@ -143,12 +144,26 @@ import { StaffLinkDialog } from './staff-link-dialog';
                       <button
                         mat-icon-button
                         type="button"
-                        [attr.aria-label]="(s.membershipId ? 'team.unlink' : 'team.link') | translate"
+                        [attr.aria-label]="
+                          (s.membershipId ? 'team.unlink' : 'team.link') | translate
+                        "
                         [title]="(s.membershipId ? 'team.unlink' : 'team.link') | translate"
                         (click)="link(s)"
                       >
                         <mat-icon>{{ s.membershipId ? 'link_off' : 'link' }}</mat-icon>
                       </button>
+                      @if (s.membershipId) {
+                        <button
+                          mat-icon-button
+                          type="button"
+                          [disabled]="busyId() === s.id"
+                          [attr.aria-label]="'team.removeAccess' | translate"
+                          [title]="'team.removeAccess' | translate"
+                          (click)="removeAccess(s)"
+                        >
+                          <mat-icon>person_off</mat-icon>
+                        </button>
+                      }
                       @if (s.status === 'Active') {
                         <button
                           mat-icon-button
@@ -214,10 +229,7 @@ import { StaffLinkDialog } from './staff-link-dialog';
     </div>
 
     @if (historyOf(); as member) {
-      <app-staff-history-drawer
-        [member]="member"
-        (closed)="historyOf.set(null)"
-      />
+      <app-staff-history-drawer [member]="member" (closed)="historyOf.set(null)" />
     }
   `,
   styles: `
@@ -332,6 +344,38 @@ export class Team {
           this.apply();
           this.toast.success('team.linkedSaved');
         }
+      });
+  }
+
+  /**
+   * Takes someone's login off the clinic, which is not the same as ending their work: the record, the salary and the
+   * history stay. The API refuses a doctor who still has patients booked, and its message carries the count.
+   */
+  protected removeAccess(member: StaffMember): void {
+    const data: ConfirmDialogData = {
+      titleKey: 'team.removeAccessTitle',
+      messageKey: 'team.removeAccessMessage',
+      messageParams: { name: member.fullName },
+      confirmKey: 'team.removeAccess',
+      destructive: true,
+    };
+    this.dialog
+      .open(ConfirmDialog, { data, maxWidth: '96vw' })
+      .afterClosed()
+      .subscribe((confirmed?: boolean) => {
+        if (!confirmed) return;
+        this.busyId.set(member.id);
+        this.api.removeMembership(member.id).subscribe({
+          next: () => {
+            this.busyId.set(null);
+            this.apply();
+            this.toast.success('team.removeAccessDone');
+          },
+          error: (error: unknown) => {
+            this.busyId.set(null);
+            this.toast.error(error);
+          },
+        });
       });
   }
 

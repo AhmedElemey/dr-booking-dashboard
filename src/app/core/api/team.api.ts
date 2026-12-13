@@ -26,7 +26,9 @@ export class TeamApi {
         params: paramsOf({ status: query.status, q: query.q?.trim(), page, pageSize }),
         observe: 'response',
       })
-      .pipe(map((res) => toPageFromHeader(res.body, res.headers.get('X-Total-Count'), page, pageSize)));
+      .pipe(
+        map((res) => toPageFromHeader(res.body, res.headers.get('X-Total-Count'), page, pageSize)),
+      );
   }
 
   create(body: StaffRequest): Observable<StaffMember> {
@@ -51,6 +53,11 @@ export class TeamApi {
 
   unlink(id: string): Observable<StaffMember> {
     return this.http.delete<StaffMember>(apiUrl(`/dashboard/staff/${id}/link`));
+  }
+
+  /** Takes the person's login off the clinic. The staff record, its salary and its history stay. */
+  removeMembership(id: string): Observable<void> {
+    return this.http.delete<void>(apiUrl(`/dashboard/staff/${id}/membership`));
   }
 
   linkable(): Observable<LinkableMembership[]> {

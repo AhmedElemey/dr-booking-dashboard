@@ -62,4 +62,29 @@ describe('NewAppointment', () => {
     const shown = fixture.componentInstance['openSlots']().map((s: Slot) => s.id);
     expect(shown).toEqual(['future-today', 'future-tomorrow']);
   });
+
+  it('offers only published doctors, so an unpublished one cannot be picked (QC-02)', async () => {
+    TestBed.configureTestingModule({
+      imports: [NewAppointment],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideTestTranslations('en'),
+        provideFixedClock('2026-11-24T12:30:00'),
+      ],
+    });
+    const backend = TestBed.inject(HttpTestingController);
+    const fixture = TestBed.createComponent(NewAppointment);
+    fixture.detectChanges();
+
+    backend
+      .expectOne(`${API_ROOT}/dashboard/doctors`)
+      .flush([doctor, { ...doctor, id: 'd2', slug: 'hidden', isPublished: false }]);
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const offered = (fixture.componentInstance as unknown as { doctors: () => Doctor[] }).doctors();
+    expect(offered.map((d) => d.id)).toEqual(['d1']);
+  });
 });

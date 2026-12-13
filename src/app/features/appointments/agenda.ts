@@ -135,7 +135,11 @@ export class Agenda {
   });
 
   constructor() {
-    this.doctorsApi.list().subscribe((doctors) => this.doctors.set(doctors));
+    // The calendar is read for the doctors the clinic takes bookings for; an
+    // unpublished one has no open times and made the day look empty (QC-03).
+    this.doctorsApi
+      .list()
+      .subscribe((doctors) => this.doctors.set(doctors.filter((d) => d.isPublished)));
 
     merge(timer(0, AGENDA_REFRESH_MS), this.manualRefresh$)
       .pipe(

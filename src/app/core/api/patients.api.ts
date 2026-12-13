@@ -85,13 +85,19 @@ export class PatientsApi {
   }
 
   /** Who opened or changed the patient's record, newest first. Clinic admins only. */
-  accessLog(userId: string, page = 1, pageSize = ACCESS_LOG_PAGE_SIZE): Observable<PageResult<RecordAccessRow>> {
+  accessLog(
+    userId: string,
+    page = 1,
+    pageSize = ACCESS_LOG_PAGE_SIZE,
+  ): Observable<PageResult<RecordAccessRow>> {
     return this.http
       .get<RecordAccessRow[]>(apiUrl(`/dashboard/patients/${userId}/access-log`), {
         params: paramsOf({ page, pageSize }),
         observe: 'response',
       })
-      .pipe(map((res) => toPageFromHeader(res.body, res.headers.get('X-Total-Count'), page, pageSize)));
+      .pipe(
+        map((res) => toPageFromHeader(res.body, res.headers.get('X-Total-Count'), page, pageSize)),
+      );
   }
 
   uploadAttachment(id: string, file: File): Observable<{ attachmentUrl: string }> {

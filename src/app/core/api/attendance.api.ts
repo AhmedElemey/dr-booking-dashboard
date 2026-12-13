@@ -29,12 +29,30 @@ export class AttendanceApi {
   }
 
   /** `at` is the correction instant, already in UTC with a trailing Z, and needs a reason. */
-  checkIn(staffMemberId: string, note?: string | null, at?: string | null, reason?: string | null): Observable<AttendanceEntry> {
-    return this.http.post<AttendanceEntry>(apiUrl('/dashboard/attendance/check-in'), { staffMemberId, note, at, reason });
+  checkIn(
+    staffMemberId: string,
+    note?: string | null,
+    at?: string | null,
+    reason?: string | null,
+  ): Observable<AttendanceEntry> {
+    return this.http.post<AttendanceEntry>(apiUrl('/dashboard/attendance/check-in'), {
+      staffMemberId,
+      note,
+      at,
+      reason,
+    });
   }
 
-  checkOut(staffMemberId: string, at?: string | null, reason?: string | null): Observable<AttendanceEntry> {
-    return this.http.post<AttendanceEntry>(apiUrl('/dashboard/attendance/check-out'), { staffMemberId, at, reason });
+  checkOut(
+    staffMemberId: string,
+    at?: string | null,
+    reason?: string | null,
+  ): Observable<AttendanceEntry> {
+    return this.http.post<AttendanceEntry>(apiUrl('/dashboard/attendance/check-out'), {
+      staffMemberId,
+      at,
+      reason,
+    });
   }
 
   schedule(staffMemberId: string): Observable<WorkSchedule> {
@@ -42,7 +60,10 @@ export class AttendanceApi {
   }
 
   setSchedule(staffMemberId: string, body: WorkScheduleRequest): Observable<WorkSchedule> {
-    return this.http.put<WorkSchedule>(apiUrl(`/dashboard/attendance/schedule/${staffMemberId}`), body);
+    return this.http.put<WorkSchedule>(
+      apiUrl(`/dashboard/attendance/schedule/${staffMemberId}`),
+      body,
+    );
   }
 
   // ---- the person's own side ----

@@ -26,6 +26,11 @@ export class DoctorsApi {
     return apiUrl(`/dashboard/doctors/${doctorId}`);
   }
 
+  /** Takes the doctor's clinic access away; the doctor row, its records and its past visits stay. */
+  removeFromClinic(userId: string): Observable<void> {
+    return this.http.delete<void>(apiUrl(`/dashboard/team/${userId}`));
+  }
+
   list(): Observable<Doctor[]> {
     return this.http.get<Doctor[]>(apiUrl('/dashboard/doctors'));
   }
@@ -68,7 +73,11 @@ export class DoctorsApi {
 
   // ---- slots ----
 
-  slots(doctorId: string, query: SlotQuery, opts?: { skipErrorToast?: boolean }): Observable<Slot[]> {
+  slots(
+    doctorId: string,
+    query: SlotQuery,
+    opts?: { skipErrorToast?: boolean },
+  ): Observable<Slot[]> {
     let params = new HttpParams().set('from', query.from).set('to', query.to);
     if (query.status) params = params.set('status', query.status);
     const context = new HttpContext();

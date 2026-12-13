@@ -324,6 +324,10 @@
     "mode": "Visit mode"
   },
   "doctors": {
+    "removeFromClinic": "Remove from clinic",
+    "removeFromClinicTitle": "Take this doctor off the clinic?",
+    "removeFromClinicMessage": "{{name}} will not be able to sign in to this clinic or be booked any more. The doctor's records, past visits and staff file stay.",
+    "removeFromClinicDone": "Doctor removed from the clinic",
     "title": "Doctors",
     "published": "Published",
     "unpublished": "Not published",

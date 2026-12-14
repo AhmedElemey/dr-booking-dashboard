@@ -74,7 +74,11 @@ describe('Payments', () => {
   });
 
   it('refunds with the reason the desk typed, then reloads', async () => {
-    const h = setupPage(Payments, { role: 'ClinicStaff', dialogResults: ['Wrong amount'] });
+    const h = setupPage(Payments, {
+      role: 'ClinicStaff',
+      isClinicAdmin: true,
+      dialogResults: ['Wrong amount'],
+    });
     h.fixture.detectChanges();
     flushDoctors(h.backend);
     pendingGet(h.backend, '/dashboard/payments').flush([payment('Paid')]);

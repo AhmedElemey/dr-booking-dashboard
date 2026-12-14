@@ -75,7 +75,7 @@ export function setupPage<T>(component: Type<T>, options: SetupOptions = {}): Ha
       phone: '+201000000001',
       fullName: 'Test User',
       role: options.role,
-      isClinicAdmin: options.isClinicAdmin ?? options.role === 'ClinicStaff',
+      isClinicAdmin: options.isClinicAdmin,
       preferredLanguage: 'en',
       clinicId: 'c1',
     });

@@ -12,6 +12,10 @@ import {
   validationMessages,
 } from './error-codes';
 
+const TOAST_DURATION_MS = 5000;
+/** Long enough to read a code and type it, and the message can still be closed by hand. */
+const REVEAL_DURATION_MS = 30000;
+
 @Injectable({ providedIn: 'root' })
 export class ToastService {
   private readonly snackBar = inject(MatSnackBar);
@@ -20,6 +24,14 @@ export class ToastService {
 
   success(key: string, params?: object): void {
     this.open(this.translate.instant(key, params), 'toast-success');
+  }
+
+  /**
+   * A message the user has to read and act on, such as a code to type. It stays on screen far
+   * longer than a normal toast so the value cannot disappear before it is used.
+   */
+  reveal(key: string, params?: object): void {
+    this.open(this.translate.instant(key, params), 'toast-reveal', REVEAL_DURATION_MS);
   }
 
   /** A client-side problem (not an API failure) shown in the error style. */
@@ -69,9 +81,9 @@ export class ToastService {
     this.open(message, 'toast-error');
   }
 
-  private open(message: string, panelClass: string): void {
+  private open(message: string, panelClass: string, duration = TOAST_DURATION_MS): void {
     this.snackBar.open(message, this.translate.instant('common.close'), {
-      duration: 5000,
+      duration,
       panelClass,
       horizontalPosition: 'center',
       verticalPosition: 'bottom',

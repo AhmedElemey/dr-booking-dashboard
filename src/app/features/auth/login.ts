@@ -15,6 +15,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { homeFor } from '../../core/auth/guards';
 import { BrandService } from '../../core/config/brand.service';
 import { errorCode, errorMessageKey } from '../../core/http/error-codes';
+import { ToastService } from '../../core/http/toast.service';
 import { egyptPhoneValidator, normalizeEgyptPhone } from '../../core/validators/phone';
 import { LanguageToggle } from '../../shared/language-toggle';
 
@@ -43,6 +44,7 @@ const RESEND_SECONDS = 60;
 export class Login {
   private readonly fb = inject(FormBuilder);
   private readonly auth = inject(AuthService);
+  private readonly toast = inject(ToastService);
   protected readonly brand = inject(BrandService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
@@ -55,8 +57,6 @@ export class Login {
   protected readonly busy = signal(false);
   protected readonly errorKey = signal<string | null>(null);
   protected readonly resendIn = signal(0);
-  /** Set only when the backend hands the code back (dev-only reveal), so a test phone can read it. */
-  protected readonly devOtp = signal<string | null>(null);
 
   protected readonly phoneForm = this.fb.nonNullable.group({
     phone: ['', [Validators.required, egyptPhoneValidator]],
@@ -78,7 +78,9 @@ export class Login {
     this.auth.requestOtp(this.phone).subscribe({
       next: (revealed) => {
         this.busy.set(false);
-        this.devOtp.set(revealed?.devOtp ?? null);
+        // Dev-only reveal: the backend hands the code back so a test phone can read it. It goes to a
+        // toast, away from the field, so it does not sit in the form or move it around.
+        if (revealed?.devOtp) this.toast.reveal('login.devOtp', { code: revealed.devOtp });
         this.step.set('code');
         this.startResendTimer();
       },

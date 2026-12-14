@@ -48,9 +48,6 @@
     } @else {
       <form [formGroup]="codeForm" (ngSubmit)="verify()" novalidate>
         <p class="muted">{{ 'login.codeSent' | translate }}</p>
-        @if (devOtp(); as code) {
-          <p class="muted" role="status">{{ 'login.devOtp' | translate: { code } }}</p>
-        }
         <mat-form-field appearance="outline">
           <mat-label>{{ 'login.code' | translate }}</mat-label>
           <input

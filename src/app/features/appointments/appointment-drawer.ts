@@ -29,7 +29,7 @@ import { egp } from '../../core/util/format';
 import { Rating } from '../../shared/rating';
 import { ToastService } from '../../core/http/toast.service';
 import { Clock } from '../../core/time/clock';
-import { addDays } from '../../core/time/clinic-time';
+import { addDays, todayKey } from '../../core/time/clinic-time';
 import { ClinicTime } from '../../core/time/clinic-time.service';
 import { futureSlots } from '../../core/time/future-slots';
 import { ConfirmDialog, ConfirmDialogData } from '../../shared/confirm-dialog';
@@ -118,7 +118,37 @@ export class AppointmentDrawer implements OnInit {
   );
   protected readonly hasAnyAction = computed(() => {
     const actions = this.actions();
-    return !!actions && Object.values(actions).some(Boolean);
+    return (
+      !!actions &&
+      (Object.values(actions).some(Boolean) || this.canCheckIn() || this.canStartVisit())
+    );
+  });
+
+  /**
+   * liveQueue: the doctor announces his own patient and starts the visit from the dialog, the same
+   * two steps the clinic has on the queue screen (D-03). Check-in opens on the day of the visit,
+   * which is the rule the API applies; a doctor can only reach his own appointments anyway.
+   */
+  protected readonly canCheckIn = computed(() => {
+    const a = this.appointment();
+    return (
+      !!a &&
+      this.auth.role() === 'Doctor' &&
+      this.features.isOn('liveQueue') &&
+      a.status === 'Confirmed' &&
+      this.clinicTime.dateKey(a.startsAt, a.timezone) === todayKey(a.timezone, this.clock.now())
+    );
+  });
+
+  /** liveQueue: a checked-in visit is the doctor's to start (CheckedIn to InProgress). */
+  protected readonly canStartVisit = computed(() => {
+    const a = this.appointment();
+    return (
+      !!a &&
+      this.auth.role() === 'Doctor' &&
+      this.features.isOn('liveQueue') &&
+      a.status === 'CheckedIn'
+    );
   });
   protected readonly heading = computed(() => this.translate.instant('drawer.title'));
 
@@ -185,6 +215,22 @@ export class AppointmentDrawer implements OnInit {
   protected startReject(): void {
     this.rejectReason = '';
     this.mode.set('reject');
+  }
+
+  /** liveQueue: Confirmed to CheckedIn (the clinic's "تسجيل وصول" on the queue screen). */
+  protected checkIn(): void {
+    const appointment = this.appointment();
+    if (!appointment) return;
+    this.busy.set(true);
+    this.api.checkIn(appointment.id).subscribe(this.afterChange('queue.checkedIn'));
+  }
+
+  /** liveQueue: CheckedIn to InProgress (the clinic's "بدء الزيارة" on the queue screen). */
+  protected startVisit(): void {
+    const appointment = this.appointment();
+    if (!appointment) return;
+    this.busy.set(true);
+    this.api.start(appointment.id).subscribe(this.afterChange('queue.started'));
   }
 
   protected submitReject(): void {

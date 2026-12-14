@@ -655,7 +655,9 @@
     "open": "فتح السجل",
     "record": "سجل المريض",
     "noShows": "لم يحضر",
-    "noShowCount": "لم يحضر {{count}} مرة"
+    "noShowCount": "لم يحضر {{count}} مرة",
+    "noName": "بدون اسم",
+    "noVisit": "لا توجد زيارة مكتملة"
   },
   "consent": {
     "new": "إقرار موافقة",

@@ -76,14 +76,18 @@ import { ClinicTime } from '../../core/time/clinic-time.service';
                   <tr>
                     <td [attr.data-label]="'agenda.col.patient' | translate">
                       <a class="name" dir="auto" [routerLink]="['/patients', p.id]">{{
-                        p.fullName || p.phone
+                        p.fullName || ('patients.noName' | translate)
                       }}</a>
                     </td>
                     <td [attr.data-label]="'agenda.col.phone' | translate">
                       <span class="ltr-text">{{ p.phone }}</span>
                     </td>
                     <td [attr.data-label]="'patients.lastVisit' | translate">
-                      {{ p.lastVisitAt ? clinicTime.date(p.lastVisitAt) : '-' }}
+                      @if (p.lastVisitAt) {
+                        {{ clinicTime.date(p.lastVisitAt) }}
+                      } @else {
+                        <span class="muted">{{ 'patients.noVisit' | translate }}</span>
+                      }
                     </td>
                     <td class="num" [attr.data-label]="'patients.visits' | translate">
                       {{ p.appointmentsCount }}

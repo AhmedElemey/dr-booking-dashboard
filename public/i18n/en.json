@@ -655,7 +655,9 @@
     "open": "Open record",
     "record": "Patient record",
     "noShows": "No-shows",
-    "noShowCount": "{{count}} no-shows"
+    "noShowCount": "{{count}} no-shows",
+    "noName": "No name",
+    "noVisit": "No completed visit"
   },
   "consent": {
     "new": "Consent form",

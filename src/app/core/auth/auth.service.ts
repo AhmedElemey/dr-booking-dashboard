@@ -145,7 +145,9 @@ export class AuthService {
     const locks = navigator.locks;
 
     const inFlight = defer(() =>
-      from(locks ? locks.request(REFRESH_LOCK, refresh) : refresh()),
+      from(
+        (locks ? locks.request(REFRESH_LOCK, () => refresh()) : refresh()) as Promise<string>,
+      ),
     ).pipe(
       finalize(() => (this.refreshInFlight$ = null)),
       shareReplay({ bufferSize: 1, refCount: false }),

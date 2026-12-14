@@ -46,8 +46,7 @@ export const routes: Routes = [
   {
     path: 'choose-clinic',
     canActivate: [authGuard, multiClinicGuard],
-    loadComponent: () =>
-      import('./features/auth/choose-clinic').then((m) => m.ChooseClinic),
+    loadComponent: () => import('./features/auth/choose-clinic').then((m) => m.ChooseClinic),
   },
   {
     path: '',
@@ -105,7 +104,7 @@ export const routes: Routes = [
       },
       {
         path: 'payments',
-        ...staffFeature('onlinePayments'),
+        ...staffOnly,
         loadComponent: () => import('./features/payments/payments').then((m) => m.Payments),
       },
       {
@@ -160,8 +159,7 @@ export const routes: Routes = [
         path: 'attendance',
         canActivate: [roleGuard, clinicAdminGuard, featureGuard('teamManagement')],
         data: { roles: ['ClinicStaff'] satisfies Role[] },
-        loadComponent: () =>
-          import('./features/attendance/attendance').then((m) => m.Attendance),
+        loadComponent: () => import('./features/attendance/attendance').then((m) => m.Attendance),
       },
       {
         path: 'expenses',

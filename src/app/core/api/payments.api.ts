@@ -7,7 +7,7 @@ import { toPage, paramsOf } from './paging';
 import { DashboardAppointment } from './models';
 import { DashboardPayment, MaybePaged, PageResult, PaymentsQuery } from './phase2.models';
 
-/** onlinePayments: `/dashboard/payments`, mark-paid and refund. */
+/** Cash payments at the desk: `/dashboard/payments`, mark-paid and refund. The online checkout is the patient's own. */
 @Injectable({ providedIn: 'root' })
 export class PaymentsApi {
   private readonly http = inject(HttpClient);

@@ -140,10 +140,13 @@ export class AppointmentDrawer implements OnInit {
       ['Paid', 'DepositPaid'].includes(this.appointment()?.paymentStatus ?? ''),
   );
 
-  /** Deposit paid online; what is left is settled at the clinic. */
+  /**
+   * A deposit is paid online, so this only means anything while online payments are on; the rest
+   * is settled at the clinic in cash, which the clinic records either way.
+   */
   protected readonly depositBalance = computed(() => {
     const a = this.appointment();
-    return a && (a.depositPaidEgp ?? 0) > 0
+    return a && this.features.isOn('onlinePayments') && (a.depositPaidEgp ?? 0) > 0
       ? Math.max(0, (a.totalEgp ?? 0) - (a.depositPaidEgp ?? 0))
       : null;
   });

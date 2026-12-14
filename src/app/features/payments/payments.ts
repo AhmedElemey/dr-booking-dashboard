@@ -32,7 +32,7 @@ import { DateField } from '../../shared/date-field';
 
 const STATUSES: PaymentRecordStatus[] = ['Pending', 'Paid', 'Failed', 'Refunded', 'Cancelled'];
 
-/** onlinePayments: payment list with filters and refund. */
+/** The clinic's payments: what was collected in cash, with filters and refund. Not behind onlinePayments. */
 @Component({
   selector: 'app-payments',
   imports: [

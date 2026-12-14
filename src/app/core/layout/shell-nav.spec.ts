@@ -21,13 +21,12 @@ describe('Shell navigation (phase 2)', () => {
   const TestBed_auth = (h: ReturnType<typeof setupPage>) =>
     (h.fixture.componentInstance as unknown as { auth: AuthService }).auth;
 
-  it('hides every phase 2 page while the features are off', () => {
+  it('hides every phase 2 page while the features are off, except the cash payments screen', () => {
     const l = links('ClinicStaff');
     for (const path of [
       '/holidays',
       '/working-hours',
       '/waiting-list',
-      '/payments',
       '/insurance',
       '/patients',
       '/reviews',
@@ -39,6 +38,8 @@ describe('Shell navigation (phase 2)', () => {
       expect(l).not.toContain(path);
     }
     expect(l).toContain('/agenda');
+    // D-11: cash is not an online payment, so the clinic keeps its payments screen either way.
+    expect(l).toContain('/payments');
   });
 
   it('shows them for the clinic admin when all are on', () => {
@@ -112,6 +113,7 @@ describe('Shell navigation (phase 2)', () => {
 
   it('hides a group header when it has no visible items', () => {
     const bare = groups('ClinicStaff');
-    expect(bare.map((g) => g.group)).toEqual(['today', 'schedule', 'settings']);
+    // "money" stays: the cash payments screen is there whatever the online switches say (D-11).
+    expect(bare.map((g) => g.group)).toEqual(['today', 'schedule', 'money', 'settings']);
   });
 });

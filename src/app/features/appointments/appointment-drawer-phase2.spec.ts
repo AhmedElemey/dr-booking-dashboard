@@ -43,7 +43,12 @@ async function open(
   role: Role = 'ClinicStaff',
   dialogResults: unknown[] = [],
 ) {
-  const h = setupPage(AppointmentDrawer, { features, role, dialogResults });
+  const h = setupPage(AppointmentDrawer, {
+    features,
+    role,
+    dialogResults,
+    isClinicAdmin: role === 'ClinicStaff',
+  });
   h.fixture.componentRef.setInput('appointmentId', 'a1');
   h.fixture.detectChanges();
   pendingGet(h.backend, '/dashboard/appointments/a1').flush(appointment(extra));

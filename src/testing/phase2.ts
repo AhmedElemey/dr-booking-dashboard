@@ -37,6 +37,8 @@ export interface SetupOptions {
   features?: string[];
   /** Signed-in role (default: nobody). */
   role?: Role;
+  /** Whether a ClinicStaff user is the clinic admin (default: yes, as the seeded test admin is). */
+  isClinicAdmin?: boolean;
 }
 
 /** Creates a component with HTTP, translations, a fixed clock and stubbed dialogs and toasts. */
@@ -73,6 +75,7 @@ export function setupPage<T>(component: Type<T>, options: SetupOptions = {}): Ha
       phone: '+201000000001',
       fullName: 'Test User',
       role: options.role,
+      isClinicAdmin: options.isClinicAdmin ?? options.role === 'ClinicStaff',
       preferredLanguage: 'en',
       clinicId: 'c1',
     });

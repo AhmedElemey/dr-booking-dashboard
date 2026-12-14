@@ -3,7 +3,10 @@ import { Router } from '@angular/router';
 import {
   Observable,
   catchError,
+  defer,
   finalize,
+  firstValueFrom,
+  from,
   map,
   of,
   shareReplay,
@@ -141,13 +144,14 @@ export class AuthService {
     };
     const locks = navigator.locks;
 
-    this.refreshInFlight$ = defer(() =>
+    const inFlight = defer(() =>
       from(locks ? locks.request(REFRESH_LOCK, refresh) : refresh()),
     ).pipe(
       finalize(() => (this.refreshInFlight$ = null)),
       shareReplay({ bufferSize: 1, refCount: false }),
     );
-    return this.refreshInFlight$;
+    this.refreshInFlight$ = inFlight;
+    return inFlight;
   }
 
   /**

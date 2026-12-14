@@ -1081,7 +1081,7 @@
       "Left": "Left"
     },
     "search": "Name, job title or phone",
-    "empty": "No one on the team yet.",
+    "empty": "No other team members yet. You are not listed here.",
     "linked": "Linked to an account",
     "notLinked": "No account linked",
     "link": "Link to an account",

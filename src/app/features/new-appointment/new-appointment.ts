@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonToggle, MatButtonToggleGroup } from '@angular/material/button-toggle';
 import { MatButton } from '@angular/material/button';
@@ -8,9 +9,11 @@ import { MatInput } from '@angular/material/input';
 import { MatOption, MatSelect } from '@angular/material/select';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
+import { debounceTime, distinctUntilChanged } from 'rxjs';
 
 import { AppointmentsApi } from '../../core/api/appointments.api';
 import { DoctorsApi } from '../../core/api/doctors.api';
+import { PatientsApi } from '../../core/api/patients.api';
 import {
   AppointmentMode,
   DashboardAppointment,
@@ -58,6 +61,7 @@ export class NewAppointment {
   private readonly fb = inject(FormBuilder);
   private readonly appointmentsApi = inject(AppointmentsApi);
   private readonly doctorsApi = inject(DoctorsApi);
+  private readonly patientsApi = inject(PatientsApi);
   private readonly languages = inject(LanguageService);
   private readonly clock = inject(Clock);
   protected readonly features = inject(FeaturesService);
@@ -71,6 +75,11 @@ export class NewAppointment {
   protected readonly saving = signal(false);
   protected readonly created = signal<DashboardAppointment | null>(null);
   protected readonly slotMissing = signal(false);
+  /**
+   * The phone already belongs to a patient. The API keeps that record and its name, so the desk
+   * has to see whose number it is before saving instead of finding out on the confirmation.
+   */
+  protected readonly existingPatient = signal<{ fullName: string | null; phone: string } | null>(null);
 
   protected readonly form = this.fb.nonNullable.group({
     doctorId: ['', Validators.required],
@@ -85,10 +94,29 @@ export class NewAppointment {
     // Only a published doctor can be booked, so an unpublished one is not
     // offered here at all: picking it filled the calendar with an empty day and
     // no reason for it (QA QC-02).
+    this.form.controls.patientPhone.valueChanges
+      .pipe(debounceTime(400), distinctUntilChanged(), takeUntilDestroyed())
+      .subscribe((phone) => this.lookUpPatient(phone));
     this.doctorsApi.list().subscribe((doctors) => {
       const published = doctors.filter((d) => d.isPublished);
       this.doctors.set(published);
       if (published.length === 1) this.chooseDoctor(published[0].id);
+    });
+  }
+
+  private lookUpPatient(phone: string): void {
+    const normalized = normalizeEgyptPhone(phone);
+    if (!normalized) {
+      this.existingPatient.set(null);
+      return;
+    }
+    this.patientsApi.list(normalized).subscribe({
+      next: (page) => {
+        // The list is a search, so match the number itself rather than the first row.
+        const match = page.items.find((p) => normalizeEgyptPhone(p.phone) === normalized);
+        this.existingPatient.set(match ? { fullName: match.fullName, phone: normalized } : null);
+      },
+      error: () => this.existingPatient.set(null),
     });
   }
 

@@ -37,8 +37,13 @@ const appointment = (extra: object = {}) => ({
   ...extra,
 });
 
-async function open(features: string[], extra: object = {}, role: Role = 'ClinicStaff') {
-  const h = setupPage(AppointmentDrawer, { features, role });
+async function open(
+  features: string[],
+  extra: object = {},
+  role: Role = 'ClinicStaff',
+  dialogResults: unknown[] = [],
+) {
+  const h = setupPage(AppointmentDrawer, { features, role, dialogResults });
   h.fixture.componentRef.setInput('appointmentId', 'a1');
   h.fixture.detectChanges();
   pendingGet(h.backend, '/dashboard/appointments/a1').flush(appointment(extra));
@@ -155,9 +160,10 @@ describe('AppointmentDrawer phase 2 blocks', () => {
   });
 
   it('finds the Paid payment through the list, then refunds it with the reason the desk gave', async () => {
-    const h = await open(['onlinePayments'], { paymentStatus: 'Paid' });
-    internals(h.fixture)['refundReason'] = 'Patient cancelled at the desk';
-    internals(h.fixture)['submitRefund']();
+    const h = await open(['onlinePayments'], { paymentStatus: 'Paid' }, 'ClinicStaff', [
+      'Patient cancelled at the desk',
+    ]);
+    internals(h.fixture)['refund']();
     const list = pendingGet(h.backend, '/dashboard/payments');
     expect(list.request.params.get('status')).toBe('Paid');
     list.flush([{ id: 'pay7', appointmentId: 'a1' }]);

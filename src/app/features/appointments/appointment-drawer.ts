@@ -47,7 +47,7 @@ export function isHttpsUrl(value: string | null | undefined): boolean {
   }
 }
 
-type Mode = 'view' | 'cancel' | 'reschedule' | 'reject' | 'correct' | 'refund';
+type Mode = 'view' | 'cancel' | 'reschedule' | 'reject' | 'correct';
 
 /** Appointment detail with every status action: approve/reject (Pending), reschedule, cancel (with reason), complete, no-show. */
 @Component({
@@ -93,7 +93,6 @@ export class AppointmentDrawer implements OnInit {
   protected readonly busy = signal(false);
   protected readonly mode = signal<Mode>('view');
   protected cancelReason = '';
-  protected refundReason = '';
   protected rejectReason = '';
   protected insuranceNote = '';
   protected correctReason = '';
@@ -413,26 +412,30 @@ export class AppointmentDrawer implements OnInit {
     });
   }
 
-  protected startRefund(): void {
-    this.refundReason = '';
-    this.mode.set('refund');
-  }
-
-  /** A cash refund is logged with the person and the reason, so no refund goes out without one. */
-  protected submitRefund(): void {
+  /** A cash refund is logged with the person and the reason, so the reason is asked for and required. */
+  protected refund(): void {
     const appointment = this.appointment();
-    const reason = this.refundReason.trim();
     if (!appointment) return;
-    if (!reason) {
-      this.toast.failure('drawer.refundReasonRequired');
-      return;
-    }
-    this.busy.set(true);
-    this.paymentIdOf(appointment)
+    const data: ConfirmDialogData = {
+      titleKey: 'payments.refundTitle',
+      messageKey: 'drawer.refundMessage',
+      messageParams: { amount: money(appointment.totalEgp) },
+      confirmKey: 'payments.refund',
+      destructive: true,
+      reason: { labelKey: 'drawer.refundReason', required: true },
+    };
+    this.dialog
+      .open<ConfirmDialog, ConfirmDialogData, boolean | string>(ConfirmDialog, { data })
+      .afterClosed()
       .pipe(
-        switchMap((paymentId) => {
+        filter((reason): reason is string => typeof reason === 'string' && reason.trim().length > 0),
+        switchMap((reason) => {
+          this.busy.set(true);
+          return this.paymentIdOf(appointment).pipe(map((paymentId) => ({ paymentId, reason })));
+        }),
+        switchMap(({ paymentId, reason }) => {
           if (!paymentId) throw new Error('payment-not-found');
-          return this.paymentsApi.refund(paymentId, reason);
+          return this.paymentsApi.refund(paymentId, reason.trim());
         }),
       )
       .subscribe({

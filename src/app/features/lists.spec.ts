@@ -73,15 +73,17 @@ describe('Payments', () => {
     expect(h.el.querySelector('tbody')?.textContent).toContain('Mona');
   });
 
-  it('refunds after confirmation and reloads', async () => {
-    const h = setupPage(Payments, { role: 'ClinicStaff' });
+  it('refunds with the reason the desk typed, then reloads', async () => {
+    const h = setupPage(Payments, { role: 'ClinicStaff', dialogResults: ['Wrong amount'] });
     h.fixture.detectChanges();
     flushDoctors(h.backend);
     pendingGet(h.backend, '/dashboard/payments').flush([payment('Paid')]);
     internals(h.fixture)['refund'](payment('Paid'));
-    h.backend
-      .expectOne((r) => r.method === 'POST' && r.url.endsWith('/payments/pay1/refund'))
-      .flush(null);
+    const refund = h.backend.expectOne(
+      (r) => r.method === 'POST' && r.url.endsWith('/payments/pay1/refund'),
+    );
+    expect(refund.request.body).toEqual({ reason: 'Wrong amount' });
+    refund.flush(null);
     pendingGet(h.backend, '/dashboard/payments').flush([payment('Refunded')]);
     expect(h.snackOpen).toHaveBeenCalled();
   });

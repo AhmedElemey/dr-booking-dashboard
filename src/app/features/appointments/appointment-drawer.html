@@ -318,6 +318,16 @@
         @if (actions(); as actions) {
           @if (hasAnyAction()) {
             <div class="actions">
+              @if (canCheckIn()) {
+                <button mat-stroked-button type="button" [disabled]="busy()" (click)="checkIn()">
+                  <mat-icon>how_to_reg</mat-icon>{{ 'queue.checkIn' | translate }}
+                </button>
+              }
+              @if (canStartVisit()) {
+                <button mat-stroked-button type="button" [disabled]="busy()" (click)="startVisit()">
+                  <mat-icon>play_arrow</mat-icon>{{ 'queue.start' | translate }}
+                </button>
+              }
               @if (actions.approve) {
                 <button
                   mat-flat-button

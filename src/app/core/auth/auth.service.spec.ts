@@ -66,16 +66,20 @@ describe('AuthService', () => {
       configurable: true,
     });
 
-    const token = await new Promise<string>((resolve, reject) =>
-      auth.refreshAccessToken().subscribe({ next: resolve, error: reject }),
-    );
+    let emitted: string | undefined;
+    auth.refreshAccessToken().subscribe((token) => (emitted = token));
+    await new Promise((resolve) => setTimeout(resolve, 0));
 
     expect(request).toHaveBeenCalledWith('drbooking-refresh', expect.any(Function));
     const req = backend.expectOne(`${API_ROOT}/auth/refresh`);
     expect(req.request.body).toEqual({ refreshToken: 'fresh-token' });
     req.flush({ accessToken: 'new-access', refreshToken: 'rotated' });
-    expect(token).toBe('new-access');
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(emitted).toBe('new-access');
     expect(localStorage.getItem(REFRESH_TOKEN_KEY)).toBe('rotated');
+    // Leave the browser as it was for the tests that follow.
+    delete (navigator as unknown as { locks?: LockManager }).locks;
   });
 
   it('keeps the access token in memory and the refresh token in localStorage after login', () => {

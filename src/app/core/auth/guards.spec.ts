@@ -79,6 +79,7 @@ describe('route guards', () => {
     backend
       .expectOne(`${API_ROOT}/auth/refresh`)
       .flush({ accessToken: 'a', refreshToken: 'r2', expiresIn: 900 });
+    await settle();
     backend.expectOne(`${API_ROOT}/me`).flush(userWith('Doctor'));
     expect(result()).toBe(true);
   });
@@ -90,6 +91,7 @@ describe('route guards', () => {
     backend
       .expectOne(`${API_ROOT}/auth/refresh`)
       .flush({ accessToken: 'a', refreshToken: 'r2', expiresIn: 900 });
+    await settle();
     backend.expectOne(`${API_ROOT}/me`).flush(userWith('Patient'));
     expect(router.serializeUrl(result() as UrlTree)).toContain('/login');
   });

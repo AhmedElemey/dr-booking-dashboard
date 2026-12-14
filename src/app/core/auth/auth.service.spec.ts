@@ -53,6 +53,31 @@ describe('AuthService', () => {
 
   afterEach(() => backend.verify());
 
+
+  it('refreshes inside the cross-tab lock and uses the token stored when it gets it', async () => {
+    localStorage.setItem(REFRESH_TOKEN_KEY, 'stale-token');
+    const request = vi.fn((name: string, callback: () => Promise<string>) => {
+      // Another tab rotated the pair while this one waited for the lock.
+      localStorage.setItem(REFRESH_TOKEN_KEY, 'fresh-token');
+      return callback();
+    });
+    Object.defineProperty(navigator, 'locks', {
+      value: { request } as unknown as LockManager,
+      configurable: true,
+    });
+
+    const token = await new Promise<string>((resolve, reject) =>
+      auth.refreshAccessToken().subscribe({ next: resolve, error: reject }),
+    );
+
+    expect(request).toHaveBeenCalledWith('drbooking-refresh', expect.any(Function));
+    const req = backend.expectOne(`${API_ROOT}/auth/refresh`);
+    expect(req.request.body).toEqual({ refreshToken: 'fresh-token' });
+    req.flush({ accessToken: 'new-access', refreshToken: 'rotated' });
+    expect(token).toBe('new-access');
+    expect(localStorage.getItem(REFRESH_TOKEN_KEY)).toBe('rotated');
+  });
+
   it('keeps the access token in memory and the refresh token in localStorage after login', () => {
     let user: CurrentUser | undefined;
     auth.verifyOtp('+201012345678', '123456').subscribe((u) => (user = u));

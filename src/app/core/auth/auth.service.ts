@@ -16,6 +16,8 @@ import { AuthApi } from '../api/auth.api';
 import { AppLang, CurrentUser, Membership, OtpRequested, Role, TokenResponse } from '../api/models';
 
 export const REFRESH_TOKEN_KEY = 'drbooking.refreshToken';
+/** Web Locks name: one refresh at a time across every tab of the dashboard. */
+export const REFRESH_LOCK = 'drbooking-refresh';
 
 /** Thrown by `verifyOtp` when a Patient account signs in to the staff dashboard. */
 export class RoleNotAllowedError extends Error {
@@ -118,15 +120,30 @@ export class AuthService {
     return this.refreshToken !== null;
   }
 
-  /** Exchanges the refresh token for a new pair. Concurrent callers share one request. */
+  /**
+   * Exchanges the refresh token for a new pair. Concurrent callers share one request.
+   *
+   * The token lives in localStorage, so every tab shares it, and the API treats it as single use:
+   * two tabs that refresh at the same moment would race and the loser would be signed out. The
+   * refresh therefore runs inside a cross-tab lock and reads the stored token once it holds it, so
+   * a tab that waited uses the pair the other tab just got instead of the one it started with.
+   */
   refreshAccessToken(): Observable<string> {
     if (this.refreshInFlight$) return this.refreshInFlight$;
-    const token = this.refreshToken;
-    if (!token) return throwError(() => new Error('NO_REFRESH_TOKEN'));
+    if (!this.refreshToken) return throwError(() => new Error('NO_REFRESH_TOKEN'));
 
-    this.refreshInFlight$ = this.api.refresh(token).pipe(
-      tap((res) => this.storeTokens(res)),
-      map((res) => res.accessToken),
+    const refresh = async (): Promise<string> => {
+      const token = this.refreshToken;
+      if (!token) throw new Error('NO_REFRESH_TOKEN');
+      const res = await firstValueFrom(this.api.refresh(token));
+      this.storeTokens(res);
+      return res.accessToken;
+    };
+    const locks = navigator.locks;
+
+    this.refreshInFlight$ = defer(() =>
+      from(locks ? locks.request(REFRESH_LOCK, refresh) : refresh()),
+    ).pipe(
       finalize(() => (this.refreshInFlight$ = null)),
       shareReplay({ bufferSize: 1, refCount: false }),
     );

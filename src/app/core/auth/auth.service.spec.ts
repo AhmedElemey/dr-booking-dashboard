@@ -53,6 +53,9 @@ describe('AuthService', () => {
 
   afterEach(() => backend.verify());
 
+  /** The refresh waits on the cross-tab lock, so its requests land a task later. */
+  const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
+
 
   it('refreshes inside the cross-tab lock and uses the token stored when it gets it', async () => {
     localStorage.setItem(REFRESH_TOKEN_KEY, 'stale-token');
@@ -74,6 +77,7 @@ describe('AuthService', () => {
     const req = backend.expectOne(`${API_ROOT}/auth/refresh`);
     expect(req.request.body).toEqual({ refreshToken: 'fresh-token' });
     req.flush({ accessToken: 'new-access', refreshToken: 'rotated' });
+    await tick();
     await new Promise((resolve) => setTimeout(resolve, 0));
 
     expect(emitted).toBe('new-access');
@@ -126,15 +130,19 @@ describe('AuthService', () => {
     expect(localStorage.getItem(REFRESH_TOKEN_KEY)).toBeNull();
   });
 
-  it('restores the session after a reload from the refresh token', () => {
+  it('restores the session after a reload from the refresh token', async () => {
     localStorage.setItem(REFRESH_TOKEN_KEY, 'stored');
     let user: CurrentUser | null | undefined;
     auth.loadUser().subscribe((u) => (user = u));
 
+    await tick();
     const refresh = backend.expectOne(`${API_ROOT}/auth/refresh`);
     expect(refresh.request.body).toEqual({ refreshToken: 'stored' });
     refresh.flush({ accessToken: 'a2', refreshToken: 'r2', expiresIn: 900 });
+    await tick();
+    await tick();
     backend.expectOne(`${API_ROOT}/me`).flush(staff);
+    await tick();
 
     expect(user).toEqual(staff);
     expect(localStorage.getItem(REFRESH_TOKEN_KEY)).toBe('r2');
@@ -147,13 +155,14 @@ describe('AuthService', () => {
     backend.expectNone(() => true);
   });
 
-  it('clears the session if the stored refresh token is rejected', () => {
+  it('clears the session if the stored refresh token is rejected', async () => {
     localStorage.setItem(REFRESH_TOKEN_KEY, 'dead');
     let user: CurrentUser | null | undefined;
     auth.loadUser().subscribe((u) => (user = u));
     backend
       .expectOne(`${API_ROOT}/auth/refresh`)
       .flush({ code: 'UNAUTHORIZED' }, { status: 401, statusText: 'x' });
+      await tick();
     expect(user).toBeNull();
     expect(localStorage.getItem(REFRESH_TOKEN_KEY)).toBeNull();
   });

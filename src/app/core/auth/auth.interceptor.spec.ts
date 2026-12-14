@@ -63,6 +63,7 @@ describe('authInterceptor', () => {
       .expectOne(`${API_ROOT}/dashboard/clinic`)
       .flush(null, { status: 401, statusText: 'Unauthorized' });
       await tick();
+      await tick();
 
     await tick();
 
@@ -72,10 +73,12 @@ describe('authInterceptor', () => {
     refresh.flush(tokens(1));
     await tick();
     await tick();
+    await tick();
 
     const retry = backend.expectOne(`${API_ROOT}/dashboard/clinic`);
     expect(retry.request.headers.get('Authorization')).toBe('Bearer access-1');
     retry.flush({ id: 'c1' });
+    await tick();
 
     expect(result).toEqual({ id: 'c1' });
     expect(auth.accessToken()).toBe('access-1');
@@ -89,12 +92,17 @@ describe('authInterceptor', () => {
 
     backend.expectOne(`${API_ROOT}/a`).flush(null, { status: 401, statusText: 'Unauthorized' });
     await tick();
+    await tick();
     backend.expectOne(`${API_ROOT}/b`).flush(null, { status: 401, statusText: 'Unauthorized' });
+    await tick();
     await tick();
 
     backend.expectOne(`${API_ROOT}/auth/refresh`).flush(tokens(1)); // exactly one refresh call
+    await tick();
     backend.expectOne(`${API_ROOT}/a`).flush('a');
+    await tick();
     backend.expectOne(`${API_ROOT}/b`).flush('b');
+    await tick();
 
     expect(done.sort()).toEqual(['a', 'b']);
   });
@@ -105,9 +113,11 @@ describe('authInterceptor', () => {
 
     backend.expectOne(`${API_ROOT}/me`).flush(null, { status: 401, statusText: 'Unauthorized' });
     await tick();
+    await tick();
     backend
       .expectOne(`${API_ROOT}/auth/refresh`)
       .flush({ code: 'UNAUTHORIZED' }, { status: 401, statusText: 'Unauthorized' });
+      await tick();
       await tick();
 
     expect(error?.status).toBe(401);
@@ -122,8 +132,11 @@ describe('authInterceptor', () => {
 
     backend.expectOne(`${API_ROOT}/me`).flush(null, { status: 401, statusText: 'Unauthorized' });
     await tick();
+    await tick();
     backend.expectOne(`${API_ROOT}/auth/refresh`).flush(tokens(1));
+    await tick();
     backend.expectOne(`${API_ROOT}/me`).flush(null, { status: 401, statusText: 'Unauthorized' });
+    await tick();
     await tick();
 
     expect(error?.status).toBe(401);
@@ -144,6 +157,7 @@ describe('authInterceptor', () => {
     localStorage.removeItem(REFRESH_TOKEN_KEY);
     http.get(`${API_ROOT}/me`).subscribe({ error: () => undefined });
     backend.expectOne(`${API_ROOT}/me`).flush(null, { status: 401, statusText: 'Unauthorized' });
+    await tick();
     await tick();
     expect(navigate).toHaveBeenCalled();
     backend.expectNone(`${API_ROOT}/auth/refresh`);

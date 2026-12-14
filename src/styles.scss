@@ -168,6 +168,22 @@ html[lang='ar'] body {
   --mat-snack-bar-supporting-text-color: #fff;
 }
 
+// A message the user has to read and act on (the dev login code): the same amber notice the website
+// uses for its reveal strip, so it reads as "read this", not as a success or a failure.
+.toast-reveal .mdc-snackbar__surface {
+  background: #b45309 !important;
+  border-inline-start: 6px solid #fbbf24 !important;
+}
+
+.toast-reveal {
+  --mat-snack-bar-button-color: #fff;
+  --mat-snack-bar-supporting-text-color: #fff;
+
+  .mdc-snackbar__label {
+    font-weight: 500;
+  }
+}
+
 // Directional icons (chevrons, arrows) flip in right-to-left layouts.
 [dir='rtl'] .mirror {
   transform: scaleX(-1);

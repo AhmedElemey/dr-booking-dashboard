@@ -107,6 +107,11 @@ import { ClinicTime } from '../../core/time/clinic-time.service';
           <mat-slide-toggle class="full" formControlName="showPrices">{{
             'clinic.showPrices' | translate
           }}</mat-slide-toggle>
+          @if (!canEdit()) {
+            <p class="full locked muted">
+              <mat-icon>lock</mat-icon>{{ 'clinic.pricesReadOnly' | translate }}
+            </p>
+          }
           @if (!pricesAllowed()) {
             <p class="full locked muted">
               <mat-icon>lock</mat-icon>{{ 'clinic.pricesLocked' | translate }}
@@ -201,6 +206,9 @@ export class ClinicSettings {
       latitude: clinic.latitude ?? null,
       longitude: clinic.longitude ?? null,
     });
+    // reset() hands every control back its value, and a doctor may only read this screen: without
+    // this the prices switch came back looking live for a role that cannot save it (D-02).
+    if (!this.canEdit()) this.form.disable();
   }
 
   protected save(): void {

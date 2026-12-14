@@ -38,4 +38,20 @@ describe('ClinicSettings price switch', () => {
     expect(control.value).toBe(true);
     expect(h.el.textContent).toContain('locked by the platform');
   });
+
+  // D-02: as a doctor the switch looked live even though the screen is read-only for that role.
+  it('is disabled, with a note, for a doctor', async () => {
+    const h = setupPage(ClinicSettings, { role: 'Doctor' });
+    h.fixture.detectChanges();
+    answer(h.backend, 'GET', '/dashboard/clinic', clinic);
+    await h.settle();
+    await h.settle();
+
+    const control = h.fixture.componentInstance['form'].controls.showPrices;
+    expect(control.disabled).toBe(true);
+    expect(control.value).toBe(true);
+    const toggle = h.el.querySelector('mat-slide-toggle button') as HTMLButtonElement;
+    expect(toggle.disabled).toBe(true);
+    expect(h.el.textContent).toContain('Only clinic staff can change whether prices show.');
+  });
 });

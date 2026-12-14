@@ -297,7 +297,9 @@
     "correctToNoShow": "Correct to no-show",
     "correctToCompleted": "Correct to completed",
     "correctConfirm": "Save correction",
-    "corrected": "Status corrected"
+    "corrected": "Status corrected",
+    "refundReason": "Refund reason",
+    "refundReasonRequired": "Enter the refund reason."
   },
   "slotPicker": {
     "none": "No open slots in the next 14 days.",

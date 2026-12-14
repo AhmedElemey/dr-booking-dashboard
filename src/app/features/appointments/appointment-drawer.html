@@ -131,7 +131,7 @@
               type="button"
               class="danger-outline"
               [disabled]="busy()"
-              (click)="refund()"
+              (click)="startRefund()"
             >
               <mat-icon>undo</mat-icon>{{ 'payments.refund' | translate }}
             </button>
@@ -231,6 +231,30 @@
               [disabled]="busy()"
             >
               {{ 'drawer.confirmCancel' | translate }}
+            </button>
+          </div>
+        </section>
+      }
+      @case ('refund') {
+        <section class="sub" aria-live="polite">
+          <h3>{{ 'payments.refundTitle' | translate }}</h3>
+          <p class="muted">{{ 'drawer.refundMessage' | translate: { amount: money(a.totalEgp) } }}</p>
+          <mat-form-field appearance="outline">
+            <mat-label>{{ 'drawer.refundReason' | translate }}</mat-label>
+            <textarea matInput rows="3" maxlength="500" required [(ngModel)]="refundReason"></textarea>
+          </mat-form-field>
+          <div class="row">
+            <button mat-button type="button" (click)="back()" [disabled]="busy()">
+              {{ 'common.back' | translate }}
+            </button>
+            <button
+              mat-flat-button
+              type="button"
+              class="danger"
+              (click)="submitRefund()"
+              [disabled]="busy() || !refundReason.trim()"
+            >
+              {{ 'payments.refund' | translate }}
             </button>
           </div>
         </section>

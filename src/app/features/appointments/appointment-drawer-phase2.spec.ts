@@ -154,15 +154,18 @@ describe('AppointmentDrawer phase 2 blocks', () => {
     windowOpen.mockRestore();
   });
 
-  it('finds the Paid payment through the list, then refunds it', async () => {
+  it('finds the Paid payment through the list, then refunds it with the reason the desk gave', async () => {
     const h = await open(['onlinePayments'], { paymentStatus: 'Paid' });
-    internals(h.fixture)['refund']();
+    internals(h.fixture)['refundReason'] = 'Patient cancelled at the desk';
+    internals(h.fixture)['submitRefund']();
     const list = pendingGet(h.backend, '/dashboard/payments');
     expect(list.request.params.get('status')).toBe('Paid');
     list.flush([{ id: 'pay7', appointmentId: 'a1' }]);
-    h.backend
-      .expectOne((r) => r.method === 'POST' && r.url.endsWith('/payments/pay7/refund'))
-      .flush(null);
+    const refund = h.backend.expectOne(
+      (r) => r.method === 'POST' && r.url.endsWith('/payments/pay7/refund'),
+    );
+    expect(refund.request.body).toEqual({ reason: 'Patient cancelled at the desk' });
+    refund.flush(null);
     pendingGet(h.backend, '/dashboard/appointments/a1').flush(appointment());
   });
 

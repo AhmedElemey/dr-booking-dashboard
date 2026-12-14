@@ -47,7 +47,7 @@ export function isHttpsUrl(value: string | null | undefined): boolean {
   }
 }
 
-type Mode = 'view' | 'cancel' | 'reschedule' | 'reject' | 'correct';
+type Mode = 'view' | 'cancel' | 'reschedule' | 'reject' | 'correct' | 'refund';
 
 /** Appointment detail with every status action: approve/reject (Pending), reschedule, cancel (with reason), complete, no-show. */
 @Component({
@@ -93,6 +93,7 @@ export class AppointmentDrawer implements OnInit {
   protected readonly busy = signal(false);
   protected readonly mode = signal<Mode>('view');
   protected cancelReason = '';
+  protected refundReason = '';
   protected rejectReason = '';
   protected insuranceNote = '';
   protected correctReason = '';
@@ -412,28 +413,26 @@ export class AppointmentDrawer implements OnInit {
     });
   }
 
-  protected refund(): void {
+  protected startRefund(): void {
+    this.refundReason = '';
+    this.mode.set('refund');
+  }
+
+  /** A cash refund is logged with the person and the reason, so no refund goes out without one. */
+  protected submitRefund(): void {
     const appointment = this.appointment();
+    const reason = this.refundReason.trim();
     if (!appointment) return;
-    const data: ConfirmDialogData = {
-      titleKey: 'payments.refundTitle',
-      messageKey: 'drawer.refundMessage',
-      messageParams: { amount: egp(appointment.totalEgp) },
-      confirmKey: 'payments.refund',
-      destructive: true,
-    };
-    this.dialog
-      .open(ConfirmDialog, { data })
-      .afterClosed()
+    if (!reason) {
+      this.toast.failure('drawer.refundReasonRequired');
+      return;
+    }
+    this.busy.set(true);
+    this.paymentIdOf(appointment)
       .pipe(
-        filter((ok) => ok === true),
-        switchMap(() => {
-          this.busy.set(true);
-          return this.paymentIdOf(appointment);
-        }),
         switchMap((paymentId) => {
           if (!paymentId) throw new Error('payment-not-found');
-          return this.paymentsApi.refund(paymentId);
+          return this.paymentsApi.refund(paymentId, reason);
         }),
       )
       .subscribe({

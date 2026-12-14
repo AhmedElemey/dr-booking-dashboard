@@ -1,6 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { MatSnackBar } from '@angular/material/snack-bar';
 import { Router, provideRouter } from '@angular/router';
 
 import { applyBrand } from '../../core/config/brand';
@@ -12,9 +13,11 @@ import { Login } from './login';
 
 describe('Login', () => {
   let backend: HttpTestingController;
+  let snackOpen: ReturnType<typeof vi.fn>;
 
   beforeEach(async () => {
     localStorage.clear();
+    snackOpen = vi.fn();
     await TestBed.configureTestingModule({
       imports: [Login],
       providers: [
@@ -22,6 +25,7 @@ describe('Login', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         provideTestTranslations('en'),
+        { provide: MatSnackBar, useValue: { open: snackOpen } },
       ],
     }).compileComponents();
     backend = TestBed.inject(HttpTestingController);
@@ -66,7 +70,7 @@ describe('Login', () => {
     expect(req.request.method).toBe('POST');
   });
 
-  it('shows the code when the backend hands it back (dev-only reveal)', async () => {
+  it('shows the code in a toast when the backend hands it back (dev-only reveal)', async () => {
     const { fixture, el, type, submit } = await setup();
     await type('input[type=tel]', '010 1234 5678');
     await submit();
@@ -74,9 +78,15 @@ describe('Login', () => {
     await fixture.whenStable();
     fixture.detectChanges();
 
-    const status = el.querySelector('[role=status]')?.textContent ?? '';
-    expect(status).toContain('654321');
-    expect(status).toContain('(test mode)');
+    expect(snackOpen).toHaveBeenCalledTimes(1);
+    const [message, action, config] = snackOpen.mock.calls[0] as [string, string, { duration: number }];
+    expect(message).toContain('654321');
+    expect(message).toContain('(test mode)');
+    // The action closes it, and the duration leaves time to read and type the code.
+    expect(action).toBe(en.common.close);
+    expect(config.duration).toBeGreaterThanOrEqual(20000);
+    // Nothing is left in the form where the code used to sit.
+    expect(el.querySelector('[role=status]')).toBeNull();
   });
 
   it('shows no code when the response carries none', async () => {
@@ -87,6 +97,7 @@ describe('Login', () => {
     await fixture.whenStable();
     fixture.detectChanges();
 
+    expect(snackOpen).not.toHaveBeenCalled();
     expect(el.querySelector('[role=status]')).toBeNull();
   });
 

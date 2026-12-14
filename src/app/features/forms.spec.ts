@@ -1,4 +1,5 @@
-import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
+import { of } from 'rxjs';
 
 import { flushDoctors, internals, pendingGet, setupPage } from '../../testing/phase2';
 import { ApplyTemplateDialog } from './slots/apply-template-dialog';
@@ -126,11 +127,16 @@ describe('WorkingHours', () => {
 
 describe('ApplyTemplateDialog', () => {
   const open = (templates: unknown[]) => {
-    const d = dialogProviders({ doctorId: 'd1', startDate: '2026-11-15' });
+    const d = dialogProviders({ doctorId: 'd1', doctorName: 'Dr Sara', startDate: '2026-11-15' });
     const h = setupPage(ApplyTemplateDialog, { providers: d.providers });
     h.fixture.detectChanges();
     pendingGet(h.backend, '/dashboard/working-hours-templates').flush(templates);
-    return { h, c: internals(h.fixture) };
+    // Applying now asks first: the confirmation is answered with yes, and the D-09 spec covers the no.
+    const dialog = h.fixture.debugElement.injector.get(MatDialog);
+    const confirm = vi
+      .spyOn(dialog, 'open')
+      .mockReturnValue({ afterClosed: () => of(true) } as never);
+    return { h, c: internals(h.fixture), confirm };
   };
   const tpl = (id: string) => ({ id, name: id, slotMinutes: 30, rules: [] });
 

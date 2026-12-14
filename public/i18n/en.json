@@ -561,7 +561,11 @@
     "template": "Template",
     "apply": "Apply",
     "badRange": "Choose a start date and an end date within 92 days.",
-    "holidaySkipped": "{{count}} slot(s) skipped because the clinic is closed (holiday)."
+    "holidaySkipped": "{{count}} slot(s) skipped because the clinic is closed (holiday).",
+    "forDoctor": "Applies to: {{name}}",
+    "confirmTitle": "Apply this template?",
+    "confirmMessage": "{{name}} gets slots from {{from}} to {{to}}. Check the doctor is the right one before you go on.",
+    "confirmApply": "Apply template"
   },
   "waitingList": {
     "title": "Waiting list",

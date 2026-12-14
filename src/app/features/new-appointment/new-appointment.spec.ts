@@ -87,6 +87,8 @@ describe('NewAppointment', () => {
 
     const form = fixture.componentInstance['form'];
     form.controls.patientPhone.setValue('01000000088');
+    // The lookup waits for the typing to settle before it asks.
+    await new Promise((resolve) => setTimeout(resolve, 450));
     const lookup = backend.expectOne((r) => r.url === `${API_ROOT}/dashboard/patients`);
     expect(lookup.request.params.get('search')).toBe('01000000088');
     lookup.flush([

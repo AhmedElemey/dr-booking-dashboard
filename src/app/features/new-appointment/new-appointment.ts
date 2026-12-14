@@ -24,6 +24,7 @@ import { localized } from '../../core/i18n/localized';
 import { addDays } from '../../core/time/clinic-time';
 import { ClinicTime } from '../../core/time/clinic-time.service';
 import { Clock } from '../../core/time/clock';
+import { futureSlots } from '../../core/time/future-slots';
 import { egyptPhoneValidator, normalizeEgyptPhone } from '../../core/validators/phone';
 import { SlotPicker } from '../../shared/slot-picker';
 
@@ -129,8 +130,7 @@ export class NewAppointment {
       .slots(doctorId, { from: today, to: addDays(today, LOOKAHEAD_DAYS - 1), status: 'Open' })
       .subscribe((slots) => {
         // Like the public site, hide slots whose start time has already passed.
-        const nowMs = this.clock.now().toMillis();
-        this.openSlots.set(slots.filter((s) => Date.parse(s.startsAt) > nowMs));
+        this.openSlots.set(futureSlots(slots, this.clock.now()));
         this.slotsLoaded.set(true);
       });
   }

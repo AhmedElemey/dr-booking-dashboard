@@ -9,8 +9,56 @@
     <base href="/" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" type="image/x-icon" href="favicon.ico" />
+    <style>
+      /* Shown until Angular replaces the contents of <app-root>. On a cold start the dashboard used to be a blank
+         white document for about a minute, and a clinic has no other way in. The colours are the app's own tokens,
+         so a clinic's brand takes over as soon as the stylesheet arrives; the fallbacks are the default brand. */
+      .boot-splash {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 16px;
+        background: linear-gradient(
+          160deg,
+          var(--mat-sys-primary-container, #e7deff),
+          var(--mat-sys-surface, #f6f6fb) 60%
+        );
+        color: var(--ml-brand-primary, #3f3ccf);
+        font-family: 'Noto Sans Arabic', Roboto, system-ui, sans-serif;
+      }
+      .boot-splash__ring {
+        width: 36px;
+        height: 36px;
+        border: 3px solid color-mix(in srgb, currentColor 25%, transparent);
+        border-top-color: currentColor;
+        border-radius: 50%;
+        animation: boot-splash-spin 0.9s linear infinite;
+      }
+      .boot-splash__label {
+        font-size: 14px;
+        opacity: 0.8;
+      }
+      @keyframes boot-splash-spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .boot-splash__ring {
+          animation-duration: 3s;
+        }
+      }
+    </style>
   </head>
   <body>
-    <app-root></app-root>
+    <app-root>
+      <div class="boot-splash" role="status" aria-live="polite">
+        <div class="boot-splash__ring"></div>
+        <div class="boot-splash__label">جارٍ التحميل… / Loading…</div>
+      </div>
+    </app-root>
   </body>
 </html>

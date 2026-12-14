@@ -344,7 +344,11 @@ export class SlotCalendar implements OnDestroy {
     if (!doctorId) return;
     this.dialog
       .open(ApplyTemplateDialog, {
-        data: { doctorId, startDate: this.anchor() },
+        data: {
+          doctorId,
+          doctorName: this.doctorName(this.doctors().find((d) => d.id === doctorId)!),
+          startDate: this.anchor(),
+        },
         maxWidth: '96vw',
       })
       .afterClosed()

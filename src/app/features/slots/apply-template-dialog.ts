@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
-import { MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
+import { MAT_DIALOG_DATA, MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { MatFormField, MatLabel } from '@angular/material/form-field';
 import { MatIcon } from '@angular/material/icon';
 import { MatOption, MatSelect } from '@angular/material/select';
@@ -11,10 +11,13 @@ import { BulkSlotsResult } from '../../core/api/models';
 import { WorkingHoursTemplate } from '../../core/api/phase2.models';
 import { WorkingHoursApi } from '../../core/api/working-hours.api';
 import { addDays, diffDays } from '../../core/time/clinic-time';
+import { ConfirmDialog, ConfirmDialogData } from '../../shared/confirm-dialog';
 import { DateField } from '../../shared/date-field';
 
 export interface ApplyTemplateData {
   doctorId: string;
+  /** The doctor whose slots the template will create, named so it is clear who it lands on. */
+  doctorName: string;
   /** Clinic-local date the range starts from. */
   startDate: string;
 }
@@ -53,6 +56,12 @@ export interface ApplyTemplateData {
             }
           </div>
         } @else {
+          <p class="target">
+            <mat-icon aria-hidden="true">person</mat-icon
+            ><span dir="auto">{{
+              'applyTemplate.forDoctor' | translate: { name: data.doctorName }
+            }}</span>
+          </p>
           <p class="muted">{{ 'applyTemplate.intro' | translate }}</p>
           @if (templates().length === 0 && loaded()) {
             <p class="error" role="alert">{{ 'applyTemplate.noTemplates' | translate }}</p>
@@ -114,6 +123,13 @@ export interface ApplyTemplateData {
     .error {
       color: var(--mat-sys-error);
     }
+    .target {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-block: 0 8px;
+      font-weight: 500;
+    }
     .result {
       text-align: center;
       padding-block: 8px;
@@ -129,6 +145,7 @@ export interface ApplyTemplateData {
 export class ApplyTemplateDialog {
   protected readonly data = inject<ApplyTemplateData>(MAT_DIALOG_DATA);
   private readonly api = inject(WorkingHoursApi);
+  private readonly dialog = inject(MatDialog);
 
   protected readonly templates = signal<WorkingHoursTemplate[]>([]);
   protected readonly loaded = signal(false);
@@ -157,7 +174,28 @@ export class ApplyTemplateDialog {
     });
   }
 
+  /** Names the doctor and the dates once more before a month of slots is created. */
   protected apply(): void {
+    if (!this.templateId() || !this.rangeValid() || this.saving()) return;
+    const data: ConfirmDialogData = {
+      titleKey: 'applyTemplate.confirmTitle',
+      messageKey: 'applyTemplate.confirmMessage',
+      messageParams: {
+        name: this.data.doctorName,
+        from: this.fromDate(),
+        to: this.toDate(),
+      },
+      confirmKey: 'applyTemplate.confirmApply',
+    };
+    this.dialog
+      .open(ConfirmDialog, { data })
+      .afterClosed()
+      .subscribe((ok) => {
+        if (ok === true) this.generate();
+      });
+  }
+
+  private generate(): void {
     if (!this.templateId() || !this.rangeValid() || this.saving()) return;
     this.saving.set(true);
     this.api

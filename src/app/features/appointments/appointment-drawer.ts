@@ -419,7 +419,7 @@ export class AppointmentDrawer implements OnInit {
     const data: ConfirmDialogData = {
       titleKey: 'payments.refundTitle',
       messageKey: 'drawer.refundMessage',
-      messageParams: { amount: money(appointment.totalEgp) },
+      messageParams: { amount: egp(appointment.totalEgp) },
       confirmKey: 'payments.refund',
       destructive: true,
       reason: { labelKey: 'drawer.refundReason', required: true },

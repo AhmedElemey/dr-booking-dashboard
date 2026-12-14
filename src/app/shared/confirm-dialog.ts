@@ -71,7 +71,7 @@ export interface ConfirmDialogData {
 export class ConfirmDialog {
   protected readonly data = inject<ConfirmDialogData>(MAT_DIALOG_DATA);
   protected readonly text = signal('');
-  private readonly dialogRef = inject(MatDialogRef<ConfirmDialog, boolean | string>());
+  private readonly dialogRef = inject<MatDialogRef<ConfirmDialog, boolean | string>>(MatDialogRef);
 
   protected confirm(): void {
     this.dialogRef.close(this.data.reason ? this.text().trim() : true);

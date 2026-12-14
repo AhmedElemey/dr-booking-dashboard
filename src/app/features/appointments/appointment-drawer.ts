@@ -31,6 +31,7 @@ import { ToastService } from '../../core/http/toast.service';
 import { Clock } from '../../core/time/clock';
 import { addDays } from '../../core/time/clinic-time';
 import { ClinicTime } from '../../core/time/clinic-time.service';
+import { futureSlots } from '../../core/time/future-slots';
 import { ConfirmDialog, ConfirmDialogData } from '../../shared/confirm-dialog';
 import { Drawer } from '../../shared/drawer';
 import { SlotPicker } from '../../shared/slot-picker';
@@ -262,7 +263,9 @@ export class AppointmentDrawer implements OnInit {
       .slots(doctorId, { from: today, to: addDays(today, 13), status: 'Open' })
       .subscribe({
         next: (slots) => {
-          this.openSlots.set(slots);
+          // The availability answer starts at the beginning of today, so it still holds the slots
+          // that have already gone; offering one of those fails with "this slot's time has passed".
+          this.openSlots.set(futureSlots(slots, this.clock.now()));
           this.slotsLoading.set(false);
         },
         error: () => {

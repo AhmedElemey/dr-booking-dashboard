@@ -48,6 +48,9 @@ describe('route guards', () => {
 
   afterEach(() => backend.verify());
 
+  /** The refresh waits on the cross-tab lock, so its request lands a task later. */
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+
   function run(guard: typeof authGuard, data: Record<string, unknown> = {}, url = '/agenda') {
     const route = { data } as unknown as ActivatedRouteSnapshot;
     const state = { url } as RouterStateSnapshot;
@@ -69,9 +72,10 @@ describe('route guards', () => {
     expect(run(authGuard)()).toBe(true);
   });
 
-  it('authGuard restores the user from /me when only a refresh token exists', () => {
+  it('authGuard restores the user from /me when only a refresh token exists', async () => {
     localStorage.setItem(REFRESH_TOKEN_KEY, 'r');
     const result = run(authGuard);
+    await settle();
     backend
       .expectOne(`${API_ROOT}/auth/refresh`)
       .flush({ accessToken: 'a', refreshToken: 'r2', expiresIn: 900 });
@@ -79,9 +83,10 @@ describe('route guards', () => {
     expect(result()).toBe(true);
   });
 
-  it('authGuard rejects a Patient found via /me', () => {
+  it('authGuard rejects a Patient found via /me', async () => {
     localStorage.setItem(REFRESH_TOKEN_KEY, 'r');
     const result = run(authGuard);
+    await settle();
     backend
       .expectOne(`${API_ROOT}/auth/refresh`)
       .flush({ accessToken: 'a', refreshToken: 'r2', expiresIn: 900 });

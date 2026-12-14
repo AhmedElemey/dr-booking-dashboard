@@ -87,7 +87,7 @@ export interface DashboardAppointment {
   familyMember?: FamilyMemberRef | null;
   /** videoConsultation. */
   mode?: AppointmentMode;
-  /** onlinePayments. */
+  /** The price the clinic charges, recorded in cash at the desk whether online payments are on or not. */
   priceEgp?: number | null;
   discountEgp?: number | null;
   totalEgp?: number | null;

@@ -146,7 +146,6 @@ export class Shell implements OnInit {
         group: 'money',
         link: '/payments',
         roles: STAFF_ROLES,
-        feature: 'onlinePayments',
       },
       {
         labelKey: 'nav.reviews',
@@ -298,7 +297,9 @@ export class Shell implements OnInit {
   /** The clinic this session answers for; empty for an account with a single membership. */
   protected readonly currentClinicName = computed(() => {
     const clinic = this.auth.currentClinic();
-    return clinic ? localized(this.languages.language(), clinic.clinicNameAr, clinic.clinicNameEn) : '';
+    return clinic
+      ? localized(this.languages.language(), clinic.clinicNameAr, clinic.clinicNameEn)
+      : '';
   });
 
   protected clinicName(membership: Membership): string {

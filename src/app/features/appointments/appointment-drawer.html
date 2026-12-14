@@ -77,69 +77,67 @@
         </dd>
       }
 
-      @if (features.isOn('onlinePayments')) {
-        <dt><mat-icon>payments</mat-icon>{{ 'drawer.payment' | translate }}</dt>
-        <dd>
-          <table class="price" [attr.aria-label]="'drawer.payment' | translate">
-            <tbody>
+      <dt><mat-icon>payments</mat-icon>{{ 'drawer.payment' | translate }}</dt>
+      <dd>
+        <table class="price" [attr.aria-label]="'drawer.payment' | translate">
+          <tbody>
+            <tr>
+              <th scope="row">{{ 'drawer.price' | translate }}</th>
+              <td class="num">{{ money(a.priceEgp) }} {{ 'common.egp' | translate }}</td>
+            </tr>
+            @if ((a.discountEgp ?? 0) > 0) {
               <tr>
-                <th scope="row">{{ 'drawer.price' | translate }}</th>
-                <td class="num">{{ money(a.priceEgp) }} {{ 'common.egp' | translate }}</td>
+                <th scope="row">{{ 'drawer.discount' | translate }}</th>
+                <td class="num">- {{ money(a.discountEgp) }} {{ 'common.egp' | translate }}</td>
               </tr>
-              @if ((a.discountEgp ?? 0) > 0) {
-                <tr>
-                  <th scope="row">{{ 'drawer.discount' | translate }}</th>
-                  <td class="num">- {{ money(a.discountEgp) }} {{ 'common.egp' | translate }}</td>
-                </tr>
-              }
-              <tr class="total">
-                <th scope="row">{{ 'drawer.total' | translate }}</th>
-                <td class="num">{{ money(a.totalEgp) }} {{ 'common.egp' | translate }}</td>
+            }
+            <tr class="total">
+              <th scope="row">{{ 'drawer.total' | translate }}</th>
+              <td class="num">{{ money(a.totalEgp) }} {{ 'common.egp' | translate }}</td>
+            </tr>
+            @if (depositBalance() !== null) {
+              <tr class="deposit">
+                <th scope="row">{{ 'drawer.depositPaid' | translate }}</th>
+                <td class="num">{{ money(a.depositPaidEgp) }} {{ 'common.egp' | translate }}</td>
               </tr>
+              <tr class="deposit-balance">
+                <th scope="row">{{ 'drawer.balanceAtClinic' | translate }}</th>
+                <td class="num">{{ money(depositBalance()) }} {{ 'common.egp' | translate }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+        <div class="payment-row">
+          <span
+            class="pill"
+            [class.ok]="a.paymentStatus === 'Paid'"
+            [class.warn]="a.paymentStatus === 'Pending' || a.paymentStatus === 'DepositPaid'"
+            [class.info]="a.paymentStatus === 'Refunded'"
+            >{{ 'drawer.paymentStatus.' + (a.paymentStatus ?? 'Unpaid') | translate }}</span
+          >
+          @if (canMarkPaid()) {
+            <button mat-flat-button type="button" [disabled]="busy()" (click)="markPaid()">
+              <mat-icon>price_check</mat-icon>
               @if (depositBalance() !== null) {
-                <tr class="deposit">
-                  <th scope="row">{{ 'drawer.depositPaid' | translate }}</th>
-                  <td class="num">{{ money(a.depositPaidEgp) }} {{ 'common.egp' | translate }}</td>
-                </tr>
-                <tr class="deposit-balance">
-                  <th scope="row">{{ 'drawer.balanceAtClinic' | translate }}</th>
-                  <td class="num">{{ money(depositBalance()) }} {{ 'common.egp' | translate }}</td>
-                </tr>
+                {{ 'drawer.markBalancePaid' | translate: { amount: money(depositBalance()) } }}
+              } @else {
+                {{ 'drawer.markPaid' | translate }}
               }
-            </tbody>
-          </table>
-          <div class="payment-row">
-            <span
-              class="pill"
-              [class.ok]="a.paymentStatus === 'Paid'"
-              [class.warn]="a.paymentStatus === 'Pending' || a.paymentStatus === 'DepositPaid'"
-              [class.info]="a.paymentStatus === 'Refunded'"
-              >{{ 'drawer.paymentStatus.' + (a.paymentStatus ?? 'Unpaid') | translate }}</span
+            </button>
+          }
+          @if (canRefund()) {
+            <button
+              mat-stroked-button
+              type="button"
+              class="danger-outline"
+              [disabled]="busy()"
+              (click)="refund()"
             >
-            @if (canMarkPaid()) {
-              <button mat-flat-button type="button" [disabled]="busy()" (click)="markPaid()">
-                <mat-icon>price_check</mat-icon>
-                @if (depositBalance() !== null) {
-                  {{ 'drawer.markBalancePaid' | translate: { amount: money(depositBalance()) } }}
-                } @else {
-                  {{ 'drawer.markPaid' | translate }}
-                }
-              </button>
-            }
-            @if (canRefund()) {
-              <button
-                mat-stroked-button
-                type="button"
-                class="danger-outline"
-                [disabled]="busy()"
-                (click)="refund()"
-              >
-                <mat-icon>undo</mat-icon>{{ 'payments.refund' | translate }}
-              </button>
-            }
-          </div>
-        </dd>
-      }
+              <mat-icon>undo</mat-icon>{{ 'payments.refund' | translate }}
+            </button>
+          }
+        </div>
+      </dd>
 
       @if (features.isOn('insurance') && a.insurance; as ins) {
         <dt><mat-icon>health_and_safety</mat-icon>{{ 'drawer.insurance' | translate }}</dt>

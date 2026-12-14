@@ -3,13 +3,21 @@ import { Injectable, computed, effect, inject, signal } from '@angular/core';
 import { Direction, Directionality } from '@angular/cdk/bidi';
 import { DateAdapter } from '@angular/material/core';
 import { TranslateService } from '@ngx-translate/core';
-import { tap } from 'rxjs';
 
 import { FeaturesService } from '../config/features.service';
 
 export type AppLanguage = 'ar' | 'en';
 
 const LANGUAGE_KEY = 'drbooking.language';
+
+/** The page title in the language that has just loaded, when the translation really has one. */
+export function applyDocumentTitle(
+  translate: Pick<TranslateService, 'instant'>,
+  doc: { title: string },
+): void {
+  const title = translate.instant('app.title');
+  if (title && title !== 'app.title') doc.title = title;
+}
 
 /** Separator for lists written into a sentence: the Arabic comma in Arabic, a plain comma in English. */
 export function listSeparator(language: AppLanguage): string {
@@ -60,13 +68,12 @@ export class LanguageService {
     } catch {
       // Storage unavailable: the choice just is not remembered.
     }
-    return this.translate.use(language).pipe(
-      tap(() => {
-        // Same text as the page title (also set at build time for the first paint).
-        const title = this.translate.instant('app.title');
-        if (title && title !== 'app.title') this.document.title = title;
-      }),
-    );
+    const loaded = this.translate.use(language);
+    // Callers (the header toggle among them) switch language without subscribing to the
+    // returned stream, so the title is applied here; in a pipe it only ran for callers that
+    // subscribed and the tab kept the previous language's title.
+    loaded.subscribe(() => applyDocumentTitle(this.translate, this.document));
+    return loaded;
   }
 
   toggle(): void {

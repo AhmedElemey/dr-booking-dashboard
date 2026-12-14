@@ -79,12 +79,18 @@ describe('Login', () => {
     fixture.detectChanges();
 
     expect(snackOpen).toHaveBeenCalledTimes(1);
-    const [message, action, config] = snackOpen.mock.calls[0] as [string, string, { duration: number }];
+    const [message, action, config] = snackOpen.mock.calls[0] as [
+      string,
+      string,
+      { duration: number; panelClass: string },
+    ];
     expect(message).toContain('654321');
     expect(message).toContain('(test mode)');
     // The action closes it, and the duration leaves time to read and type the code.
     expect(action).toBe(en.common.close);
     expect(config.duration).toBeGreaterThanOrEqual(20000);
+    // The panel class is what styles.scss paints amber, so the reveal does not look like a success or a failure.
+    expect(config.panelClass).toBe('toast-reveal');
     // Nothing is left in the form where the code used to sit.
     expect(el.querySelector('[role=status]')).toBeNull();
   });

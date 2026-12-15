@@ -85,6 +85,42 @@ describe('Agenda', () => {
     fixture.destroy();
     backend.verify();
   });
+  // D-07 for the agenda: a patient with no name on file used to show a bare "-", which reads as a
+  // broken column. The patients list already says "No name"; the agenda now says the same words.
+  it('says the patient has no name instead of a bare dash', async () => {
+    TestBed.configureTestingModule({
+      imports: [Agenda],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideTestTranslations('en'),
+        provideFixedClock('2026-11-03T01:30:00'),
+      ],
+    });
+    const backend = TestBed.inject(HttpTestingController);
+    const fixture = TestBed.createComponent(Agenda);
+    fixture.detectChanges();
+    await new Promise((r) => setTimeout(r, 0));
+    fixture.detectChanges();
+
+    backend.expectOne(`${API_ROOT}/dashboard/doctors`).flush([]);
+    backend.expectOne(`${API_ROOT}/dashboard/appointments/deletion-notices`).flush([]);
+    const req = backend.expectOne((r) => r.url === `${API_ROOT}/dashboard/appointments`);
+    const unnamed = row('9', '2026-11-03T07:00:00Z', 'Confirmed');
+    unnamed.patient = { ...unnamed.patient, fullName: null };
+    req.flush({ items: [unnamed], page: 1, pageSize: 100, totalCount: 1 });
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const el = fixture.nativeElement as HTMLElement;
+    const cells = [...el.querySelectorAll('tbody tr td')].map((td) => td.textContent?.trim() ?? '');
+    expect(cells[1]).toBe('No name');
+    expect(cells[1]).not.toBe('-');
+    fixture.destroy();
+    backend.verify();
+  });
+
   // #80: an owner-doctor's agenda is the clinic's, starting on his own column. He can clear the filter to see it all,
   // and a plain doctor keeps the plain default.
   it('starts a doctor who owns the clinic on his own column, and lets him clear it', async () => {

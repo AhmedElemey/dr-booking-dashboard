@@ -164,7 +164,7 @@
                 </td>
                 <td [attr.data-label]="'agenda.col.patient' | translate">
                   <span dir="auto">
-                    {{ a.patient.fullName || '-' }}
+                    {{ a.patient.fullName || ('patients.noName' | translate) }}
                   </span>
                 </td>
                 <td [attr.data-label]="'agenda.col.phone' | translate">

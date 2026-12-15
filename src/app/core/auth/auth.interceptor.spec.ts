@@ -38,6 +38,9 @@ describe('authInterceptor', () => {
 
   afterEach(() => backend.verify());
 
+  /** The refresh waits on the cross-tab lock, so its request lands a task later. */
+  const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
+
   it('attaches the bearer token to API calls', () => {
     http.get(`${API_ROOT}/me`).subscribe();
     const req = backend.expectOne(`${API_ROOT}/me`);
@@ -52,51 +55,70 @@ describe('authInterceptor', () => {
     req.flush({});
   });
 
-  it('refreshes once on 401, stores the rotated tokens and replays the request', () => {
+  it('refreshes once on 401, stores the rotated tokens and replays the request', async () => {
     let result: unknown;
     http.get(`${API_ROOT}/dashboard/clinic`).subscribe((r) => (result = r));
 
     backend
       .expectOne(`${API_ROOT}/dashboard/clinic`)
       .flush(null, { status: 401, statusText: 'Unauthorized' });
+      await tick();
+      await tick();
+
+    await tick();
 
     const refresh = backend.expectOne(`${API_ROOT}/auth/refresh`);
     expect(refresh.request.body).toEqual({ refreshToken: 'refresh-0' });
     expect(refresh.request.headers.has('Authorization')).toBe(false);
     refresh.flush(tokens(1));
+    await tick();
+    await tick();
+    await tick();
 
     const retry = backend.expectOne(`${API_ROOT}/dashboard/clinic`);
     expect(retry.request.headers.get('Authorization')).toBe('Bearer access-1');
     retry.flush({ id: 'c1' });
+    await tick();
 
     expect(result).toEqual({ id: 'c1' });
     expect(auth.accessToken()).toBe('access-1');
     expect(localStorage.getItem(REFRESH_TOKEN_KEY)).toBe('refresh-1');
   });
 
-  it('shares one refresh between simultaneous 401s (refresh tokens rotate, so a second call would burn the family)', () => {
+  it('shares one refresh between simultaneous 401s (refresh tokens rotate, so a second call would burn the family)', async () => {
     const done: unknown[] = [];
     http.get(`${API_ROOT}/a`).subscribe((r) => done.push(r));
     http.get(`${API_ROOT}/b`).subscribe((r) => done.push(r));
 
     backend.expectOne(`${API_ROOT}/a`).flush(null, { status: 401, statusText: 'Unauthorized' });
+    await tick();
+    await tick();
     backend.expectOne(`${API_ROOT}/b`).flush(null, { status: 401, statusText: 'Unauthorized' });
+    await tick();
+    await tick();
 
     backend.expectOne(`${API_ROOT}/auth/refresh`).flush(tokens(1)); // exactly one refresh call
+    await tick();
     backend.expectOne(`${API_ROOT}/a`).flush('a');
+    await tick();
     backend.expectOne(`${API_ROOT}/b`).flush('b');
+    await tick();
 
     expect(done.sort()).toEqual(['a', 'b']);
   });
 
-  it('signs the user out and goes to /login when the refresh fails', () => {
+  it('signs the user out and goes to /login when the refresh fails', async () => {
     let error: { status: number } | undefined;
     http.get(`${API_ROOT}/me`).subscribe({ error: (e) => (error = e) });
 
     backend.expectOne(`${API_ROOT}/me`).flush(null, { status: 401, statusText: 'Unauthorized' });
+    await tick();
+    await tick();
     backend
       .expectOne(`${API_ROOT}/auth/refresh`)
       .flush({ code: 'UNAUTHORIZED' }, { status: 401, statusText: 'Unauthorized' });
+      await tick();
+      await tick();
 
     expect(error?.status).toBe(401);
     expect(auth.accessToken()).toBeNull();
@@ -104,13 +126,18 @@ describe('authInterceptor', () => {
     expect(navigate).toHaveBeenCalledWith(['/login'], { queryParams: { returnUrl: '/agenda' } });
   });
 
-  it('does not loop: a 401 on the replayed request is surfaced', () => {
+  it('does not loop: a 401 on the replayed request is surfaced', async () => {
     let error: { status: number } | undefined;
     http.get(`${API_ROOT}/me`).subscribe({ error: (e) => (error = e) });
 
     backend.expectOne(`${API_ROOT}/me`).flush(null, { status: 401, statusText: 'Unauthorized' });
+    await tick();
+    await tick();
     backend.expectOne(`${API_ROOT}/auth/refresh`).flush(tokens(1));
+    await tick();
     backend.expectOne(`${API_ROOT}/me`).flush(null, { status: 401, statusText: 'Unauthorized' });
+    await tick();
+    await tick();
 
     expect(error?.status).toBe(401);
     backend.expectNone(`${API_ROOT}/auth/refresh`);
@@ -126,10 +153,12 @@ describe('authInterceptor', () => {
     backend.expectNone(`${API_ROOT}/auth/refresh`);
   });
 
-  it('goes to /login on 401 when there is no refresh token to try', () => {
+  it('goes to /login on 401 when there is no refresh token to try', async () => {
     localStorage.removeItem(REFRESH_TOKEN_KEY);
     http.get(`${API_ROOT}/me`).subscribe({ error: () => undefined });
     backend.expectOne(`${API_ROOT}/me`).flush(null, { status: 401, statusText: 'Unauthorized' });
+    await tick();
+    await tick();
     expect(navigate).toHaveBeenCalled();
     backend.expectNone(`${API_ROOT}/auth/refresh`);
   });

@@ -1299,5 +1299,14 @@
       "noSchedule": "No work schedule is set for this month, so the attendance figures are empty.",
       "attendance": "The figures above come from the days this person was scheduled to work."
     }
+  },
+  "paginator": {
+    "itemsPerPage": "Items per page",
+    "range": "{{start}} – {{end}} of {{total}}",
+    "empty": "0 of {{total}}",
+    "firstPage": "First page",
+    "lastPage": "Last page",
+    "nextPage": "Next page",
+    "previousPage": "Previous page"
   }
 }

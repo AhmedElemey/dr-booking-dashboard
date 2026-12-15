@@ -27,7 +27,7 @@ import { localized } from '../../core/i18n/localized';
 import { addDays } from '../../core/time/clinic-time';
 import { ClinicTime } from '../../core/time/clinic-time.service';
 import { egp } from '../../core/util/format';
-import { ConfirmDialog } from '../../shared/confirm-dialog';
+import { ConfirmDialog, ConfirmDialogData } from '../../shared/confirm-dialog';
 import { DateField } from '../../shared/date-field';
 
 const STATUSES: PaymentRecordStatus[] = ['Pending', 'Paid', 'Failed', 'Refunded', 'Cancelled'];
@@ -254,23 +254,25 @@ export class Payments {
     return { Paid: 'ok', Pending: 'info', Failed: 'bad', Refunded: 'warn', Cancelled: '' }[status];
   }
 
+  /** A cash refund is logged with the person and the reason, so the reason is asked for and required. */
   protected refund(payment: DashboardPayment): void {
     this.dialog
-      .open(ConfirmDialog, {
+      .open<ConfirmDialog, ConfirmDialogData, boolean | string>(ConfirmDialog, {
         data: {
           titleKey: 'payments.refundTitle',
           messageKey: 'payments.refundMessage',
           messageParams: { amount: egp(payment.amountEgp), name: payment.patient?.fullName ?? '' },
           confirmKey: 'payments.refund',
           destructive: true,
+          reason: { labelKey: 'drawer.refundReason', required: true },
         },
       })
       .afterClosed()
       .pipe(
-        filter((ok) => ok === true),
-        switchMap(() => {
+        filter((reason): reason is string => typeof reason === 'string' && reason.trim().length > 0),
+        switchMap((reason) => {
           this.busyId.set(payment.id);
-          return this.api.refund(payment.id);
+          return this.api.refund(payment.id, reason.trim());
         }),
       )
       .subscribe({

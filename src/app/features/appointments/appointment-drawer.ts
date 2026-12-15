@@ -412,6 +412,7 @@ export class AppointmentDrawer implements OnInit {
     });
   }
 
+  /** A cash refund is logged with the person and the reason, so the reason is asked for and required. */
   protected refund(): void {
     const appointment = this.appointment();
     if (!appointment) return;
@@ -421,19 +422,20 @@ export class AppointmentDrawer implements OnInit {
       messageParams: { amount: egp(appointment.totalEgp) },
       confirmKey: 'payments.refund',
       destructive: true,
+      reason: { labelKey: 'drawer.refundReason', required: true },
     };
     this.dialog
-      .open(ConfirmDialog, { data })
+      .open<ConfirmDialog, ConfirmDialogData, boolean | string>(ConfirmDialog, { data })
       .afterClosed()
       .pipe(
-        filter((ok) => ok === true),
-        switchMap(() => {
+        filter((reason): reason is string => typeof reason === 'string' && reason.trim().length > 0),
+        switchMap((reason) => {
           this.busy.set(true);
-          return this.paymentIdOf(appointment);
+          return this.paymentIdOf(appointment).pipe(map((paymentId) => ({ paymentId, reason })));
         }),
-        switchMap((paymentId) => {
+        switchMap(({ paymentId, reason }) => {
           if (!paymentId) throw new Error('payment-not-found');
-          return this.paymentsApi.refund(paymentId);
+          return this.paymentsApi.refund(paymentId, reason.trim());
         }),
       )
       .subscribe({

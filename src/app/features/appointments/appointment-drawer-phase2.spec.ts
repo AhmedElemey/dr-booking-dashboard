@@ -37,8 +37,13 @@ const appointment = (extra: object = {}) => ({
   ...extra,
 });
 
-async function open(features: string[], extra: object = {}, role: Role = 'ClinicStaff') {
-  const h = setupPage(AppointmentDrawer, { features, role });
+async function open(
+  features: string[],
+  extra: object = {},
+  role: Role = 'ClinicStaff',
+  dialogResults: unknown[] = [],
+) {
+  const h = setupPage(AppointmentDrawer, { features, role, dialogResults });
   h.fixture.componentRef.setInput('appointmentId', 'a1');
   h.fixture.detectChanges();
   pendingGet(h.backend, '/dashboard/appointments/a1').flush(appointment(extra));
@@ -154,15 +159,19 @@ describe('AppointmentDrawer phase 2 blocks', () => {
     windowOpen.mockRestore();
   });
 
-  it('finds the Paid payment through the list, then refunds it', async () => {
-    const h = await open(['onlinePayments'], { paymentStatus: 'Paid' });
+  it('finds the Paid payment through the list, then refunds it with the reason the desk gave', async () => {
+    const h = await open(['onlinePayments'], { paymentStatus: 'Paid' }, 'ClinicStaff', [
+      'Patient cancelled at the desk',
+    ]);
     internals(h.fixture)['refund']();
     const list = pendingGet(h.backend, '/dashboard/payments');
     expect(list.request.params.get('status')).toBe('Paid');
     list.flush([{ id: 'pay7', appointmentId: 'a1' }]);
-    h.backend
-      .expectOne((r) => r.method === 'POST' && r.url.endsWith('/payments/pay7/refund'))
-      .flush(null);
+    const refund = h.backend.expectOne(
+      (r) => r.method === 'POST' && r.url.endsWith('/payments/pay7/refund'),
+    );
+    expect(refund.request.body).toEqual({ reason: 'Patient cancelled at the desk' });
+    refund.flush(null);
     pendingGet(h.backend, '/dashboard/appointments/a1').flush(appointment());
   });
 

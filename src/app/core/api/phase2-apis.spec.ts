@@ -102,8 +102,8 @@ describe('Phase 2 API services', () => {
     );
     pay.markPaid('a1').subscribe();
     expectReq('POST', '/dashboard/appointments/a1/mark-paid', {});
-    pay.refund('p1').subscribe();
-    expectReq('POST', '/dashboard/payments/p1/refund', {});
+    pay.refund('p1', 'wrong amount').subscribe();
+    expectReq('POST', '/dashboard/payments/p1/refund', { reason: 'wrong amount' });
 
     const reviews = TestBed.inject(ReviewsApi);
     reviews.list({ status: 'Visible' } as never).subscribe();

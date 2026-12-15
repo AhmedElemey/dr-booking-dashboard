@@ -28,10 +28,11 @@ export class PaymentsApi {
     );
   }
 
-  refund(paymentId: string): Observable<DashboardPayment | null> {
+  /** Cash refunds are logged with the person and the reason the desk gives (his rule), so the reason is required. */
+  refund(paymentId: string, reason: string): Observable<DashboardPayment | null> {
     return this.http.post<DashboardPayment | null>(
       apiUrl(`/dashboard/payments/${paymentId}/refund`),
-      {},
+      { reason },
     );
   }
 }

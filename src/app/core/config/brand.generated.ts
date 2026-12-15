@@ -3,7 +3,7 @@ export const BRAND = {
   "slug": "drbooking",
   "name": {
     "ar": "دكتور بوكينج",
-    "en": "Dr booking"
+    "en": "Dr-booking"
   },
   "tagline": {
     "ar": "احجز طبيب أسنانك في دقيقة",

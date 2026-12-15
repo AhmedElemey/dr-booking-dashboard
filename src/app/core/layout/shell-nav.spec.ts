@@ -81,6 +81,48 @@ describe('Shell navigation (phase 2)', () => {
     }
   });
 
+  // A doctor who owns the clinic administers it too (#80): the membership flag decides, not the account role.
+  it('shows the clinic screens to a doctor who owns the clinic', () => {
+    const l = links('Doctor', [...PHASE2_FEATURE_KEYS, 'clinicFinance'], true);
+    for (const path of [
+      '/holidays',
+      '/working-hours',
+      '/team',
+      '/attendance',
+      '/expenses',
+      '/advances',
+      '/payroll',
+      '/coupons',
+      '/recall',
+      '/messages',
+      '/insurance',
+    ]) {
+      expect(l).toContain(path);
+    }
+    // His own screens are still his: the agenda, his patients, his profile.
+    for (const path of ['/agenda', '/patients']) expect(l).toContain(path);
+  });
+
+  it('keeps the clinic screens away from a doctor who is not an admin', () => {
+    const l = links('Doctor', [...PHASE2_FEATURE_KEYS, 'clinicFinance'], false);
+    for (const path of [
+      '/team',
+      '/attendance',
+      '/expenses',
+      '/advances',
+      '/payroll',
+      '/coupons',
+      '/recall',
+      '/messages',
+      '/insurance',
+      '/holidays',
+      '/working-hours',
+    ]) {
+      expect(l).not.toContain(path);
+    }
+    expect(l).toContain('/agenda');
+  });
+
   it('turns a single page on with its own switch only', () => {
     const l = links('ClinicStaff', ['holidayCalendar']);
     expect(l).toContain('/holidays');

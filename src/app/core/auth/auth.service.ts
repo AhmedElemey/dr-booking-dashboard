@@ -44,6 +44,11 @@ export class AuthService {
   /** Every clinic this account may act for. Empty until the first token answer arrives. */
   readonly memberships = signal<Membership[]>([]);
   readonly role = computed<Role | null>(() => this.user()?.role ?? null);
+  /**
+   * Whether this session's membership is the clinic's admin. It is a membership flag, not the account role:
+   * a doctor who owns the clinic is an admin too, and reception with the flag is one the same way (issue #80).
+   */
+  readonly isClinicAdmin = computed(() => this.user()?.isClinicAdmin === true);
   readonly isAuthenticated = computed(() => this.user() !== null);
 
   /** The membership the session currently answers for, when there is one. */

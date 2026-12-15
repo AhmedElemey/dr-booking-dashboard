@@ -16,6 +16,7 @@ import { API_ROOT } from '../config/api-url';
 import { AuthService, REFRESH_TOKEN_KEY } from './auth.service';
 import {
   authGuard,
+  clinicAccessGuard,
   clinicAdminGuard,
   guestGuard,
   homeFor,
@@ -142,14 +143,54 @@ describe('route guards', () => {
       expect(router.serializeUrl(run(clinicAdminGuard, {}, '/team')() as UrlTree)).toBe('/agenda');
     });
 
-    it('sends a doctor home', () => {
+    it('lets a doctor who owns the clinic through: the membership decides, not the role (#80)', () => {
       auth.user.set({ ...userWith('Doctor'), isClinicAdmin: true });
+      expect(run(clinicAdminGuard, {}, '/team')()).toBe(true);
+    });
+
+    it('sends a plain doctor home', () => {
+      auth.user.set({ ...userWith('Doctor'), isClinicAdmin: false });
       expect(router.serializeUrl(run(clinicAdminGuard, {}, '/team')() as UrlTree)).toBe('/agenda');
     });
 
     it('sends anonymous visitors to /login', () => {
       expect(router.serializeUrl(run(clinicAdminGuard, {}, '/team')() as UrlTree)).toBe(
         '/login?returnUrl=%2Fteam',
+      );
+    });
+  });
+
+  describe('clinicAccessGuard', () => {
+    it.each<[string, boolean]>([
+      ['ClinicStaff', true],
+      ['PlatformAdmin', true],
+    ])('lets a %s into the clinic\'s own screens', (role, allowed) => {
+      auth.user.set(userWith(role as Role));
+      expect(run(clinicAccessGuard, {}, '/holidays')()).toBe(allowed);
+    });
+
+    it('lets a doctor who owns the clinic in (#80)', () => {
+      auth.user.set({ ...userWith('Doctor'), isClinicAdmin: true });
+      expect(run(clinicAccessGuard, {}, '/holidays')()).toBe(true);
+    });
+
+    it('sends a plain doctor home: those screens are the whole clinic, not his own list', () => {
+      auth.user.set({ ...userWith('Doctor'), isClinicAdmin: false });
+      expect(router.serializeUrl(run(clinicAccessGuard, {}, '/holidays')() as UrlTree)).toBe(
+        '/agenda',
+      );
+    });
+
+    it('sends a doctor with no flag at all home', () => {
+      auth.user.set(userWith('Doctor'));
+      expect(router.serializeUrl(run(clinicAccessGuard, {}, '/messages')() as UrlTree)).toBe(
+        '/agenda',
+      );
+    });
+
+    it('sends anonymous visitors to /login', () => {
+      expect(router.serializeUrl(run(clinicAccessGuard, {}, '/holidays')() as UrlTree)).toBe(
+        '/login',
       );
     });
   });

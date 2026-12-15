@@ -276,11 +276,15 @@ export class Shell implements OnInit {
       },
     ];
     const flags = this.features.features();
+    // A doctor who owns the clinic sees the clinic's own screens, which are listed for clinic staff. The
+    // account role alone would hide them from him, and a plain doctor must still not see them (issue #80).
+    const isClinicAdmin = this.auth.isClinicAdmin();
+    const clinicMember = (item: NavItem) => item.roles.includes('ClinicStaff');
     return items.filter(
       (item) =>
-        item.roles.includes(user.role) &&
+        (item.roles.includes(user.role) || (isClinicAdmin && clinicMember(item))) &&
         (!item.feature || flags[item.feature]) &&
-        (!item.clinicAdminOnly || user.isClinicAdmin === true),
+        (!item.clinicAdminOnly || isClinicAdmin),
     );
   });
 

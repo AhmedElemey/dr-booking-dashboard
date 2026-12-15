@@ -106,9 +106,9 @@ import { DateField } from '../../shared/date-field';
                 <tbody>
                   @for (line of money.expensesByCategory; track line.categoryId) {
                     <tr>
-                      <td>{{ line.name }}</td>
-                      <td>{{ line.count }}</td>
-                      <td>{{ egp(line.totalEgp) }}</td>
+                      <td [attr.data-label]="'expenses.byCategory' | translate">{{ line.name }}</td>
+                      <td [attr.data-label]="'expenses.count' | translate">{{ line.count }}</td>
+                      <td [attr.data-label]="'expenses.amount' | translate">{{ egp(line.totalEgp) }}</td>
                     </tr>
                   }
                 </tbody>
@@ -131,11 +131,11 @@ import { DateField } from '../../shared/date-field';
                 <tbody>
                   @for (month of money.months; track month.month) {
                     <tr>
-                      <td>{{ time.keyLabel(month.month + '-01', 'MM/yyyy') }}</td>
-                      <td>{{ egp(month.advancesEgp) }}</td>
-                      <td>{{ egp(month.payslipsEgp) }}</td>
-                      <td>{{ egp(month.expensesEgp) }}</td>
-                      <td>{{ egp(month.totalEgp) }}</td>
+                      <td [attr.data-label]="'expenses.month' | translate">{{ time.keyLabel(month.month + '-01', 'MM/yyyy') }}</td>
+                      <td [attr.data-label]="'expenses.advances' | translate">{{ egp(month.advancesEgp) }}</td>
+                      <td [attr.data-label]="'expenses.payslips' | translate">{{ egp(month.payslipsEgp) }}</td>
+                      <td [attr.data-label]="'expenses.spent' | translate">{{ egp(month.expensesEgp) }}</td>
+                      <td [attr.data-label]="'expenses.total' | translate">{{ egp(month.totalEgp) }}</td>
                     </tr>
                   }
                 </tbody>
@@ -167,9 +167,9 @@ import { DateField } from '../../shared/date-field';
               <tbody>
                 @for (row of rows(); track row.id) {
                   <tr>
-                    <td>{{ time.keyLabel(row.spentOn, 'dd/MM/yyyy') }}</td>
-                    <td>{{ row.categoryName }}</td>
-                    <td>
+                    <td [attr.data-label]="'expenses.date' | translate">{{ time.keyLabel(row.spentOn, 'dd/MM/yyyy') }}</td>
+                    <td [attr.data-label]="'expenses.category' | translate">{{ row.categoryName }}</td>
+                    <td [attr.data-label]="'expenses.note' | translate">
                       {{ row.note || '-' }}
                       @if (row.isAutomatic) {
                         <span class="muted"> — {{ 'expenses.automatic' | translate }}</span>
@@ -178,8 +178,8 @@ import { DateField } from '../../shared/date-field';
                         <span class="muted"> — {{ row.voidedReason }}</span>
                       }
                     </td>
-                    <td>{{ egp(row.amountEgp) }} {{ 'common.egp' | translate }}</td>
-                    <td>{{ (row.status === 'Voided' ? 'expenses.voided' : 'expenses.recorded') | translate }}</td>
+                    <td [attr.data-label]="'expenses.amount' | translate">{{ egp(row.amountEgp) }} {{ 'common.egp' | translate }}</td>
+                    <td [attr.data-label]="'expenses.status' | translate">{{ (row.status === 'Voided' ? 'expenses.voided' : 'expenses.recorded') | translate }}</td>
                     <td class="row-actions">
                       @if (row.status === 'Recorded' && !row.isAutomatic) {
                         <button mat-button type="button" (click)="openVoid(row)">

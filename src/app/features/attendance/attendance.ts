@@ -79,15 +79,15 @@ import { DateField } from '../../shared/date-field';
               <tbody>
                 @for (person of rows(); track person.staffMemberId) {
                   <tr>
-                    <td>
+                    <td [attr.data-label]="'attendance.person' | translate">
                       <button mat-button type="button" (click)="toggle(person.staffMemberId)">
                         <mat-icon>{{ isOpen(person.staffMemberId) ? 'expand_less' : 'expand_more' }}</mat-icon>
                         {{ person.fullName }}
                       </button>
                     </td>
-                    <td>{{ person.lateMinutes }}</td>
-                    <td>{{ worked(person.minutesWorked) }}</td>
-                    <td>{{ person.absentDays }}</td>
+                    <td [attr.data-label]="'attendance.lateMinutes' | translate">{{ person.lateMinutes }}</td>
+                    <td [attr.data-label]="'attendance.worked' | translate">{{ worked(person.minutesWorked) }}</td>
+                    <td [attr.data-label]="'attendance.absentDays' | translate">{{ person.absentDays }}</td>
                     <td class="row-actions">
                       <button mat-icon-button type="button" [title]="'attendance.clockIn' | translate" (click)="checkIn(person)">
                         <mat-icon>login</mat-icon>
@@ -119,11 +119,11 @@ import { DateField } from '../../shared/date-field';
                           <tbody>
                             @for (day of person.days; track day.workDate) {
                               <tr>
-                                <td>{{ time.dateKey(day.workDate) }}</td>
-                                <td>{{ (day.scheduled ? 'attendance.yes' : 'attendance.no') | translate }}</td>
-                                <td>{{ day.lateMinutes }}</td>
-                                <td>{{ worked(day.minutesWorked) }}</td>
-                                <td>{{ (day.absent ? 'attendance.yes' : 'attendance.no') | translate }}</td>
+                                <td [attr.data-label]="'attendance.day' | translate">{{ time.dateKey(day.workDate) }}</td>
+                                <td [attr.data-label]="'attendance.scheduled' | translate">{{ (day.scheduled ? 'attendance.yes' : 'attendance.no') | translate }}</td>
+                                <td [attr.data-label]="'attendance.lateMinutes' | translate">{{ day.lateMinutes }}</td>
+                                <td [attr.data-label]="'attendance.worked' | translate">{{ worked(day.minutesWorked) }}</td>
+                                <td [attr.data-label]="'attendance.absent' | translate">{{ (day.absent ? 'attendance.yes' : 'attendance.no') | translate }}</td>
                               </tr>
                             }
                           </tbody>

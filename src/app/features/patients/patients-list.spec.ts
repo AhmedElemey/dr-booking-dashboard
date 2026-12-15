@@ -47,4 +47,12 @@ describe('Patients list rows', () => {
     expect(cells[2]).toContain('10 Nov');
     expect(cells[2]).not.toContain('No completed visit');
   });
+
+  it('keeps a long name whole in the title while the cell cuts it to one line', async () => {
+    const longName = 'أحمد مصطفى عبد الرحمن '.repeat(10).trim();
+    const h = await open([row({ fullName: longName })]);
+    const link = h.el.querySelector('tbody tr td a.name') as HTMLAnchorElement;
+    expect(link.textContent?.trim()).toBe(longName);
+    expect(link.getAttribute('title')).toBe(longName);
+  });
 });

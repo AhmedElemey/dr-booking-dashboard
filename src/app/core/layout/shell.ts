@@ -116,6 +116,19 @@ export class Shell implements OnInit {
         link: user.role === 'Doctor' && user.doctorId ? `/doctors/${user.doctorId}` : '/doctors',
         roles: STAFF_ROLES,
       },
+      // A doctor who owns the clinic manages the clinic's doctors, so he keeps "My profile" and gets the list
+      // beside it (#80). A plain doctor sees only his own profile, as before.
+      ...(user.role === 'Doctor' && this.auth.isClinicAdmin()
+        ? [
+            {
+              labelKey: 'nav.doctors',
+              icon: 'groups',
+              group: 'schedule',
+              link: '/doctors',
+              roles: STAFF_ROLES,
+            } satisfies NavItem,
+          ]
+        : []),
       {
         labelKey: 'nav.waitingList',
         icon: 'hourglass_top',
@@ -276,11 +289,15 @@ export class Shell implements OnInit {
       },
     ];
     const flags = this.features.features();
+    // A doctor who owns the clinic sees the clinic's own screens, which are listed for clinic staff. The
+    // account role alone would hide them from him, and a plain doctor must still not see them (issue #80).
+    const isClinicAdmin = this.auth.isClinicAdmin();
+    const clinicMember = (item: NavItem) => item.roles.includes('ClinicStaff');
     return items.filter(
       (item) =>
-        item.roles.includes(user.role) &&
+        (item.roles.includes(user.role) || (isClinicAdmin && clinicMember(item))) &&
         (!item.feature || flags[item.feature]) &&
-        (!item.clinicAdminOnly || user.isClinicAdmin === true),
+        (!item.clinicAdminOnly || isClinicAdmin),
     );
   });
 

@@ -157,7 +157,10 @@ export class ClinicSettings {
   private readonly translate = inject(TranslateService);
   private readonly features = inject(FeaturesService);
 
-  protected readonly canEdit = computed(() => this.auth.role() === 'ClinicStaff');
+  /** Clinic staff edit the clinic's settings; a doctor who owns the clinic is its admin and edits them too (#80). */
+  protected readonly canEdit = computed(
+    () => this.auth.role() === 'ClinicStaff' || this.auth.isClinicAdmin(),
+  );
   /** Super admin's publicPrices feature for this clinic; when off, the clinic's own switch is locked. */
   protected readonly pricesAllowed = computed(() => this.features.features().publicPrices);
   protected readonly saving = signal(false);

@@ -3,6 +3,7 @@ import { Routes } from '@angular/router';
 import { Role } from './core/api/models';
 import {
   authGuard,
+  clinicAccessGuard,
   clinicAdminGuard,
   guestGuard,
   homeRedirectGuard,
@@ -16,25 +17,31 @@ import { Shell } from './core/layout/shell';
 const STAFF: Role[] = ['Doctor', 'ClinicStaff'];
 const staffOnly = { canActivate: [roleGuard], data: { roles: STAFF } };
 
-/** Only clinic staff (not doctors) and only while `feature` is switched on. */
+/**
+ * The clinic's own screens: clinic staff, and a doctor who owns the clinic, while `feature` is switched on.
+ * A plain doctor is stopped by `clinicAccessGuard`, not by his role.
+ */
 const clinicFeature = (feature: FeatureKey) => ({
-  canActivate: [roleGuard, featureGuard(feature)],
-  data: { roles: ['ClinicStaff'] satisfies Role[] },
+  canActivate: [roleGuard, clinicAccessGuard, featureGuard(feature)],
+  data: { roles: STAFF },
 });
-/** Only a clinic admin (not reception) while `feature` is switched on. */
+/**
+ * Only the clinic admin, whatever the account role: reception is not an admin, and a doctor who owns the
+ * clinic is one (issue #80).
+ */
 const clinicAdminFeature = (feature: FeatureKey) => ({
   canActivate: [roleGuard, clinicAdminGuard, featureGuard(feature)],
-  data: { roles: ['ClinicStaff'] satisfies Role[] },
+  data: { roles: STAFF },
 });
 /** Staff and doctors (a doctor sees only their own data) while `feature` is switched on. */
 const staffFeature = (feature: FeatureKey) => ({
   canActivate: [roleGuard, featureGuard(feature)],
   data: { roles: STAFF },
 });
-/** Clinic staff and platform admins. */
+/** Clinic staff, platform admins, and a doctor who owns the clinic. */
 const adminFeature = (feature: FeatureKey) => ({
-  canActivate: [roleGuard, featureGuard(feature)],
-  data: { roles: ['ClinicStaff', 'PlatformAdmin'] satisfies Role[] },
+  canActivate: [roleGuard, clinicAccessGuard, featureGuard(feature)],
+  data: { roles: ['Doctor', 'ClinicStaff', 'PlatformAdmin'] satisfies Role[] },
 });
 
 export const routes: Routes = [
@@ -152,31 +159,31 @@ export const routes: Routes = [
       {
         path: 'team',
         canActivate: [roleGuard, clinicAdminGuard, featureGuard('teamManagement')],
-        data: { roles: ['ClinicStaff'] satisfies Role[] },
+        data: { roles: STAFF },
         loadComponent: () => import('./features/team/team').then((m) => m.Team),
       },
       {
         path: 'attendance',
         canActivate: [roleGuard, clinicAdminGuard, featureGuard('teamManagement')],
-        data: { roles: ['ClinicStaff'] satisfies Role[] },
+        data: { roles: STAFF },
         loadComponent: () => import('./features/attendance/attendance').then((m) => m.Attendance),
       },
       {
         path: 'expenses',
         canActivate: [roleGuard, clinicAdminGuard, featureGuard('clinicFinance')],
-        data: { roles: ['ClinicStaff'] satisfies Role[] },
+        data: { roles: STAFF },
         loadComponent: () => import('./features/expenses/expenses').then((m) => m.Expenses),
       },
       {
         path: 'advances',
         canActivate: [roleGuard, clinicAdminGuard, featureGuard('teamManagement')],
-        data: { roles: ['ClinicStaff'] satisfies Role[] },
+        data: { roles: STAFF },
         loadComponent: () => import('./features/advances/advances').then((m) => m.Advances),
       },
       {
         path: 'payroll',
         canActivate: [roleGuard, clinicAdminGuard, featureGuard('teamManagement')],
-        data: { roles: ['ClinicStaff'] satisfies Role[] },
+        data: { roles: STAFF },
         loadComponent: () => import('./features/payroll/payroll').then((m) => m.Payroll),
       },
       {

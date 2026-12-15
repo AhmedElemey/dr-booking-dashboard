@@ -55,6 +55,9 @@ export const roleGuard: CanActivateFn = (route) => {
 /**
  * Allows only a clinic admin. `roleGuard` separates staff from doctors, not an admin from a reception user,
  * so the admin-only screens (the team records) need this as well.
+ *
+ * The admin flag is the membership's, not the account role's: a doctor who owns his clinic administers it
+ * too (issue #80), and reception with the flag is an admin the same way.
  */
 export const clinicAdminGuard: CanActivateFn = (_route, state) => {
   const auth = inject(AuthService);
@@ -62,9 +65,23 @@ export const clinicAdminGuard: CanActivateFn = (_route, state) => {
   return auth.loadUser().pipe(
     map((user) => {
       if (!user) return router.createUrlTree(['/login'], { queryParams: { returnUrl: state.url } });
-      return user.role === 'ClinicStaff' && user.isClinicAdmin === true
-        ? true
-        : router.createUrlTree([homeFor(user.role)]);
+      return auth.isClinicAdmin() ? true : router.createUrlTree([homeFor(user.role)]);
+    }),
+  );
+};
+
+/**
+ * The clinic's own screens: every clinic staff member, and a doctor who owns the clinic. A plain doctor is
+ * sent home, because those screens show the whole clinic rather than his own list.
+ */
+export const clinicAccessGuard: CanActivateFn = () => {
+  const auth = inject(AuthService);
+  const router = inject(Router);
+  return auth.loadUser().pipe(
+    map((user) => {
+      if (!user) return router.createUrlTree(['/login']);
+      const allowed = user.role === 'ClinicStaff' || user.role === 'PlatformAdmin' || auth.isClinicAdmin();
+      return allowed ? true : router.createUrlTree([homeFor(user.role)]);
     }),
   );
 };

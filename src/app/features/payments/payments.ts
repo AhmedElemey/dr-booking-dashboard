@@ -190,10 +190,9 @@ export class Payments {
   protected readonly clinicTime = inject(ClinicTime);
 
   private readonly auth = inject(AuthService);
-  /** A refund is the clinic admin's call: the API answers 403 to reception and to the visit's own doctor. */
-  protected readonly canRefund = computed(
-    () => this.auth.role() === 'ClinicStaff' && this.auth.user()?.isClinicAdmin === true,
-  );
+  /** A refund is the clinic admin's call: the API answers 403 to reception and to the visit's own doctor. The
+   *  admin flag is the membership's, so a doctor who owns the clinic is an admin here too (#80). */
+  protected readonly canRefund = computed(() => this.auth.isClinicAdmin());
 
   protected readonly statuses = STATUSES;
   protected readonly doctors = signal<Doctor[]>([]);

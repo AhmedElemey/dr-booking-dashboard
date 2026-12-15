@@ -15,6 +15,7 @@ import { EMPTY, Subject, catchError, merge, switchMap, tap, timer } from 'rxjs';
 import { AppointmentDeletionNotice, AppointmentsApi } from '../../core/api/appointments.api';
 import { DoctorsApi } from '../../core/api/doctors.api';
 import { AppointmentStatus, DashboardAppointment, Doctor } from '../../core/api/models';
+import { AuthService } from '../../core/auth/auth.service';
 import { LanguageService } from '../../core/i18n/language.service';
 import { localized } from '../../core/i18n/localized';
 import { addDays, dateRange, startOfWeek } from '../../core/time/clinic-time';
@@ -70,13 +71,23 @@ export class Agenda {
   private readonly api = inject(AppointmentsApi);
   private readonly doctorsApi = inject(DoctorsApi);
   private readonly languages = inject(LanguageService);
+  private readonly auth = inject(AuthService);
   protected readonly clinicTime = inject(ClinicTime);
 
   protected readonly statuses = STATUSES;
 
   protected readonly view = signal<'day' | 'week'>('day');
   protected readonly anchor = signal(this.clinicTime.today());
-  protected readonly doctorId = signal<string>('');
+  /**
+   * The plan for an owner-doctor's agenda (#80): the clinic's whole agenda, starting on his own column. He is a
+   * doctor, so the plain default of "all doctors" would open on the clinic instead of on his day; the filter is
+   * his to clear, and clearing it shows the clinic. A plain doctor keeps "all", which for him is his own list.
+   */
+  private readonly initialDoctorId = (() => {
+    const user = this.auth.user();
+    return user?.role === 'Doctor' && user.isClinicAdmin === true ? (user.doctorId ?? '') : '';
+  })();
+  protected readonly doctorId = signal<string>(this.initialDoctorId);
   protected readonly status = signal<AppointmentStatus | ''>('');
 
   protected readonly doctors = signal<Doctor[]>([]);

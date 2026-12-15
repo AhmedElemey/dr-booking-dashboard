@@ -39,6 +39,19 @@ describe('ClinicSettings price switch', () => {
     expect(h.el.textContent).toContain('locked by the platform');
   });
 
+  // #80: the clinic's settings are the clinic admin's, and a doctor who owns the clinic is one.
+  it('is editable for a doctor who owns the clinic', async () => {
+    const h = setupPage(ClinicSettings, { role: 'Doctor', isClinicAdmin: true });
+    h.fixture.detectChanges();
+    answer(h.backend, 'GET', '/dashboard/clinic', clinic);
+    await h.settle();
+    await h.settle();
+
+    expect(h.fixture.componentInstance['canEdit']()).toBe(true);
+    expect(h.fixture.componentInstance['form'].controls.showPrices.disabled).toBe(false);
+    expect(h.el.textContent).not.toContain('Only clinic staff can change whether prices show.');
+  });
+
   // D-02: as a doctor the switch looked live even though the screen is read-only for that role.
   it('is disabled, with a note, for a doctor', async () => {
     const h = setupPage(ClinicSettings, { role: 'Doctor' });

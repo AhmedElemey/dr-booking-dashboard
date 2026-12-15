@@ -12,6 +12,7 @@ describe('Shell navigation (phase 2)', () => {
     preferredLanguage: 'en',
     clinicId: 'c1',
     isClinicAdmin,
+    doctorId: role === 'Doctor' ? 'd1' : null,
   });
   const links = (role: string, on: string[] = [], isClinicAdmin = false) => {
     const h = setupPage(Shell, { features: on });
@@ -79,6 +80,61 @@ describe('Shell navigation (phase 2)', () => {
     for (const path of ['/holidays', '/coupons', '/recall', '/working-hours']) {
       expect(l).not.toContain(path);
     }
+  });
+
+  // A doctor who owns the clinic administers it too (#80): the membership flag decides, not the account role.
+  it('shows the clinic screens to a doctor who owns the clinic', () => {
+    const l = links('Doctor', [...PHASE2_FEATURE_KEYS, 'clinicFinance'], true);
+    for (const path of [
+      '/holidays',
+      '/working-hours',
+      '/team',
+      '/attendance',
+      '/expenses',
+      '/advances',
+      '/payroll',
+      '/coupons',
+      '/recall',
+      '/messages',
+      '/insurance',
+    ]) {
+      expect(l).toContain(path);
+    }
+    // His own screens are still his: the agenda, his patients, his profile.
+    for (const path of ['/agenda', '/patients']) expect(l).toContain(path);
+  });
+
+  it('keeps the clinic screens away from a doctor who is not an admin', () => {
+    const l = links('Doctor', [...PHASE2_FEATURE_KEYS, 'clinicFinance'], false);
+    for (const path of [
+      '/team',
+      '/attendance',
+      '/expenses',
+      '/advances',
+      '/payroll',
+      '/coupons',
+      '/recall',
+      '/messages',
+      '/insurance',
+      '/holidays',
+      '/working-hours',
+    ]) {
+      expect(l).not.toContain(path);
+    }
+    expect(l).toContain('/agenda');
+  });
+
+  // #80: he keeps "My profile" and gets the clinic's doctors list beside it; a plain doctor keeps only his profile.
+  it('gives a doctor who owns the clinic the doctors list as well as his profile', () => {
+    const l = links('Doctor', [...PHASE2_FEATURE_KEYS], true);
+    expect(l).toContain('/doctors/d1');
+    expect(l).toContain('/doctors');
+  });
+
+  it('keeps a plain doctor on his own profile only', () => {
+    const l = links('Doctor', [...PHASE2_FEATURE_KEYS], false);
+    expect(l).toContain('/doctors/d1');
+    expect(l).not.toContain('/doctors');
   });
 
   it('turns a single page on with its own switch only', () => {

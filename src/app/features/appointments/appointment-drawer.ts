@@ -170,8 +170,7 @@ export class AppointmentDrawer implements OnInit {
    */
   protected readonly canRefund = computed(
     () =>
-      this.auth.role() === 'ClinicStaff' &&
-      this.auth.user()?.isClinicAdmin === true &&
+      this.auth.isClinicAdmin() &&
       ['Paid', 'DepositPaid'].includes(this.appointment()?.paymentStatus ?? ''),
   );
 

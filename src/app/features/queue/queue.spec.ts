@@ -189,4 +189,47 @@ describe('Queue', () => {
     expect(styles).toContain('text-overflow: ellipsis');
     expect(styles).toContain('white-space: nowrap');
   });
+
+  // QA: at 1280 with the sidebar open, the row actions sat behind the table's sideways scroll - the desk's next move
+  // hidden. The cell is pinned to the inline end, the doctor's name cannot grow the table, and below 1400px the
+  // buttons shrink to their icon with the word kept as the tooltip and the accessible name. The test DOM does not
+  // lay out, so the rules and the wiring are asserted here; the browser measurement is in the PR description.
+  it('keeps the row actions out of the table scroll, pinned at the inline end', async () => {
+    const { fixture, req } = await setup();
+    req.flush([entry('a1', 'CheckedIn', 1, 'Mona')]);
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const el = fixture.nativeElement as HTMLElement;
+    const cell = el.querySelector<HTMLElement>('td.actions-cell')!;
+    expect(cell).not.toBeNull();
+    const buttons = [...cell.querySelectorAll('button')];
+    expect(buttons.length).toBeGreaterThan(0);
+    for (const button of buttons) {
+      // The icon-only layout drops the word, so the button keeps it as its tooltip and its accessible name.
+      const label = button.getAttribute('aria-label');
+      expect(label).toBeTruthy();
+      expect(button.getAttribute('title')).toBe(label);
+      expect(button.querySelector('.label')).not.toBeNull();
+    }
+    // The heading of that column is pinned with it.
+    expect(el.querySelector('th.actions-cell')).not.toBeNull();
+    // The doctor's name is capped rather than allowed to widen the table, and the whole name stays in the tooltip.
+    const doctor = el.querySelector<HTMLElement>('td.doctor span')!;
+    expect(doctor.getAttribute('title')).toBe('Dr. Amr Hassan');
+    // The times keep their whole value: the checked-in column is the one the pinned cell used to sit on.
+    expect(el.querySelector('td.checked-in')!.textContent!.trim()).toMatch(/^\d{2}:\d{2}$/);
+    expect(el.querySelector('td.time')!.textContent!.trim()).toMatch(/^\d{2}:\d{2}$/);
+
+    const styles = (Queue as unknown as { ɵcmp: { styles: string[] } }).ɵcmp.styles.join('\n');
+    expect(styles).toContain('position: sticky');
+    expect(styles).toContain('inset-inline-end: 0');
+    expect(styles).toContain('max-width: 1399px');
+    expect(styles).toContain('max-inline-size: 18ch');
+    // The compiler rewrites the selectors with its encapsulation attribute, so match the class, not the selector.
+    expect(styles).toMatch(/\.time\[/);
+    expect(styles).toMatch(/\.checked-in\[/);
+    expect(styles).toContain('min-inline-size: 108px');
+    expect(styles).toContain('text-overflow: ellipsis');
+  });
 });

@@ -164,10 +164,14 @@ export class AppointmentDrawer implements OnInit {
     );
   });
 
-  /** Refunds are for clinic staff only: the API answers 403 to a doctor. */
+  /**
+   * A refund is the clinic admin's (or the visit's own doctor's) call: the API answers 403 to a
+   * receptionist, so the button is not offered to one either.
+   */
   protected readonly canRefund = computed(
     () =>
       this.auth.role() === 'ClinicStaff' &&
+      this.auth.user()?.isClinicAdmin === true &&
       ['Paid', 'DepositPaid'].includes(this.appointment()?.paymentStatus ?? ''),
   );
 

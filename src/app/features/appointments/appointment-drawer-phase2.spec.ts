@@ -43,7 +43,12 @@ async function open(
   role: Role = 'ClinicStaff',
   dialogResults: unknown[] = [],
 ) {
-  const h = setupPage(AppointmentDrawer, { features, role, dialogResults });
+  const h = setupPage(AppointmentDrawer, {
+    features,
+    role,
+    dialogResults,
+    isClinicAdmin: role === 'ClinicStaff',
+  });
   h.fixture.componentRef.setInput('appointmentId', 'a1');
   h.fixture.detectChanges();
   pendingGet(h.backend, '/dashboard/appointments/a1').flush(appointment(extra));
@@ -134,6 +139,20 @@ describe('AppointmentDrawer phase 2 blocks', () => {
     expect(internals(h.fixture)['canMarkPaid']()).toBe(true);
     expect(text).toContain('Mark balance paid (cash): 200');
     expect(internals(h.fixture)['canRefund']()).toBe(true);
+  });
+
+  it('does not offer a receptionist a refund the API would refuse', async () => {
+    const h = setupPage(AppointmentDrawer, {
+      features: ['onlinePayments'],
+      role: 'ClinicStaff',
+      isClinicAdmin: false,
+    });
+    h.fixture.componentRef.setInput('appointmentId', 'a1');
+    h.fixture.detectChanges();
+    pendingGet(h.backend, '/dashboard/appointments/a1').flush(appointment({ paymentStatus: 'Paid' }));
+    await h.settle();
+    expect(internals(h.fixture)['canRefund']()).toBe(false);
+    expect(h.el.querySelector('.payment-row')?.textContent).not.toContain('Refund');
   });
 
   it('hides Refund from doctors but keeps Mark paid', async () => {

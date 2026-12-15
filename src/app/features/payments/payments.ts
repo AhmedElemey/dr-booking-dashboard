@@ -191,7 +191,10 @@ export class Payments {
 
   private readonly auth = inject(AuthService);
   /** Refunds are for clinic staff only: the API answers 403 to a doctor. */
-  protected readonly canRefund = computed(() => this.auth.role() === 'ClinicStaff');
+  /** The API lets a clinic admin or the visit's own doctor refund; a receptionist would only get a 403. */
+  protected readonly canRefund = computed(
+    () => this.auth.role() === 'ClinicStaff' && this.auth.user()?.isClinicAdmin === true,
+  );
 
   protected readonly statuses = STATUSES;
   protected readonly doctors = signal<Doctor[]>([]);

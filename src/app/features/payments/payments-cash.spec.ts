@@ -35,7 +35,7 @@ describe('cash payments with online payments off', () => {
   });
 
   it('records a cash payment from the appointment dialog', async () => {
-    const h = setupPage(AppointmentDrawer, { role: 'ClinicStaff' });
+    const h = setupPage(AppointmentDrawer, { role: 'ClinicStaff', isClinicAdmin: true });
     h.fixture.componentRef.setInput('appointmentId', 'a1');
     h.fixture.detectChanges();
     answer(h.backend, 'GET', '/dashboard/appointments/a1', appointment());
@@ -63,7 +63,7 @@ describe('cash payments with online payments off', () => {
   });
 
   it('keeps the online deposit rows off while the switch is off', async () => {
-    const h = setupPage(AppointmentDrawer, { role: 'ClinicStaff' });
+    const h = setupPage(AppointmentDrawer, { role: 'ClinicStaff', isClinicAdmin: true });
     h.fixture.componentRef.setInput('appointmentId', 'a1');
     h.fixture.detectChanges();
     answer(
@@ -80,7 +80,7 @@ describe('cash payments with online payments off', () => {
   });
 
   it('shows the deposit rows again when online payments are on', async () => {
-    const h = setupPage(AppointmentDrawer, { role: 'ClinicStaff', features: ['onlinePayments'] });
+    const h = setupPage(AppointmentDrawer, { role: 'ClinicStaff', isClinicAdmin: true, features: ['onlinePayments'] });
     h.fixture.componentRef.setInput('appointmentId', 'a1');
     h.fixture.detectChanges();
     answer(
@@ -95,7 +95,7 @@ describe('cash payments with online payments off', () => {
   });
 
   it('opens the payments screen and lists what the clinic collected', async () => {
-    const h = setupPage(Payments, { role: 'ClinicStaff' });
+    const h = setupPage(Payments, { role: 'ClinicStaff', isClinicAdmin: true });
     h.fixture.detectChanges();
     h.backend.expectOne((r) => r.url.endsWith('/dashboard/doctors')).flush([]);
     h.backend

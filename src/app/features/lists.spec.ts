@@ -74,7 +74,11 @@ describe('Payments', () => {
   });
 
   it('refunds with the reason the desk typed, then reloads', async () => {
-    const h = setupPage(Payments, { role: 'ClinicStaff', dialogResults: ['Wrong amount'] });
+    const h = setupPage(Payments, {
+      role: 'ClinicStaff',
+      isClinicAdmin: true,
+      dialogResults: ['Wrong amount'],
+    });
     h.fixture.detectChanges();
     flushDoctors(h.backend);
     pendingGet(h.backend, '/dashboard/payments').flush([payment('Paid')]);
@@ -88,13 +92,14 @@ describe('Payments', () => {
     expect(h.snackOpen).toHaveBeenCalled();
   });
 
-  it('shows the Refund button to staff but not to doctors', async () => {
-    for (const [role, shown] of [
-      ['ClinicStaff', true],
-      ['Doctor', false],
+  it('shows Refund to the clinic admin only, never to a receptionist or a doctor', async () => {
+    for (const [role, admin, shown] of [
+      ['ClinicStaff', true, true],
+      ['ClinicStaff', false, false],
+      ['Doctor', false, false],
     ] as const) {
       TestBed.resetTestingModule();
-      const h = setupPage(Payments, { role });
+      const h = setupPage(Payments, { role, isClinicAdmin: admin });
       h.fixture.detectChanges();
       flushDoctors(h.backend);
       pendingGet(h.backend, '/dashboard/payments').flush([payment('Paid')]);

@@ -164,4 +164,29 @@ describe('Queue', () => {
       vi.useRealTimers();
     }
   });
+
+  // QA: a patient's name is any length, and the queue is read at a glance. A name that wrapped down the row pushed
+  // the rest of the queue off the screen, so the name takes one line with an ellipsis and keeps the whole name in
+  // its tooltip.
+  it('keeps a very long patient name on one line, with the full name in the tooltip', async () => {
+    const longName =
+      'Mohamed Abdelrahman El-Sayed Ibrahim Mostafa Hassan Ali Abdelaziz El-Sharkawy Ibrahim';
+    const { fixture, req } = await setup();
+    req.flush([entry('a1', 'CheckedIn', 1, longName)]);
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const name = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>(
+      'td[data-label="Patient"] .name',
+    )!;
+    expect(name.textContent!.trim()).toBe(longName);
+    expect(name.getAttribute('title')).toBe(longName);
+    expect(name.classList).toContain('name');
+    // The test DOM does not lay out or apply the component's stylesheet, so the rule that caps the name is what is
+    // asserted here; the browser check on the build measures the row height with a long name.
+    const styles = (Queue as unknown as { ɵcmp: { styles: string[] } }).ɵcmp.styles.join('\n');
+    expect(styles).toContain('.name');
+    expect(styles).toContain('text-overflow: ellipsis');
+    expect(styles).toContain('white-space: nowrap');
+  });
 });

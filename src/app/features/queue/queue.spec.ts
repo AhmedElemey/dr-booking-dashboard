@@ -212,14 +212,24 @@ describe('Queue', () => {
       expect(button.getAttribute('title')).toBe(label);
       expect(button.querySelector('.label')).not.toBeNull();
     }
+    // The heading of that column is pinned with it.
+    expect(el.querySelector('th.actions-cell')).not.toBeNull();
     // The doctor's name is capped rather than allowed to widen the table, and the whole name stays in the tooltip.
     const doctor = el.querySelector<HTMLElement>('td.doctor span')!;
     expect(doctor.getAttribute('title')).toBe('Dr. Amr Hassan');
+    // The times keep their whole value: the checked-in column is the one the pinned cell used to sit on.
+    expect(el.querySelector('td.checked-in')!.textContent!.trim()).toMatch(/^\d{2}:\d{2}$/);
+    expect(el.querySelector('td.time')!.textContent!.trim()).toMatch(/^\d{2}:\d{2}$/);
 
     const styles = (Queue as unknown as { ɵcmp: { styles: string[] } }).ɵcmp.styles.join('\n');
     expect(styles).toContain('position: sticky');
     expect(styles).toContain('inset-inline-end: 0');
     expect(styles).toContain('max-width: 1399px');
+    expect(styles).toContain('max-inline-size: 18ch');
+    // The compiler rewrites the selectors with its encapsulation attribute, so match the class, not the selector.
+    expect(styles).toMatch(/\.time\[/);
+    expect(styles).toMatch(/\.checked-in\[/);
+    expect(styles).toContain('min-inline-size: 108px');
     expect(styles).toContain('text-overflow: ellipsis');
   });
 });

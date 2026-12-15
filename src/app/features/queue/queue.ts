@@ -106,8 +106,10 @@ export const QUEUE_REFRESH_MS = 30_000;
                     <td [attr.data-label]="'agenda.col.phone' | translate">
                       <span class="ltr-text">{{ e.appointment.patient.phone | phone }}</span>
                     </td>
-                    <td [attr.data-label]="'agenda.col.doctor' | translate">
-                      <span dir="auto">{{ e.appointment.doctor.name }}</span>
+                    <td class="doctor" [attr.data-label]="'agenda.col.doctor' | translate">
+                      <span dir="auto" [title]="e.appointment.doctor.name">{{
+                        e.appointment.doctor.name
+                      }}</span>
                     </td>
                     <td [attr.data-label]="'agenda.col.time' | translate">
                       <span class="ltr-text">{{ clinicTime.time(e.appointment.startsAt) }}</span>
@@ -124,45 +126,57 @@ export const QUEUE_REFRESH_MS = 30_000;
                         <span class="muted">-</span>
                       }
                     </td>
-                    <td class="end">
+                    <td class="end actions-cell">
                       @if (e.appointment.status === 'Confirmed') {
                         <button
                           mat-stroked-button
+                          class="row-action"
                           type="button"
+                          [attr.aria-label]="'queue.checkIn' | translate"
+                          [title]="'queue.checkIn' | translate"
                           [disabled]="busyId() === e.appointment.id"
                           (click)="checkIn(e)"
                         >
-                          <mat-icon>how_to_reg</mat-icon>{{ 'queue.checkIn' | translate }}
+                          <mat-icon>how_to_reg</mat-icon><span class="label">{{ 'queue.checkIn' | translate }}</span>
                         </button>
                       }
                       @if (e.appointment.status === 'CheckedIn') {
                         <button
                           mat-stroked-button
+                          class="row-action"
                           type="button"
+                          [attr.aria-label]="'queue.start' | translate"
+                          [title]="'queue.start' | translate"
                           [disabled]="busyId() === e.appointment.id"
                           (click)="start(e)"
                         >
-                          <mat-icon>play_arrow</mat-icon>{{ 'queue.start' | translate }}
+                          <mat-icon>play_arrow</mat-icon><span class="label">{{ 'queue.start' | translate }}</span>
                         </button>
                       }
                       @if (e.appointment.status === 'InProgress') {
                         <button
                           mat-stroked-button
+                          class="row-action"
                           type="button"
+                          [attr.aria-label]="'queue.complete' | translate"
+                          [title]="'queue.complete' | translate"
                           [disabled]="busyId() === e.appointment.id"
                           (click)="complete(e)"
                         >
-                          <mat-icon>check_circle</mat-icon>{{ 'queue.complete' | translate }}
+                          <mat-icon>check_circle</mat-icon><span class="label">{{ 'queue.complete' | translate }}</span>
                         </button>
                       }
                       @if (canNoShow(e)) {
                         <button
                           mat-stroked-button
+                          class="row-action"
                           type="button"
+                          [attr.aria-label]="'queue.noShow' | translate"
+                          [title]="'queue.noShow' | translate"
                           [disabled]="busyId() === e.appointment.id"
                           (click)="noShow(e)"
                         >
-                          <mat-icon>person_off</mat-icon>{{ 'queue.noShow' | translate }}
+                          <mat-icon>person_off</mat-icon><span class="label">{{ 'queue.noShow' | translate }}</span>
                         </button>
                       }
                     </td>
@@ -185,6 +199,41 @@ export const QUEUE_REFRESH_MS = 30_000;
     /* A patient's name is not the point of the queue and can be any length: one line with an ellipsis keeps every
        row the same height, and the full name stays in the tooltip. On a phone the row is a card with the full width
        to itself, so the name wraps there instead of being cut. */
+    /* The doctor's name is one column among eight: it stays on one line so it cannot grow the table, and the whole
+       name stays in its tooltip. */
+    @media (min-width: 701px) {
+      .doctor span {
+        display: inline-block;
+        max-inline-size: 26ch;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        vertical-align: bottom;
+      }
+
+      /* The row actions are the desk's next move, so the column stays at the inline end while the table scrolls
+         sideways - never behind it. */
+      .actions-cell {
+        position: sticky;
+        inset-inline-end: 0;
+        z-index: 1;
+        background: var(--mat-sys-surface-container-lowest);
+        border-inline-start: 1px solid var(--mat-sys-outline-variant);
+      }
+    }
+
+    /* Below 1400px the buttons shrink to their icon, with the word in the tooltip and the accessible name, so the
+       table fits the width it has instead of scrolling. */
+    @media (min-width: 701px) and (max-width: 1399px) {
+      .actions-cell .label {
+        display: none;
+      }
+      .actions-cell .row-action {
+        min-inline-size: 0;
+        padding-inline: 8px;
+      }
+    }
+
     @media (min-width: 701px) {
       .name {
         display: inline-block;

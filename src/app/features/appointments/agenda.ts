@@ -22,6 +22,7 @@ import { addDays, dateRange, startOfWeek } from '../../core/time/clinic-time';
 import { ClinicTime } from '../../core/time/clinic-time.service';
 import { dateTimeToKey, keyToDateTime } from '../../shared/date-key';
 import { StatusChip } from '../../shared/status-chip';
+import { PhonePipe } from '../../shared/phone.pipe';
 import { AppointmentDrawer } from './appointment-drawer';
 
 export const AGENDA_REFRESH_MS = 60_000;
@@ -45,6 +46,7 @@ interface DayGroup {
 @Component({
   selector: 'app-agenda',
   imports: [
+    PhonePipe,
     FormsModule,
     RouterLink,
     MatButton,

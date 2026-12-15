@@ -60,4 +60,14 @@ describe('prescription print', () => {
     expect(recordSubjectName(patient, members, 'unknown')).toBe('Holder');
     expect(recordSubjectName({ phone: '0100' }, [], undefined)).toBe('0100');
   });
+
+  it('prints a patient with no name as a +20 number, isolated from the page direction', () => {
+    const subject = recordSubjectName({ fullName: null, phone: '01012345678' }, [], null);
+    expect(subject).toBe('+201012345678');
+    const html = prescriptionHtml(entry, subject, '1 Dec 2026', 'ar', labels);
+    // The sheet is RTL: a bare number would take the page's direction and drag its + to the wrong end.
+    expect(html).toContain('<dd dir="ltr">+201012345678</dd>');
+    // A name keeps the page's own direction.
+    expect(prescriptionHtml(entry, 'Sara', '1 Dec 2026', 'ar', labels)).toContain('<dd>Sara</dd>');
+  });
 });

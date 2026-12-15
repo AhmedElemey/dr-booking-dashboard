@@ -11,6 +11,7 @@ import { MessagesApi } from '../../core/api/messages.api';
 import { MessageChannel, OutboundMessage, PageResult } from '../../core/api/phase2.models';
 import { ClinicTime } from '../../core/time/clinic-time.service';
 import { DateField } from '../../shared/date-field';
+import { PhonePipe } from '../../shared/phone.pipe';
 
 const CHANNELS: MessageChannel[] = ['Push', 'Sms', 'WhatsApp'];
 
@@ -18,6 +19,7 @@ const CHANNELS: MessageChannel[] = ['Push', 'Sms', 'WhatsApp'];
 @Component({
   selector: 'app-messages',
   imports: [
+    PhonePipe,
     DateField,
     FormsModule,
     MatIconButton,
@@ -93,7 +95,7 @@ const CHANNELS: MessageChannel[] = ['Push', 'Sms', 'WhatsApp'];
                       }}</span>
                     </td>
                     <td [attr.data-label]="'messages.to' | translate">
-                      <span class="ltr-text">{{ m.to }}</span>
+                      <span class="ltr-text">{{ m.to | phone }}</span>
                     </td>
                     <td [attr.data-label]="'messages.kind' | translate">{{ kindLabel(m.kind) }}</td>
                     <td class="body" [attr.data-label]="'messages.body' | translate">

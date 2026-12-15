@@ -22,7 +22,7 @@
       <dd>
         <div dir="auto">{{ a.patient.fullName || '-' }}</div>
         @if (a.patient.phone) {
-          <a class="ltr-text" [href]="'tel:' + a.patient.phone">{{ a.patient.phone }}</a>
+          <a class="ltr-text" [href]="'tel:' + (a.patient.phone | phone)">{{ a.patient.phone | phone }}</a>
         }
       </dd>
 
@@ -35,7 +35,7 @@
                 : {
                     name: m.fullName,
                     relation: ('family.relation.' + m.relation | translate),
-                    booker: a.patient.fullName || a.patient.phone,
+                    booker: a.patient.fullName || isolatePhone(a.patient.phone),
                   }
           }}
         </dd>

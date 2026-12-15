@@ -1,4 +1,5 @@
 import { RecordEntry } from '../../core/api/phase2.models';
+import { displayPhone, isPhoneText } from '../../core/format/phone';
 
 /** Who a record is about: the family member it belongs to, else the account holder. */
 export function recordSubjectName(
@@ -10,7 +11,7 @@ export function recordSubjectName(
     const member = members.find((m) => m.id === familyMemberId);
     if (member?.fullName) return member.fullName;
   }
-  return patient?.fullName || patient?.phone || '';
+  return patient?.fullName || displayPhone(patient?.phone);
 }
 
 export interface PrescriptionLabels {
@@ -69,7 +70,7 @@ export function prescriptionHtml(
 ${clinicName ? `<div class="clinic">${escapeHtml(clinicName)}</div>` : ''}
 <h1>${escapeHtml(labels.title)}</h1>
 <dl class="meta">
-  <dt>${escapeHtml(labels.patient)}</dt><dd>${escapeHtml(patientName)}</dd>
+  <dt>${escapeHtml(labels.patient)}</dt><dd${isPhoneText(patientName) ? ' dir="ltr"' : ''}>${escapeHtml(patientName)}</dd>
   <dt>${escapeHtml(labels.doctor)}</dt><dd>${escapeHtml(doctor)}</dd>
   <dt>${escapeHtml(labels.date)}</dt><dd>${escapeHtml(dateText)}</dd>
 </dl>

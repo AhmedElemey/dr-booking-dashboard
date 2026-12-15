@@ -6,6 +6,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 
 import { TeamApi } from '../../core/api/team.api';
 import { LinkableMembership, StaffMember } from '../../core/api/team.models';
+import { PhonePipe } from '../../shared/phone.pipe';
 
 export interface StaffLinkDialogData {
   member: StaffMember;
@@ -14,7 +15,7 @@ export interface StaffLinkDialogData {
 /** Point a staff record at the account this person signs in with. Closes with the linked record. */
 @Component({
   selector: 'app-staff-link-dialog',
-  imports: [MatDialogModule, MatButton, MatProgressBar, TranslatePipe],
+  imports: [PhonePipe,MatDialogModule, MatButton, MatProgressBar, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <h2 mat-dialog-title>{{ 'team.linkTitle' | translate }}</h2>
@@ -36,7 +37,7 @@ export interface StaffLinkDialogData {
                 (click)="choose(p)"
               >
                 <span dir="auto">{{ p.fullName || '-' }}</span>
-                <span class="ltr-text muted">{{ p.phone }}</span>
+                <span class="ltr-text muted">{{ p.phone | phone }}</span>
                 <span class="pill info">{{ 'roles.' + p.role | translate }}</span>
               </button>
             </li>

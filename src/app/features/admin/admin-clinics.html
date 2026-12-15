@@ -33,7 +33,7 @@
             </td>
             <td>{{ c.city }}</td>
             <td>
-              <span class="ltr-text">{{ c.phone }}</span>
+              <span class="ltr-text">{{ c.phone | phone }}</span>
             </td>
             <td>
               <span class="ltr-text">{{ c.timezone }}</span>
@@ -89,7 +89,7 @@
             <div>
               <strong dir="auto">{{ u.fullName }}</strong>
               <span class="muted"> · {{ 'roles.' + u.role | translate }} · {{ u.clinicName }}</span>
-              <div class="ltr-text muted">{{ u.phone }}</div>
+              <div class="ltr-text muted">{{ u.phone | phone }}</div>
             </div>
             <mat-slide-toggle [checked]="u.isActive" (change)="setUserActive(u, $event.checked)">
               {{ 'admin.col.active' | translate }}

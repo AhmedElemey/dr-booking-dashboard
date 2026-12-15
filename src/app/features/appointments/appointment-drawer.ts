@@ -28,6 +28,7 @@ import { FeaturesService } from '../../core/config/features.service';
 import { egp } from '../../core/util/format';
 import { Rating } from '../../shared/rating';
 import { ToastService } from '../../core/http/toast.service';
+import { isolatePhone } from '../../core/format/phone';
 import { Clock } from '../../core/time/clock';
 import { addDays, todayKey } from '../../core/time/clinic-time';
 import { ClinicTime } from '../../core/time/clinic-time.service';
@@ -36,6 +37,7 @@ import { ConfirmDialog, ConfirmDialogData } from '../../shared/confirm-dialog';
 import { Drawer } from '../../shared/drawer';
 import { SlotPicker } from '../../shared/slot-picker';
 import { StatusChip } from '../../shared/status-chip';
+import { PhonePipe } from '../../shared/phone.pipe';
 import { availableActions } from './appointment-actions';
 
 /** Only https links are opened (the host link comes from the API; defence in depth). */
@@ -53,6 +55,7 @@ type Mode = 'view' | 'cancel' | 'reschedule' | 'reject' | 'correct';
 @Component({
   selector: 'app-appointment-drawer',
   imports: [
+    PhonePipe,
     FormsModule,
     MatButton,
     MatFormField,
@@ -82,6 +85,8 @@ export class AppointmentDrawer implements OnInit {
   private readonly auth = inject(AuthService);
   protected readonly features = inject(FeaturesService);
   protected readonly clinicTime = inject(ClinicTime);
+  /** A number inside a translated sentence has no element to isolate it, so it carries its own isolate characters. */
+  protected readonly isolatePhone = isolatePhone;
 
   readonly appointmentId = input.required<string>();
   /** Emitted after any successful change so the parent can refresh its list. */

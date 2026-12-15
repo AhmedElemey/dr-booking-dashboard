@@ -32,6 +32,7 @@ import { LanguageService } from '../../core/i18n/language.service';
 import { localized } from '../../core/i18n/localized';
 import { ClinicTime } from '../../core/time/clinic-time.service';
 import { ConfirmDialog } from '../../shared/confirm-dialog';
+import { PhonePipe } from '../../shared/phone.pipe';
 
 const CHANNELS: RecallChannel[] = ['Auto', 'Sms', 'WhatsApp', 'Push'];
 
@@ -240,7 +241,7 @@ export class CampaignDialog {
 /** Audience preview: how many patients would get the message, and a sample. */
 @Component({
   selector: 'app-recall-preview-dialog',
-  imports: [MatDialogModule, MatButton, TranslatePipe],
+  imports: [PhonePipe, MatDialogModule, MatButton, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <h2 mat-dialog-title>{{ 'recall.previewTitle' | translate: { name: data.name } }}</h2>
@@ -270,7 +271,7 @@ export class CampaignDialog {
                       </span>
                     </td>
                     <td [attr.data-label]="'agenda.col.phone' | translate">
-                      <span class="ltr-text">{{ s.phone }}</span>
+                      <span class="ltr-text">{{ s.phone | phone }}</span>
                     </td>
                     <td [attr.data-label]="'patients.lastVisit' | translate">
                       {{ s.lastVisitAt ? clinicTime.date(s.lastVisitAt) : '-' }}

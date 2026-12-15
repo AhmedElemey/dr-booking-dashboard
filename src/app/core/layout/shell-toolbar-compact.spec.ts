@@ -1,7 +1,9 @@
 import { BreakpointObserver } from '@angular/cdk/layout';
+import { TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
 
 import { setupPage } from '../../../testing/phase2';
+import { AuthService } from '../auth/auth.service';
 import { Shell } from './shell';
 
 describe('Shell toolbar on a phone-width screen', () => {
@@ -33,5 +35,20 @@ describe('Shell toolbar on a phone-width screen', () => {
     const { el } = await render(false);
     expect(el.querySelector('.user-name')!.textContent).toContain('Test User');
     expect(el.querySelector('app-language-toggle button')!.textContent).toContain('العربية');
+  });
+
+  // An account with no name yet is known by its number, and that number reads like every other one in the dashboard.
+  it('shows a locally typed number in the top bar as +20, isolated LTR', async () => {
+    const harness = setupPage(Shell, { role: 'ClinicStaff', providers: [screen(false)] });
+    TestBed.inject(AuthService).user.update((u) => ({
+      ...u!,
+      fullName: null,
+      phone: '01012345678',
+    }));
+    await harness.settle();
+
+    const name = harness.el.querySelector<HTMLElement>('.user-name')!;
+    expect(name.textContent!.trim()).toBe('+201012345678');
+    expect(name.classList).toContain('ltr-text');
   });
 });

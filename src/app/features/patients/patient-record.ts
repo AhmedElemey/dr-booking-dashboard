@@ -29,6 +29,7 @@ import { ToastService } from '../../core/http/toast.service';
 import { saveBlob } from '../../core/util/download';
 import { ClinicTime } from '../../core/time/clinic-time.service';
 import { ConfirmDialog } from '../../shared/confirm-dialog';
+import { PhonePipe } from '../../shared/phone.pipe';
 import { StatusChip } from '../../shared/status-chip';
 import { DentalChart } from './dental-chart';
 import { LanguageService } from '../../core/i18n/language.service';
@@ -75,6 +76,7 @@ const ACCESS_ICONS: Record<string, string> = {
 @Component({
   selector: 'app-patient-record',
   imports: [
+    PhonePipe,
     ReactiveFormsModule,
     RouterLink,
     MatButton,
@@ -98,13 +100,15 @@ const ACCESS_ICONS: Record<string, string> = {
           <mat-icon class="mirror">arrow_back</mat-icon>
         </a>
         <h1>
-          {{
-            detail()?.patient?.fullName ||
-              detail()?.patient?.phone ||
-              ('patients.record' | translate)
-          }}
+          @if (detail()?.patient?.fullName) {
+            <span dir="auto">{{ detail()?.patient?.fullName }}</span>
+          } @else if (detail()?.patient?.phone) {
+            <span class="ltr-text">{{ detail()?.patient?.phone | phone }}</span>
+          } @else {
+            {{ 'patients.record' | translate }}
+          }
           @if (detail(); as d) {
-            <span class="phone ltr-text muted">{{ d.patient.phone }}</span>
+            <span class="phone ltr-text muted">{{ d.patient.phone | phone }}</span>
           }
           @if (detail()?.noShowCount; as noShows) {
             @if (noShows > 0) {

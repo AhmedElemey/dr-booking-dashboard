@@ -201,4 +201,49 @@ describe('Agenda', () => {
     const offered = (fixture.componentInstance as unknown as { doctors: () => { id: string }[] }).doctors();
     expect(offered.map((d) => d.id)).toEqual(['d1']);
   });
+
+  // The agenda is where the desk reads a number before phoning the patient, so it shows the same +20 form the rest of
+  // the dashboard does, in a run of its own inside the Arabic page.
+  it('shows a locally typed patient number as +20, isolated LTR', async () => {
+    TestBed.configureTestingModule({
+      imports: [Agenda],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideTestTranslations('en'),
+        provideFixedClock('2026-11-03T01:30:00'),
+      ],
+    });
+    const backend = TestBed.inject(HttpTestingController);
+    const fixture = TestBed.createComponent(Agenda);
+    fixture.detectChanges();
+    await new Promise((r) => setTimeout(r, 0)); // the 60s poll timer fires immediately once
+    fixture.detectChanges();
+
+    backend.expectOne(`${API_ROOT}/dashboard/doctors`).flush([]);
+    backend
+      .expectOne((r) => r.url === `${API_ROOT}/dashboard/appointments/deletion-notices`)
+      .flush([]);
+    backend.expectOne((r) => r.url === `${API_ROOT}/dashboard/appointments`).flush({
+      items: [
+        {
+          ...row('1', '2026-11-03T07:00:00Z', 'Confirmed'),
+          patient: { id: 'p', fullName: 'Ali', phone: '01012345678' },
+        },
+      ],
+      page: 1,
+      pageSize: 100,
+      totalCount: 1,
+    });
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const cell = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>(
+      'td[data-label="Phone"] span',
+    )!;
+    expect(cell.textContent!.trim()).toBe('+201012345678');
+    expect(cell.classList).toContain('ltr-text');
+    fixture.destroy();
+  });
 });

@@ -19,11 +19,13 @@ import { localized } from '../../core/i18n/localized';
 import { ClinicTime } from '../../core/time/clinic-time.service';
 import { ConfirmDialog } from '../../shared/confirm-dialog';
 import { DateField } from '../../shared/date-field';
+import { PhonePipe } from '../../shared/phone.pipe';
 
 /** holidayCalendar: clinic closed days by year, Egyptian public-holiday import, conflict warning. */
 @Component({
   selector: 'app-holidays',
   imports: [
+    PhonePipe,
     DateField,
     ReactiveFormsModule,
     MatButton,
@@ -85,7 +87,13 @@ import { DateField } from '../../shared/date-field';
               @for (a of c.list; track a.id) {
                 <li>
                   <span class="ltr-text">{{ clinicTime.time(a.startsAt, a.timezone) }}</span>
-                  · <span dir="auto">{{ a.patient.fullName || a.patient.phone }}</span> ·
+                  ·
+                  @if (a.patient.fullName) {
+                    <span dir="auto">{{ a.patient.fullName }}</span>
+                  } @else {
+                    <span class="ltr-text">{{ a.patient.phone | phone }}</span>
+                  }
+                  ·
                   <span dir="auto">{{ a.doctor.name }}</span>
                 </li>
               }

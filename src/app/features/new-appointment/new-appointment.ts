@@ -26,10 +26,12 @@ import { LanguageService } from '../../core/i18n/language.service';
 import { localized } from '../../core/i18n/localized';
 import { addDays } from '../../core/time/clinic-time';
 import { ClinicTime } from '../../core/time/clinic-time.service';
+import { isolatePhone } from '../../core/format/phone';
 import { Clock } from '../../core/time/clock';
 import { futureSlots } from '../../core/time/future-slots';
 import { egyptPhoneValidator, normalizeEgyptPhone } from '../../core/validators/phone';
 import { SlotPicker } from '../../shared/slot-picker';
+import { PhonePipe } from '../../shared/phone.pipe';
 
 const LOOKAHEAD_DAYS = 14;
 
@@ -37,6 +39,7 @@ const LOOKAHEAD_DAYS = 14;
 @Component({
   selector: 'app-new-appointment',
   imports: [
+    PhonePipe,
     ReactiveFormsModule,
     RouterLink,
     MatButton,
@@ -66,6 +69,8 @@ export class NewAppointment {
   private readonly clock = inject(Clock);
   protected readonly features = inject(FeaturesService);
   protected readonly clinicTime = inject(ClinicTime);
+  /** A number inside a translated sentence has no element to isolate it, so it carries its own isolate characters. */
+  protected readonly isolatePhone = isolatePhone;
 
   protected readonly doctors = signal<Doctor[]>([]);
   protected readonly services = signal<Service[]>([]);

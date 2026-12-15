@@ -12,6 +12,7 @@ describe('Shell navigation (phase 2)', () => {
     preferredLanguage: 'en',
     clinicId: 'c1',
     isClinicAdmin,
+    doctorId: role === 'Doctor' ? 'd1' : null,
   });
   const links = (role: string, on: string[] = [], isClinicAdmin = false) => {
     const h = setupPage(Shell, { features: on });
@@ -121,6 +122,19 @@ describe('Shell navigation (phase 2)', () => {
       expect(l).not.toContain(path);
     }
     expect(l).toContain('/agenda');
+  });
+
+  // #80: he keeps "My profile" and gets the clinic's doctors list beside it; a plain doctor keeps only his profile.
+  it('gives a doctor who owns the clinic the doctors list as well as his profile', () => {
+    const l = links('Doctor', [...PHASE2_FEATURE_KEYS], true);
+    expect(l).toContain('/doctors/d1');
+    expect(l).toContain('/doctors');
+  });
+
+  it('keeps a plain doctor on his own profile only', () => {
+    const l = links('Doctor', [...PHASE2_FEATURE_KEYS], false);
+    expect(l).toContain('/doctors/d1');
+    expect(l).not.toContain('/doctors');
   });
 
   it('turns a single page on with its own switch only', () => {

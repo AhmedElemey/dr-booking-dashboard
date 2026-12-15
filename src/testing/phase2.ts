@@ -39,6 +39,8 @@ export interface SetupOptions {
   role?: Role;
   /** Whether a ClinicStaff user is the clinic admin (default: yes, as the seeded test admin is). */
   isClinicAdmin?: boolean;
+  /** The doctor row behind a Doctor account, when the page needs one. */
+  doctorId?: string;
 }
 
 /** Creates a component with HTTP, translations, a fixed clock and stubbed dialogs and toasts. */
@@ -78,6 +80,7 @@ export function setupPage<T>(component: Type<T>, options: SetupOptions = {}): Ha
       isClinicAdmin: options.isClinicAdmin,
       preferredLanguage: 'en',
       clinicId: 'c1',
+      doctorId: options.doctorId ?? null,
     });
   }
   const backend = TestBed.inject(HttpTestingController);

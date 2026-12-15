@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 
 import { provideFixedClock, provideTestTranslations } from '../../../testing/test-providers';
+import { AuthService } from '../../core/auth/auth.service';
 import { DashboardAppointment } from '../../core/api/models';
 import { API_ROOT } from '../../core/config/api-url';
 import { Agenda } from './agenda';
@@ -84,6 +85,86 @@ describe('Agenda', () => {
     fixture.destroy();
     backend.verify();
   });
+  // #80: an owner-doctor's agenda is the clinic's, starting on his own column. He can clear the filter to see it all,
+  // and a plain doctor keeps the plain default.
+  it('starts a doctor who owns the clinic on his own column, and lets him clear it', async () => {
+    TestBed.configureTestingModule({
+      imports: [Agenda],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideTestTranslations('en'),
+        provideFixedClock('2026-11-03T01:30:00'),
+      ],
+    });
+    TestBed.inject(AuthService).user.set({
+      id: 'u-doc',
+      phone: '+201000000011',
+      fullName: 'Dr. Amr',
+      role: 'Doctor',
+      isClinicAdmin: true,
+      preferredLanguage: 'en',
+      clinicId: 'c1',
+      doctorId: 'd1',
+    });
+    const backend = TestBed.inject(HttpTestingController);
+    const fixture = TestBed.createComponent(Agenda);
+    fixture.detectChanges();
+    await new Promise((r) => setTimeout(r, 0));
+    fixture.detectChanges();
+
+    const state = fixture.componentInstance as unknown as {
+      doctorId: (() => string) & { set: (v: string) => void };
+    };
+    expect(state.doctorId()).toBe('d1');
+
+    // The first list request already asks for his column.
+    backend.expectOne(`${API_ROOT}/dashboard/doctors`).flush([]);
+    backend.expectOne((r) => r.url === `${API_ROOT}/dashboard/appointments/deletion-notices`).flush([]);
+    const req = backend.expectOne((r) => r.url === `${API_ROOT}/dashboard/appointments`);
+    expect(req.request.params.get('doctorId')).toBe('d1');
+    req.flush({ items: [], total: 0 });
+
+    // Clearing the filter asks for the whole clinic.
+    state.doctorId.set('');
+    // The query signal reaches the stream a task later, and the request itself starts on the next timer tick.
+    await new Promise((r) => setTimeout(r, 0));
+    await new Promise((r) => setTimeout(r, 0));
+    fixture.detectChanges();
+    const all = backend.expectOne((r) => r.url === `${API_ROOT}/dashboard/appointments`);
+    expect(all.request.params.has('doctorId')).toBe(false);
+    all.flush({ items: [], total: 0 });
+    fixture.destroy();
+    backend.verify();
+  });
+
+  it('leaves a plain doctor on the plain default', async () => {
+    TestBed.configureTestingModule({
+      imports: [Agenda],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideTestTranslations('en'),
+        provideFixedClock('2026-11-03T01:30:00'),
+      ],
+    });
+    TestBed.inject(AuthService).user.set({
+      id: 'u-doc',
+      phone: '+201000000012',
+      fullName: 'Dr. Sara',
+      role: 'Doctor',
+      isClinicAdmin: false,
+      preferredLanguage: 'en',
+      clinicId: 'c1',
+      doctorId: 'd2',
+    });
+    const fixture = TestBed.createComponent(Agenda);
+    fixture.detectChanges();
+    expect((fixture.componentInstance as unknown as { doctorId: () => string }).doctorId()).toBe('');
+  });
+
   it('keeps unpublished doctors out of the doctor filter (QC-03)', async () => {
     TestBed.configureTestingModule({
       imports: [Agenda],

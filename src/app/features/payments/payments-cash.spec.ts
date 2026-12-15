@@ -27,6 +27,22 @@ describe('cash payments with online payments off', () => {
     ...over,
   });
 
+  // #80: the refund button follows the membership's admin flag, so a doctor who owns the clinic gets it and a plain
+  // doctor does not - the same rule the API applies.
+  it('offers the refund to a doctor who owns the clinic', () => {
+    const h = setupPage(Payments, { role: 'Doctor', isClinicAdmin: true });
+    expect((h.fixture.componentInstance as unknown as { canRefund: () => boolean }).canRefund()).toBe(
+      true,
+    );
+  });
+
+  it('keeps the refund away from a plain doctor', () => {
+    const h = setupPage(Payments, { role: 'Doctor', isClinicAdmin: false });
+    expect((h.fixture.componentInstance as unknown as { canRefund: () => boolean }).canRefund()).toBe(
+      false,
+    );
+  });
+
   it('is a staff route, not a feature-gated one', () => {
     const payments = (routes[2].children ?? []).find((r) => r.path === 'payments');
     expect(payments).toBeTruthy();

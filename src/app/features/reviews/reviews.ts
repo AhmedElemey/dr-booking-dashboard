@@ -246,8 +246,11 @@ export class Reviews {
   private readonly doctorsApi = inject(DoctorsApi);
   private readonly toast = inject(ToastService);
   private readonly auth = inject(AuthService);
-  /** Hide and publish are for clinic staff; doctors can only reply. */
-  protected readonly canModerate = computed(() => this.auth.role() === 'ClinicStaff');
+  /** Hide and publish are for clinic staff; a plain doctor can only reply. A doctor who owns the clinic is the
+   *  clinic's admin, so he moderates too (#80). */
+  protected readonly canModerate = computed(
+    () => this.auth.role() === 'ClinicStaff' || this.auth.isClinicAdmin(),
+  );
   private readonly languages = inject(LanguageService);
   protected readonly clinicTime = inject(ClinicTime);
 

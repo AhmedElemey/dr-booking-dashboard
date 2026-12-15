@@ -42,12 +42,13 @@ async function open(
   extra: object = {},
   role: Role = 'ClinicStaff',
   dialogResults: unknown[] = [],
+  clinicAdmin = role === 'ClinicStaff',
 ) {
   const h = setupPage(AppointmentDrawer, {
     features,
     role,
     dialogResults,
-    isClinicAdmin: role === 'ClinicStaff',
+    isClinicAdmin: clinicAdmin,
   });
   h.fixture.componentRef.setInput('appointmentId', 'a1');
   h.fixture.detectChanges();
@@ -153,6 +154,13 @@ describe('AppointmentDrawer phase 2 blocks', () => {
     await h.settle();
     expect(internals(h.fixture)['canRefund']()).toBe(false);
     expect(h.el.querySelector('.payment-row')?.textContent).not.toContain('Refund');
+  });
+
+  // #80: the refund is the clinic admin's, and the membership flag decides - a doctor who owns the clinic is one.
+  it('offers the refund to a doctor who owns the clinic', async () => {
+    const h = await open(['onlinePayments'], { paymentStatus: 'Paid' }, 'Doctor', [], true);
+    expect(internals(h.fixture)['canRefund']()).toBe(true);
+    expect(h.el.querySelector('.payment-row')?.textContent).toContain('Refund');
   });
 
   it('hides Refund from doctors but keeps Mark paid', async () => {

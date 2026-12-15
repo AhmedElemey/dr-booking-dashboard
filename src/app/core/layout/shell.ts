@@ -116,6 +116,19 @@ export class Shell implements OnInit {
         link: user.role === 'Doctor' && user.doctorId ? `/doctors/${user.doctorId}` : '/doctors',
         roles: STAFF_ROLES,
       },
+      // A doctor who owns the clinic manages the clinic's doctors, so he keeps "My profile" and gets the list
+      // beside it (#80). A plain doctor sees only his own profile, as before.
+      ...(user.role === 'Doctor' && this.auth.isClinicAdmin()
+        ? [
+            {
+              labelKey: 'nav.doctors',
+              icon: 'groups',
+              group: 'schedule',
+              link: '/doctors',
+              roles: STAFF_ROLES,
+            } satisfies NavItem,
+          ]
+        : []),
       {
         labelKey: 'nav.waitingList',
         icon: 'hourglass_top',

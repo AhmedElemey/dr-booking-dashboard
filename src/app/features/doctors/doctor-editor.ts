@@ -81,7 +81,9 @@ export class DoctorEditor {
   /** insurance: all clinic providers (staff only) and the ids this doctor accepts. */
   protected readonly providers = signal<InsuranceProvider[]>([]);
   protected readonly acceptedIds = signal<string[]>([]);
-  protected readonly canEditInsurance = computed(() => this.auth.role() === 'ClinicStaff');
+  protected readonly canEditInsurance = computed(
+    () => this.auth.role() === 'ClinicStaff' || this.auth.isClinicAdmin(),
+  );
   /** Reception is clinic staff without the clinic-admin flag: it reads a doctor but changes nothing on him. */
   protected readonly isReception = computed(
     () => this.auth.role() === 'ClinicStaff' && this.auth.user()?.isClinicAdmin !== true,
@@ -89,7 +91,7 @@ export class DoctorEditor {
   /** A doctor may edit his own bio and specialty; the fee, the name, the years and the published flag are his clinic
    *  admin's, so those controls are read-only for him instead of answering a 403 after he fills them in. */
   protected readonly basicsLocked = computed(
-    () => this.auth.role() === 'Doctor' || this.isReception(),
+    () => (this.auth.role() === 'Doctor' && !this.auth.isClinicAdmin()) || this.isReception(),
   );
   /** The clinic admin, as on every other admin-only screen. */
   protected readonly isClinicAdmin = computed(() => this.auth.user()?.isClinicAdmin === true);

@@ -73,6 +73,25 @@ describe('Doctor editor permissions', () => {
     expect(form(h).controls['offersVideo'].disabled).toBe(false);
   });
 
+  // #80: a doctor who owns the clinic takes the admin path - the fee, the name, publishing and the insurance tab -
+  // while the plain doctor keeps the read-only path below.
+  it('gives a doctor who owns the clinic the admin fields and the insurance tab', async () => {
+    const h = render('Doctor', true);
+    await h.settle();
+
+    const internals = h.fixture.componentInstance as unknown as {
+      basicsLocked: () => boolean;
+      canEditInsurance: () => boolean;
+      isReception: () => boolean;
+    };
+    expect(internals.basicsLocked()).toBe(false);
+    expect(internals.canEditInsurance()).toBe(true);
+    expect(internals.isReception()).toBe(false);
+    expect(field(h.el, 'consultationFeeEgp')?.hasAttribute('readonly')).toBe(false);
+    expect(field(h.el, 'nameAr')?.hasAttribute('readonly')).toBe(false);
+    expect(form(h).controls['offersVideo'].disabled).toBe(false);
+  });
+
   it("makes a doctor's fee, name and years read-only but keeps his save button", async () => {
     const h = render('Doctor');
     await h.settle();
@@ -86,6 +105,13 @@ describe('Doctor editor permissions', () => {
     // The backend refuses a doctor's change to the video switch since #112, so it is locked like the fee and the name
     // instead of answering 403 after he flips it.
     expect(form(h).controls['offersVideo'].disabled).toBe(true);
+    // And no insurance editing: that is the clinic admin's, and a plain doctor is not one.
+    const internals = h.fixture.componentInstance as unknown as {
+      canEditInsurance: () => boolean;
+      basicsLocked: () => boolean;
+    };
+    expect(internals.basicsLocked()).toBe(true);
+    expect(internals.canEditInsurance()).toBe(false);
   });
 
   // Coupons, recall campaigns and doctor services became the clinic admin's on the API (backend #135), so the price

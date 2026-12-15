@@ -5,7 +5,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { MatFormField, MatHint, MatLabel } from '@angular/material/form-field';
 import { MatIcon } from '@angular/material/icon';
 import { MatInput } from '@angular/material/input';
-import { MatPaginator, PageEvent } from '@angular/material/paginator';
+import { MatPaginator, MatPaginatorIntl, PageEvent } from '@angular/material/paginator';
 import { MatProgressBar } from '@angular/material/progress-bar';
 import { MatSlideToggle } from '@angular/material/slide-toggle';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -20,6 +20,7 @@ import { localized } from '../../core/i18n/localized';
 import { ClinicDialog } from './clinic-dialog';
 import { FeaturesDialog } from './features-dialog';
 import { UserDialog } from './user-dialog';
+import { LocalizedPaginatorIntl } from '../../core/i18n/paginator-intl';
 import { PhonePipe } from '../../shared/phone.pipe';
 
 /** Platform admin: clinics list with create / activate, plus account creation and deactivation. */
@@ -40,6 +41,10 @@ import { PhonePipe } from '../../shared/phone.pipe';
     TranslatePipe,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  // The paginator's labels and range follow the dashboard's language. Provided here, in this screen's own lazy chunk,
+  // rather than in app.config: the material/paginator entry point brings the component, its page-size select, the
+  // form field and the overlay with it, and in app.config that landed in the initial bundle for every screen.
+  providers: [{ provide: MatPaginatorIntl, useClass: LocalizedPaginatorIntl }],
   templateUrl: './admin-clinics.html',
   styleUrl: './admin-clinics.scss',
 })

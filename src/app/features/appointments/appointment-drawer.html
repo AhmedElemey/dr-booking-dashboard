@@ -35,7 +35,7 @@
                 : {
                     name: m.fullName,
                     relation: ('family.relation.' + m.relation | translate),
-                    booker: a.patient.fullName || (a.patient.phone | phone),
+                    booker: a.patient.fullName || isolatePhone(a.patient.phone),
                   }
           }}
         </dd>

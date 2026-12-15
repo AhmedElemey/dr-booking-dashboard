@@ -1,4 +1,4 @@
-import { displayPhone, isPhoneText } from './phone';
+import { displayPhone, isolatePhone, isPhoneText } from './phone';
 
 describe('displayPhone', () => {
   it('shows an Egyptian mobile in the +20 form however it was stored or typed', () => {
@@ -30,5 +30,13 @@ describe('displayPhone', () => {
     expect(isPhoneText('Nour 2')).toBe(false);
     expect(isPhoneText('')).toBe(false);
     expect(isPhoneText(null)).toBe(false);
+  });
+
+  it('isolates a number that has to sit inside a sentence', () => {
+    // U+2066 LEFT-TO-RIGHT ISOLATE around the number, U+2069 POP DIRECTIONAL ISOLATE after it.
+    expect(isolatePhone('01012345678')).toBe('\u2066+201012345678\u2069');
+    expect(isolatePhone('+201012345678')).toBe('\u2066+201012345678\u2069');
+    expect(isolatePhone(null)).toBe('');
+    expect(isolatePhone('')).toBe('');
   });
 });

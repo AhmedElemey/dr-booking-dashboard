@@ -113,7 +113,7 @@
 
         @if (existingPatient(); as known) {
           <p class="muted existing-patient" role="status">
-            {{ 'newAppointment.existingPatient' | translate: { name: known.fullName || (known.phone | phone) } }}
+            {{ 'newAppointment.existingPatient' | translate: { name: known.fullName || isolatePhone(known.phone) } }}
           </p>
         }
 

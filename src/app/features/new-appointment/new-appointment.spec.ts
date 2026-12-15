@@ -215,4 +215,33 @@ describe('NewAppointment', () => {
     )!;
     expect(shown.textContent!.trim()).toBe('+201012345678');
   });
+
+  // Review on #84: the same for the hint that names the patient a number already belongs to.
+  it('isolates the number when the hint falls back to it', async () => {
+    TestBed.configureTestingModule({
+      imports: [NewAppointment],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideTestTranslations('en'),
+        provideFixedClock('2026-11-24T12:30:00'),
+      ],
+    });
+    const backend = TestBed.inject(HttpTestingController);
+    const fixture = TestBed.createComponent(NewAppointment);
+    fixture.detectChanges();
+
+    backend.expectOne(`${API_ROOT}/dashboard/doctors`).flush([doctor]);
+    await fixture.whenStable();
+    backend.expectOne((r) => r.url === `${API_ROOT}/dashboard/doctors/d1/slots`).flush([]);
+    backend.expectOne(`${API_ROOT}/dashboard/doctors/d1/services`).flush([]);
+    await fixture.whenStable();
+
+    fixture.componentInstance['existingPatient'].set({ fullName: '', phone: '+201012345678' });
+    fixture.detectChanges();
+
+    const hint = (fixture.nativeElement as HTMLElement).querySelector('.existing-patient')!;
+    expect(hint.textContent).toContain('\u2066+201012345678\u2069');
+  });
 });

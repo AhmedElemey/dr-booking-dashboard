@@ -7,6 +7,7 @@ import en from '../../../../public/i18n/en.json';
 import { provideFixedClock, provideTestTranslations } from '../../../testing/test-providers';
 import { CurrentUser, DashboardAppointment } from '../../core/api/models';
 import { AuthService } from '../../core/auth/auth.service';
+import { FeaturesService } from '../../core/config/features.service';
 import { API_ROOT } from '../../core/config/api-url';
 import { AppointmentDrawer } from './appointment-drawer';
 
@@ -44,7 +45,12 @@ class Host {
 describe('AppointmentDrawer', () => {
   let backend: HttpTestingController;
 
-  async function open(now: string, a: DashboardAppointment, user: CurrentUser = clinicAdmin) {
+  async function open(
+    now: string,
+    a: DashboardAppointment,
+    user: CurrentUser = clinicAdmin,
+    features: string[] = [],
+  ) {
     TestBed.configureTestingModule({
       imports: [Host],
       providers: [
@@ -55,6 +61,13 @@ describe('AppointmentDrawer', () => {
       ],
     });
     backend = TestBed.inject(HttpTestingController);
+    if (features.length) {
+      const service = TestBed.inject(FeaturesService);
+      service.features.update((f) => ({
+        ...f,
+        ...Object.fromEntries(features.map((k) => [k, true])),
+      }));
+    }
     TestBed.inject(AuthService).user.set(user);
     const fixture = TestBed.createComponent(Host);
     fixture.detectChanges();
@@ -307,5 +320,21 @@ describe('AppointmentDrawer', () => {
     expect(link.textContent!.trim()).toBe('+201012345678');
     expect(link.getAttribute('href')).toBe('tel:+201012345678');
     expect(link.classList).toContain('ltr-text');
+  });
+
+  // Review on #84: inside the "booked for a family member" sentence the number has no element of its own, so the
+  // sentence's direction put the + at the end of it in Arabic. The number now carries its own isolate characters.
+  it('isolates the number when the sentence names the booker by phone', async () => {
+    const { el } = await open(
+      '2026-11-02T08:00:00',
+      appointment({
+        patient: { id: 'p1', fullName: null, phone: '01012345678' },
+        familyMember: { id: 'fm1', fullName: 'Omar', relation: 'Child' },
+      }),
+      clinicAdmin,
+      ['familyAccounts'],
+    );
+    const line = el.querySelector('.family')!;
+    expect(line.textContent).toContain('\u2066+201012345678\u2069');
   });
 });

@@ -20,3 +20,17 @@ export function displayPhone(phone: string | null | undefined): string {
 export function isPhoneText(value: string | null | undefined): boolean {
   return /^\+?\d[\d\s-]{6,}$/.test((value ?? '').trim());
 }
+
+/** U+2066 LEFT-TO-RIGHT ISOLATE and U+2069 POP DIRECTIONAL ISOLATE. */
+const LRI = '\u2066';
+const PDI = '\u2069';
+
+/**
+ * The number isolated for a place that cannot carry an element of its own, such as a value inside a translated
+ * sentence. Without the isolate the sentence's own direction wins, and in Arabic the leading `+` ends up at the far
+ * end of the number instead of in front of it.
+ */
+export function isolatePhone(phone: string | null | undefined): string {
+  const shown = displayPhone(phone);
+  return shown ? LRI + shown + PDI : '';
+}

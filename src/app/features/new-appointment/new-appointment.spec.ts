@@ -121,7 +121,34 @@ describe('NewAppointment', () => {
     await fixture.whenStable();
     fixture.detectChanges();
     expect(fixture.componentInstance['existingPatient']()).toBeNull();
+  });
 
+  it('says why a name longer than 120 characters cannot be saved', async () => {
+    TestBed.configureTestingModule({
+      imports: [NewAppointment],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideTestTranslations('en'),
+        provideFixedClock('2026-11-24T12:30:00'),
+      ],
+    });
+    const backend = TestBed.inject(HttpTestingController);
+    const fixture = TestBed.createComponent(NewAppointment);
+    fixture.detectChanges();
+
+    backend.expectOne(`${API_ROOT}/dashboard/doctors`).flush([doctor]);
+    await fixture.whenStable();
+    backend.expectOne((r) => r.url === `${API_ROOT}/dashboard/doctors/d1/slots`).flush([]);
+    backend.expectOne(`${API_ROOT}/dashboard/doctors/d1/services`).flush([]);
+    await fixture.whenStable();
+
+    const form = fixture.componentInstance['form'];
+    form.controls.patientName.setValue('م'.repeat(150));
+    form.controls.patientName.markAsTouched();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('120 characters at most');
   });
 
   it('offers only published doctors, so an unpublished one cannot be picked (QC-02)', async () => {

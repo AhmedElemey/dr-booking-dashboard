@@ -122,12 +122,25 @@
           <input matInput formControlName="patientName" autocomplete="off" />
           @if (form.controls.patientName.hasError('required')) {
             <mat-error>{{ 'validation.required' | translate }}</mat-error>
+          } @else if (form.controls.patientName.hasError('maxlength')) {
+            <mat-error>{{
+              'validation.maxlength'
+                | translate
+                  : { max: form.controls.patientName.getError('maxlength').requiredLength }
+            }}</mat-error>
           }
         </mat-form-field>
 
         <mat-form-field appearance="outline" class="full">
           <mat-label>{{ 'newAppointment.note' | translate }}</mat-label>
           <textarea matInput rows="2" formControlName="patientNote"></textarea>
+          @if (form.controls.patientNote.hasError('maxlength')) {
+            <mat-error>{{
+              'validation.maxlength'
+                | translate
+                  : { max: form.controls.patientNote.getError('maxlength').requiredLength }
+            }}</mat-error>
+          }
         </mat-form-field>
       </div>
 

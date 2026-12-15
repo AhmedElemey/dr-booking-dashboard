@@ -109,7 +109,8 @@
     "otpFormat": "Enter the 6-digit code",
     "durationRange": "Between 15 and 240 minutes",
     "latitude": "Latitude must be between -90 and 90",
-    "longitude": "Longitude must be between -180 and 180"
+    "longitude": "Longitude must be between -180 and 180",
+    "maxlength": "{{max}} characters at most"
   },
   "errors": {
     "MEMBER_HAS_APPOINTMENTS": "This doctor still has appointments booked. Cancel or move them first.",

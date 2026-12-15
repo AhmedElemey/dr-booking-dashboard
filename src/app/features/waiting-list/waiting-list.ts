@@ -16,6 +16,7 @@ import { LanguageService } from '../../core/i18n/language.service';
 import { localized } from '../../core/i18n/localized';
 import { ClinicTime } from '../../core/time/clinic-time.service';
 import { DateField } from '../../shared/date-field';
+import { PhonePipe } from '../../shared/phone.pipe';
 
 const STATUSES: WaitingStatus[] = ['Waiting', 'Notified', 'Booked', 'Cancelled', 'Expired'];
 
@@ -23,6 +24,7 @@ const STATUSES: WaitingStatus[] = ['Waiting', 'Notified', 'Booked', 'Cancelled',
 @Component({
   selector: 'app-waiting-list',
   imports: [
+    PhonePipe,
     DateField,
     FormsModule,
     MatButton,
@@ -110,7 +112,7 @@ const STATUSES: WaitingStatus[] = ['Waiting', 'Notified', 'Booked', 'Cancelled',
                       }
                     </td>
                     <td [attr.data-label]="'agenda.col.phone' | translate">
-                      <span class="ltr-text">{{ e.patient.phone }}</span>
+                      <span class="ltr-text">{{ e.patient.phone | phone }}</span>
                     </td>
                     <td [attr.data-label]="'agenda.col.doctor' | translate">
                       <span dir="auto">

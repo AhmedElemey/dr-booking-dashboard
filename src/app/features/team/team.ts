@@ -20,11 +20,13 @@ import { StaffEndDialog } from './staff-end-dialog';
 import { StaffHistoryDrawer } from './staff-history-drawer';
 import { StaffLinkDialog } from './staff-link-dialog';
 import { ConfirmDialog, ConfirmDialogData } from '../../shared/confirm-dialog';
+import { PhonePipe } from '../../shared/phone.pipe';
 
 /** teamManagement: the clinic's staff records. Clinic admin only. */
 @Component({
   selector: 'app-team',
   imports: [
+    PhonePipe,
     FormsModule,
     MatButton,
     MatIconButton,
@@ -108,7 +110,7 @@ import { ConfirmDialog, ConfirmDialogData } from '../../shared/confirm-dialog';
                     </td>
                     <td [attr.data-label]="'agenda.col.phone' | translate">
                       @if (s.phone) {
-                        <span class="ltr-text">{{ s.phone }}</span>
+                        <span class="ltr-text">{{ s.phone | phone }}</span>
                       } @else {
                         <span class="muted">-</span>
                       }

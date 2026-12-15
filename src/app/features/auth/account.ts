@@ -7,10 +7,11 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { AppLang } from '../../core/api/models';
 import { AuthService } from '../../core/auth/auth.service';
 import { LanguageService } from '../../core/i18n/language.service';
+import { PhonePipe } from '../../shared/phone.pipe';
 
 @Component({
   selector: 'app-account',
-  imports: [MatButton, MatIcon, MatButtonToggleGroup, MatButtonToggle, TranslatePipe],
+  imports: [PhonePipe,MatButton, MatIcon, MatButtonToggleGroup, MatButtonToggle, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="page narrow">
@@ -23,7 +24,7 @@ import { LanguageService } from '../../core/i18n/language.service';
           <dd>{{ auth.user()?.fullName || '-' }}</dd>
           <dt>{{ 'account.phone' | translate }}</dt>
           <dd>
-            <span class="ltr-text">{{ auth.user()?.phone }}</span>
+            <span class="ltr-text">{{ auth.user()?.phone | phone }}</span>
           </dd>
           <dt>{{ 'account.role' | translate }}</dt>
           <dd>{{ 'roles.' + auth.role() | translate }}</dd>

@@ -9,7 +9,7 @@
       <h2>{{ 'newAppointment.doneTitle' | translate }}</h2>
       <p>
         <span dir="auto">{{ appointment.patient.fullName }}</span> ·
-        <span class="ltr-text">{{ appointment.patient.phone }}</span>
+        <span class="ltr-text">{{ appointment.patient.phone | phone }}</span>
       </p>
       <p class="when">
         {{ clinicTime.dateLong(appointment.startsAt, appointment.timezone) }}
@@ -113,7 +113,7 @@
 
         @if (existingPatient(); as known) {
           <p class="muted existing-patient" role="status">
-            {{ 'newAppointment.existingPatient' | translate: { name: known.fullName || known.phone } }}
+            {{ 'newAppointment.existingPatient' | translate: { name: known.fullName || (known.phone | phone) } }}
           </p>
         }
 

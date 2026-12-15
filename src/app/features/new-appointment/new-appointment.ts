@@ -30,6 +30,7 @@ import { Clock } from '../../core/time/clock';
 import { futureSlots } from '../../core/time/future-slots';
 import { egyptPhoneValidator, normalizeEgyptPhone } from '../../core/validators/phone';
 import { SlotPicker } from '../../shared/slot-picker';
+import { PhonePipe } from '../../shared/phone.pipe';
 
 const LOOKAHEAD_DAYS = 14;
 
@@ -37,6 +38,7 @@ const LOOKAHEAD_DAYS = 14;
 @Component({
   selector: 'app-new-appointment',
   imports: [
+    PhonePipe,
     ReactiveFormsModule,
     RouterLink,
     MatButton,

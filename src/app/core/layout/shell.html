@@ -78,7 +78,11 @@
       <button mat-button type="button" class="user-button" [matMenuTriggerFor]="userMenu">
         <mat-icon>account_circle</mat-icon>
         @if (!compact()) {
-          <span class="user-name">{{ auth.user()?.fullName || auth.user()?.phone }}</span>
+          @if (auth.user()?.fullName) {
+            <span class="user-name" dir="auto">{{ auth.user()?.fullName }}</span>
+          } @else {
+            <span class="user-name ltr-text">{{ auth.user()?.phone | phone }}</span>
+          }
         }
         <mat-icon>arrow_drop_down</mat-icon>
       </button>

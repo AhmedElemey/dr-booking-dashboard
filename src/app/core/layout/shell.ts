@@ -12,6 +12,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { map } from 'rxjs';
 
 import { LanguageToggle } from '../../shared/language-toggle';
+import { PhonePipe } from '../../shared/phone.pipe';
 import { Membership, Role } from '../api/models';
 import { AuthService } from '../auth/auth.service';
 import { FeatureKey } from '../config/brand';
@@ -45,6 +46,7 @@ const ADMIN_ROLES: Role[] = ['ClinicStaff', 'PlatformAdmin'];
 @Component({
   selector: 'app-shell',
   imports: [
+    PhonePipe,
     RouterOutlet,
     RouterLink,
     RouterLinkActive,

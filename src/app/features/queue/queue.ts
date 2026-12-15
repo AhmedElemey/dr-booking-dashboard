@@ -18,6 +18,7 @@ import { localized } from '../../core/i18n/localized';
 import { Clock } from '../../core/time/clock';
 import { ClinicTime } from '../../core/time/clinic-time.service';
 import { StatusChip } from '../../shared/status-chip';
+import { PhonePipe } from '../../shared/phone.pipe';
 import { availableActions } from '../appointments/appointment-actions';
 
 /** The queue reloads by itself this often (ms) so it stays current without pressing refresh. */
@@ -27,6 +28,7 @@ export const QUEUE_REFRESH_MS = 30_000;
 @Component({
   selector: 'app-queue',
   imports: [
+    PhonePipe,
     MatButton,
     MatFormField,
     MatLabel,
@@ -100,7 +102,7 @@ export const QUEUE_REFRESH_MS = 30_000;
                       }
                     </td>
                     <td [attr.data-label]="'agenda.col.phone' | translate">
-                      <span class="ltr-text">{{ e.appointment.patient.phone }}</span>
+                      <span class="ltr-text">{{ e.appointment.patient.phone | phone }}</span>
                     </td>
                     <td [attr.data-label]="'agenda.col.doctor' | translate">
                       <span dir="auto">{{ e.appointment.doctor.name }}</span>

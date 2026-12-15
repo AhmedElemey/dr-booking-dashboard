@@ -20,11 +20,13 @@ import { localized } from '../../core/i18n/localized';
 import { ClinicDialog } from './clinic-dialog';
 import { FeaturesDialog } from './features-dialog';
 import { UserDialog } from './user-dialog';
+import { PhonePipe } from '../../shared/phone.pipe';
 
 /** Platform admin: clinics list with create / activate, plus account creation and deactivation. */
 @Component({
   selector: 'app-admin-clinics',
   imports: [
+    PhonePipe,
     FormsModule,
     MatButton,
     MatIcon,

@@ -11,11 +11,13 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { PatientsApi } from '../../core/api/patients.api';
 import { PageResult, PatientRow } from '../../core/api/phase2.models';
 import { ClinicTime } from '../../core/time/clinic-time.service';
+import { PhonePipe } from '../../shared/phone.pipe';
 
 /** patientRecords: searchable list of the patients who have visited the clinic. */
 @Component({
   selector: 'app-patients',
   imports: [
+    PhonePipe,
     FormsModule,
     RouterLink,
     MatButton,
@@ -80,7 +82,7 @@ import { ClinicTime } from '../../core/time/clinic-time.service';
                       }}</a>
                     </td>
                     <td [attr.data-label]="'agenda.col.phone' | translate">
-                      <span class="ltr-text">{{ p.phone }}</span>
+                      <span class="ltr-text">{{ p.phone | phone }}</span>
                     </td>
                     <td [attr.data-label]="'patients.lastVisit' | translate">
                       @if (p.lastVisitAt) {

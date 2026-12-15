@@ -36,6 +36,7 @@ import { ConfirmDialog, ConfirmDialogData } from '../../shared/confirm-dialog';
 import { Drawer } from '../../shared/drawer';
 import { SlotPicker } from '../../shared/slot-picker';
 import { StatusChip } from '../../shared/status-chip';
+import { PhonePipe } from '../../shared/phone.pipe';
 import { availableActions } from './appointment-actions';
 
 /** Only https links are opened (the host link comes from the API; defence in depth). */
@@ -53,6 +54,7 @@ type Mode = 'view' | 'cancel' | 'reschedule' | 'reject' | 'correct';
 @Component({
   selector: 'app-appointment-drawer',
   imports: [
+    PhonePipe,
     FormsModule,
     MatButton,
     MatFormField,

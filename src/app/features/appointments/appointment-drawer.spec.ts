@@ -296,4 +296,16 @@ describe('AppointmentDrawer', () => {
     });
     expect(buttons().join('|')).toContain(en.drawer.correctToNoShow);
   });
+
+  // The number the desk taps to call the patient: the same +20 form, and the link dials what is shown.
+  it('shows a locally typed patient number as +20, and dials that', async () => {
+    const { el } = await open(
+      '2026-11-02T08:00:00',
+      appointment({ patient: { id: 'p1', fullName: 'Ahmed', phone: '01012345678' } }),
+    );
+    const link = el.querySelector<HTMLAnchorElement>('a[href^="tel:"]')!;
+    expect(link.textContent!.trim()).toBe('+201012345678');
+    expect(link.getAttribute('href')).toBe('tel:+201012345678');
+    expect(link.classList).toContain('ltr-text');
+  });
 });

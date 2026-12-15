@@ -175,4 +175,44 @@ describe('NewAppointment', () => {
     const offered = (fixture.componentInstance as unknown as { doctors: () => Doctor[] }).doctors();
     expect(offered.map((d) => d.id)).toEqual(['d1']);
   });
+
+  it('confirms the booking with the number in the +20 form', async () => {
+    TestBed.configureTestingModule({
+      imports: [NewAppointment],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideTestTranslations('en'),
+        provideFixedClock('2026-11-24T12:30:00'),
+      ],
+    });
+    const backend = TestBed.inject(HttpTestingController);
+    const fixture = TestBed.createComponent(NewAppointment);
+    fixture.detectChanges();
+
+    backend.expectOne(`${API_ROOT}/dashboard/doctors`).flush([doctor]);
+    await fixture.whenStable();
+    backend.expectOne((r) => r.url === `${API_ROOT}/dashboard/doctors/d1/slots`).flush([]);
+    backend.expectOne(`${API_ROOT}/dashboard/doctors/d1/services`).flush([]);
+    await fixture.whenStable();
+
+    // The confirmation the desk reads back to the patient, with the number as the dashboard writes it.
+    fixture.componentInstance['created'].set({
+      id: 'a1',
+      status: 'Confirmed',
+      slotId: 's1',
+      startsAt: '2026-11-24T11:00:00Z',
+      endsAt: '2026-11-24T11:30:00Z',
+      timezone: 'Africa/Cairo',
+      doctor: { id: 'd1', name: 'Dr. Amr Hassan' },
+      patient: { id: 'p1', fullName: 'Ahmed', phone: '01012345678' },
+    });
+    fixture.detectChanges();
+
+    const shown = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>(
+      '.done span.ltr-text',
+    )!;
+    expect(shown.textContent!.trim()).toBe('+201012345678');
+  });
 });

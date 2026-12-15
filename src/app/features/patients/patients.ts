@@ -77,9 +77,13 @@ import { PhonePipe } from '../../shared/phone.pipe';
                 @for (p of result().items; track p.id) {
                   <tr>
                     <td [attr.data-label]="'agenda.col.patient' | translate">
-                      <a class="name" dir="auto" [routerLink]="['/patients', p.id]">{{
-                        p.fullName || ('patients.noName' | translate)
-                      }}</a>
+                      <a
+                        class="name"
+                        dir="auto"
+                        [title]="p.fullName || ('patients.noName' | translate)"
+                        [routerLink]="['/patients', p.id]"
+                        >{{ p.fullName || ('patients.noName' | translate) }}</a
+                      >
                     </td>
                     <td [attr.data-label]="'agenda.col.phone' | translate">
                       <span class="ltr-text">{{ p.phone | phone }}</span>
@@ -139,7 +143,15 @@ import { PhonePipe } from '../../shared/phone.pipe';
       flex: 1 1 320px;
       max-inline-size: 480px;
     }
+    /* A long name stays on one line and is cut with an ellipsis, as the queue does (#87):
+       an unbounded cell stretched this table until every other column left the screen. */
     .name {
+      display: inline-block;
+      max-inline-size: 18ch;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      vertical-align: bottom;
       font-weight: 500;
       color: var(--mat-sys-primary);
       text-decoration: none;

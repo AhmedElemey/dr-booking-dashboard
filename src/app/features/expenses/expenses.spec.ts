@@ -166,4 +166,28 @@ describe('Expenses', () => {
     expect(labels).not.toContain('Attach a receipt');
     expect(labels).not.toContain('Void');
   });
+
+  // A phone turns these tables into cards, and the header row is not there: without a label on each cell the
+  // numbers say nothing. Every other list in the dashboard already labels its cells this way.
+  const unlabelled = (el: HTMLElement) =>
+    [...el.querySelectorAll('tbody td')]
+      .filter((c) => !c.classList.contains('row-actions') && c.getAttribute('colspan') === null)
+      .filter((c) => (c.getAttribute('data-label') ?? '').trim().length === 0)
+      .map((c) => (c.textContent ?? '').trim().slice(0, 24));
+
+  it('labels every value, so the phone layout still says what each number is', async () => {
+    const h = setupPage(Expenses);
+    h.fixture.detectChanges();
+    h.backend
+      .expectOne((r) => r.url.endsWith('/dashboard/expenses/categories'))
+      .flush([{ id: 'c1', name: 'Rent', isSystem: false }]);
+    h.backend
+      .expectOne((r) => r.url.endsWith('/dashboard/expenses'))
+      .flush([rent], { headers: { 'X-Total-Count': '1' } });
+    h.backend.expectOne((r) => r.url.endsWith('/dashboard/expenses/money-out')).flush(moneyOut);
+    await h.settle();
+
+    expect(h.el.querySelectorAll('tbody td').length).toBeGreaterThan(0);
+    expect(unlabelled(h.el)).toEqual([]);
+  });
 });

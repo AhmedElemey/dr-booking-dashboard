@@ -119,18 +119,18 @@ import { DateField } from '../../shared/date-field';
               <tbody>
                 @for (row of rows(); track row.id) {
                   <tr>
-                    <td>{{ time.keyLabel(row.givenOn, 'dd/MM/yyyy') }}</td>
-                    <td>{{ row.staffName }}</td>
-                    <td>{{ egp(row.amountEgp) }} {{ 'common.egp' | translate }}</td>
-                    <td>{{ egp(row.repaidEgp) }}</td>
-                    <td>{{ egp(row.outstandingEgp) }}</td>
-                    <td>
+                    <td [attr.data-label]="'advances.givenOn' | translate">{{ time.keyLabel(row.givenOn, 'dd/MM/yyyy') }}</td>
+                    <td [attr.data-label]="'advances.person' | translate">{{ row.staffName }}</td>
+                    <td [attr.data-label]="'advances.amount' | translate">{{ egp(row.amountEgp) }} {{ 'common.egp' | translate }}</td>
+                    <td [attr.data-label]="'advances.repaid' | translate">{{ egp(row.repaidEgp) }}</td>
+                    <td [attr.data-label]="'advances.outstanding' | translate">{{ egp(row.outstandingEgp) }}</td>
+                    <td [attr.data-label]="'advances.status' | translate">
                       {{ statusLabel(row) | translate }}
                       @if (row.cancelledReason) {
                         <span class="muted"> — {{ row.cancelledReason }}</span>
                       }
                     </td>
-                    <td>{{ row.reason || '-' }}</td>
+                    <td [attr.data-label]="'advances.reason' | translate">{{ row.reason || '-' }}</td>
                     <td class="row-actions">
                       @if (canCancel(row)) {
                         <button mat-button type="button" (click)="openCancel(row)">

@@ -190,4 +190,19 @@ describe('Advances', () => {
     );
     expect(labels).not.toContain('Cancel');
   });
+
+  // A phone turns these tables into cards, and the header row is not there: without a label on each cell the
+  // numbers say nothing. Every other list in the dashboard already labels its cells this way.
+  const unlabelled = (el: HTMLElement) =>
+    [...el.querySelectorAll('tbody td')]
+      .filter((c) => !c.classList.contains('row-actions') && c.getAttribute('colspan') === null)
+      .filter((c) => (c.getAttribute('data-label') ?? '').trim().length === 0)
+      .map((c) => (c.textContent ?? '').trim().slice(0, 24));
+
+  it('labels every value, so the phone layout still says what each number is', async () => {
+    const h = open();
+    await h.settle();
+    expect(h.el.querySelectorAll('tbody td').length).toBeGreaterThan(0);
+    expect(unlabelled(h.el)).toEqual([]);
+  });
 });

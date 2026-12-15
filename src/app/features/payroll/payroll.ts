@@ -119,15 +119,15 @@ import { DateField } from '../../shared/date-field';
               <tbody>
                 @for (row of rows(); track row.id) {
                   <tr>
-                    <td>{{ monthLabel(row.periodYear, row.periodMonth) }}</td>
-                    <td>{{ row.staffName }}</td>
-                    <td>{{ egp(row.baseSalaryEgp) }}</td>
-                    <td>{{ egp(row.bonusEgp) }}</td>
-                    <td>{{ egp(row.deductionEgp) }}</td>
-                    <td>{{ egp(row.advanceInstalmentEgp) }}</td>
-                    <td>{{ egp(row.netEgp) }} {{ 'common.egp' | translate }}</td>
-                    <td>{{ 'payroll.status' + row.status | translate }}</td>
-                    <td>{{ row.paidOn ? time.keyLabel(row.paidOn, 'dd/MM/yyyy') : '-' }}</td>
+                    <td [attr.data-label]="'payroll.month' | translate">{{ monthLabel(row.periodYear, row.periodMonth) }}</td>
+                    <td [attr.data-label]="'payroll.person' | translate">{{ row.staffName }}</td>
+                    <td [attr.data-label]="'payroll.base' | translate">{{ egp(row.baseSalaryEgp) }}</td>
+                    <td [attr.data-label]="'payroll.bonuses' | translate">{{ egp(row.bonusEgp) }}</td>
+                    <td [attr.data-label]="'payroll.deductions' | translate">{{ egp(row.deductionEgp) }}</td>
+                    <td [attr.data-label]="'payroll.instalment' | translate">{{ egp(row.advanceInstalmentEgp) }}</td>
+                    <td [attr.data-label]="'payroll.net' | translate">{{ egp(row.netEgp) }} {{ 'common.egp' | translate }}</td>
+                    <td [attr.data-label]="'payroll.status' | translate">{{ 'payroll.status' + row.status | translate }}</td>
+                    <td [attr.data-label]="'payroll.paidOn' | translate">{{ row.paidOn ? time.keyLabel(row.paidOn, 'dd/MM/yyyy') : '-' }}</td>
                     <td class="row-actions">
                       <button mat-button type="button" (click)="open(row)">
                         {{ 'payroll.openPayslip' | translate }}
@@ -221,9 +221,9 @@ import { DateField } from '../../shared/date-field';
                 <tbody>
                   @for (line of slip.lines; track line.id) {
                     <tr>
-                      <td>{{ 'payroll.line' + line.kind | translate }}</td>
-                      <td>{{ egp(line.amountEgp) }} {{ 'common.egp' | translate }}</td>
-                      <td>
+                      <td [attr.data-label]="'payroll.kind' | translate">{{ 'payroll.line' + line.kind | translate }}</td>
+                      <td [attr.data-label]="'payroll.amount' | translate">{{ egp(line.amountEgp) }} {{ 'common.egp' | translate }}</td>
+                      <td [attr.data-label]="'payroll.reason' | translate">
                         {{ line.reason }}
                         @if (line.cancelledReason) {
                           <span class="muted">

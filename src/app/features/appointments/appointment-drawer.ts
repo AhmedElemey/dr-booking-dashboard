@@ -165,8 +165,8 @@ export class AppointmentDrawer implements OnInit {
   });
 
   /**
-   * A refund is the clinic admin's (or the visit's own doctor's) call: the API answers 403 to a
-   * receptionist, so the button is not offered to one either.
+   * A refund is the clinic admin's call: the API answers 403 to a receptionist and to the visit's own
+   * doctor, so the button is not offered to either.
    */
   protected readonly canRefund = computed(
     () =>

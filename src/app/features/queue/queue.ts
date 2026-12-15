@@ -94,7 +94,9 @@ export const QUEUE_REFRESH_MS = 30_000;
                       <strong>{{ e.position }}</strong>
                     </td>
                     <td [attr.data-label]="'agenda.col.patient' | translate">
-                      <span dir="auto">{{ e.appointment.patient.fullName || '-' }}</span>
+                      <span class="name" dir="auto" [title]="e.appointment.patient.fullName || ''">{{
+                        e.appointment.patient.fullName || '-'
+                      }}</span>
                       @if (e.appointment.familyMember; as m) {
                         <div class="muted small">
                           {{ 'waitingList.forMember' | translate: { name: m.fullName } }}
@@ -179,6 +181,19 @@ export const QUEUE_REFRESH_MS = 30_000;
     }
     .small {
       font-size: 12px;
+    }
+    /* A patient's name is not the point of the queue and can be any length: one line with an ellipsis keeps every
+       row the same height, and the full name stays in the tooltip. On a phone the row is a card with the full width
+       to itself, so the name wraps there instead of being cut. */
+    @media (min-width: 701px) {
+      .name {
+        display: inline-block;
+        max-inline-size: 22ch;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        vertical-align: bottom;
+      }
     }
   `,
 })

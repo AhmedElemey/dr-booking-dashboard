@@ -63,6 +63,67 @@ describe('NewAppointment', () => {
     expect(shown).toEqual(['future-today', 'future-tomorrow']);
   });
 
+
+  it('names the patient the phone already belongs to, before the booking is saved', async () => {
+    TestBed.configureTestingModule({
+      imports: [NewAppointment],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideTestTranslations('en'),
+        provideFixedClock('2026-11-24T12:30:00'),
+      ],
+    });
+    const backend = TestBed.inject(HttpTestingController);
+    const fixture = TestBed.createComponent(NewAppointment);
+    fixture.detectChanges();
+
+    backend.expectOne(`${API_ROOT}/dashboard/doctors`).flush([doctor]);
+    await fixture.whenStable();
+    backend.expectOne((r) => r.url === `${API_ROOT}/dashboard/doctors/d1/slots`).flush([]);
+    backend.expectOne(`${API_ROOT}/dashboard/doctors/d1/services`).flush([]);
+    await fixture.whenStable();
+
+    const form = fixture.componentInstance['form'];
+    form.controls.patientPhone.setValue('01000000088');
+    // The lookup waits for the typing to settle before it asks.
+    await new Promise((resolve) => setTimeout(resolve, 450));
+    const lookup = backend.expectOne((r) => r.url === `${API_ROOT}/dashboard/patients`);
+    expect(lookup.request.params.get('search')).toBe('+201000000088');
+    lookup.flush([
+      {
+        id: 'p1',
+        fullName: 'Claude Live Test',
+        phone: '+201000000088',
+        appointmentsCount: 1,
+        noShowCount: 0,
+      },
+    ]);
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const known = fixture.componentInstance['existingPatient']();
+    expect(known?.fullName).toBe('Claude Live Test');
+    expect(fixture.nativeElement.textContent).toContain('Claude Live Test');
+    // A record with no saved name says nothing, so the hint stays away.
+    form.controls.patientPhone.setValue('01000000089');
+    await new Promise((resolve) => setTimeout(resolve, 450));
+    backend.expectOne((r) => r.url === `${API_ROOT}/dashboard/patients`).flush([
+      {
+        id: 'p2',
+        fullName: null,
+        phone: '+201000000089',
+        appointmentsCount: 1,
+        noShowCount: 0,
+      },
+    ]);
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(fixture.componentInstance['existingPatient']()).toBeNull();
+
+  });
+
   it('offers only published doctors, so an unpublished one cannot be picked (QC-02)', async () => {
     TestBed.configureTestingModule({
       imports: [NewAppointment],

@@ -6,7 +6,6 @@ import {
   provideBrowserGlobalErrorListeners,
 } from '@angular/core';
 import { provideLuxonDateAdapter } from '@angular/material-luxon-adapter';
-import { MatPaginatorIntl } from '@angular/material/paginator';
 import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { TranslateLoader, provideTranslateService } from '@ngx-translate/core';
 
@@ -17,14 +16,11 @@ import { languageInterceptor } from './core/http/language.interceptor';
 import { FeaturesService } from './core/config/features.service';
 import { BrandedTranslateLoader } from './core/i18n/branded-loader';
 import { LanguageService } from './core/i18n/language.service';
-import { LocalizedPaginatorIntl } from './core/i18n/paginator-intl';
 import { mockInterceptors } from './core/mock/mock-providers';
 
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
-    // The paginator's labels and range text follow the dashboard's language, not Material's English.
-    { provide: MatPaginatorIntl, useClass: LocalizedPaginatorIntl },
     provideRouter(routes, withComponentInputBinding()),
     // Order matters: the error interceptor sits outside the auth interceptor so it only
     // reports failures that survive a token refresh. The mock backend (demo builds only)

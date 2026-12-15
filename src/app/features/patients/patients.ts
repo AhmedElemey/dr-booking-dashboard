@@ -144,14 +144,20 @@ import { PhonePipe } from '../../shared/phone.pipe';
       max-inline-size: 480px;
     }
     /* A long name stays on one line and is cut with an ellipsis, as the queue does (#87):
-       an unbounded cell stretched this table until every other column left the screen. */
+       an unbounded cell stretched this table until every other column left the screen.
+       Wide screens only: below 701px the row is a card and the name wraps there, the same
+       way the queue's name cells behave. */
+    @media (min-width: 701px) {
+      .name {
+        display: inline-block;
+        max-inline-size: 18ch;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        vertical-align: bottom;
+      }
+    }
     .name {
-      display: inline-block;
-      max-inline-size: 18ch;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-      vertical-align: bottom;
       font-weight: 500;
       color: var(--mat-sys-primary);
       text-decoration: none;

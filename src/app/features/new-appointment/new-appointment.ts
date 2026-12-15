@@ -114,7 +114,9 @@ export class NewAppointment {
       next: (page) => {
         // The list is a search, so match the number itself rather than the first row.
         const match = page.items.find((p) => normalizeEgyptPhone(p.phone) === normalized);
-        this.existingPatient.set(match ? { fullName: match.fullName, phone: normalized } : null);
+        // A record with no saved name has nothing to tell the desk, so the hint stays away.
+        const name = match?.fullName?.trim();
+        this.existingPatient.set(name ? { fullName: name, phone: normalized } : null);
       },
       error: () => this.existingPatient.set(null),
     });

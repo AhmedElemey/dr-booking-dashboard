@@ -106,6 +106,22 @@ describe('NewAppointment', () => {
     const known = fixture.componentInstance['existingPatient']();
     expect(known?.fullName).toBe('Claude Live Test');
     expect(fixture.nativeElement.textContent).toContain('Claude Live Test');
+    // A record with no saved name says nothing, so the hint stays away.
+    form.controls.patientPhone.setValue('01000000089');
+    await new Promise((resolve) => setTimeout(resolve, 450));
+    backend.expectOne((r) => r.url === `${API_ROOT}/dashboard/patients`).flush([
+      {
+        id: 'p2',
+        fullName: null,
+        phone: '+201000000089',
+        appointmentsCount: 1,
+        noShowCount: 0,
+      },
+    ]);
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(fixture.componentInstance['existingPatient']()).toBeNull();
+
   });
 
   it('offers only published doctors, so an unpublished one cannot be picked (QC-02)', async () => {

@@ -540,6 +540,17 @@ export class RecallSendsDialog {
       </section>
     </div>
   `,
+  styles: `
+    /* QA: on a phone the campaign row becomes a card (styles.scss), and the five actions are wider than the card,
+       so the sends log, edit and delete buttons landed outside it. They share the line and wrap onto a second one. */
+    @media (max-width: 700px) {
+      .row-actions {
+        inline-size: 100%;
+        flex-wrap: wrap;
+        justify-content: flex-start;
+      }
+    }
+  `,
 })
 export class Recall {
   private readonly api = inject(RecallApi);

@@ -245,6 +245,19 @@ export const QUEUE_REFRESH_MS = 30_000;
       }
     }
 
+    /* A name with no spaces has nothing to wrap at, so in the card layout it used to break anywhere and run down the
+       card - twenty lines for a long imported name. Two lines and an ellipsis keep the row a row; the full name stays
+       in the tooltip. */
+    @media (max-width: 700px) {
+      .name {
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+        overflow-wrap: anywhere;
+      }
+    }
+
     /* Below 1400px the buttons shrink to their icon, with the word kept in the tooltip and the accessible name. */
     @media (min-width: 701px) and (max-width: 1399px) {
       .actions-cell .label {

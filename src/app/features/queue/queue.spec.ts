@@ -232,4 +232,24 @@ describe('Queue', () => {
     expect(styles).toContain('min-inline-size: 108px');
     expect(styles).toContain('text-overflow: ellipsis');
   });
+
+  // QA: a name with no spaces has nothing to wrap at, so on a phone the card grew past twenty lines and pushed the
+  // rest of the queue off the screen. Two lines and an ellipsis keep the row a row; the whole name stays in the tooltip.
+  it('clamps a name with no spaces in the card layout', async () => {
+    const longName = 'MohamedAbdelrahmanElSayedIbrahimMostafaHassanAliAbdelazizElSharkawyIbrahim';
+    const { fixture, req } = await setup();
+    req.flush([entry('a1', 'CheckedIn', 1, longName)]);
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const name = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>('tbody .name')!;
+    expect(name.textContent!.trim()).toBe(longName);
+    expect(name.getAttribute('title')).toBe(longName);
+
+    // The test DOM does not lay out, so the rule that caps the card layout is what is asserted here; the browser
+    // measurement (two lines instead of eleven) is in the PR description.
+    const styles = (Queue as unknown as { ɵcmp: { styles: string[] } }).ɵcmp.styles.join('\n');
+    expect(styles).toContain('-webkit-line-clamp: 2');
+    expect(styles).toContain('max-width: 700px');
+  });
 });

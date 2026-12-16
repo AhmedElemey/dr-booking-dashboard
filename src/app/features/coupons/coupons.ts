@@ -194,6 +194,15 @@ export class RedemptionsDialog {
       font-weight: 600;
       letter-spacing: 0.5px;
     }
+
+    /* QA: the global .data-table .num keeps a value on one line, which outranks the card layout's wrap, so at 320px
+       the validity range ("17 أكتوبر - 16 مارس 2027") ran out of the card and was cut off on screen. Inside the phone
+       card every line wraps, numeric or not. */
+    @media (max-width: 700px) {
+      td.num {
+        white-space: normal;
+      }
+    }
   `,
 })
 export class Coupons {

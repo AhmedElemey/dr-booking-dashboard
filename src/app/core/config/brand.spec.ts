@@ -62,18 +62,20 @@ describe('brand generation', () => {
   });
 
   it('builds a full tonal palette from a seed colour', () => {
-    const palette = paletteFor('#3F3CCF') as Record<string, Record<number, string>> &
+    const palette = paletteFor('#0F766E') as Record<string, Record<number, string>> &
       Record<number, string>;
     for (const tone of TONES) expect(palette[tone]).toMatch(/^#[0-9A-F]{6}$/);
     expect(palette[0]).toBe('#000000');
     expect(palette[100]).toBe('#FFFFFF');
+    // The clinic's colour is the primary itself, not the nearest tone of it.
+    expect(palette[40]).toBe('#0F766E');
     expect(Object.keys(palette['secondary'])).toHaveLength(TONES.length);
     // Lighter tones get lighter.
     expect(palette[90]).not.toBe(palette[10]);
   });
 
   it('generates every neutral tone Material 3 needs for surface-container tokens', () => {
-    const palette = paletteFor('#3F3CCF') as unknown as Record<string, Record<number, string>>;
+    const palette = paletteFor('#0F766E') as unknown as Record<string, Record<number, string>>;
     const required = [...TONES, 4, 5, 6, 12, 15, 17, 22, 24, 87, 92, 94, 96];
     for (const name of ['neutral', 'neutral-variant']) {
       for (const tone of required) expect(palette[name][tone]).toMatch(/^#[0-9A-F]{6}$/);

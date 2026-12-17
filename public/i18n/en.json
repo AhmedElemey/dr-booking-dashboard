@@ -694,18 +694,22 @@
     "templates": {
       "general": {
         "name": "General treatment consent",
-        "text": "I agree to the dental examination and treatment explained to me by my dentist. I understand the benefits, the possible risks and the alternatives, and I had the chance to ask questions. I know I can withdraw my consent at any time before treatment."
+        "text": "I agree to the dental examination and treatment explained to me by my dentist. I understand the benefits, the possible risks and the alternatives, and I had the chance to ask questions. I know I can withdraw my consent at any time before treatment.",
+        "label": "General treatment consent"
       },
       "extraction": {
         "name": "Tooth extraction / surgery consent",
-        "text": "I agree to the extraction or oral surgery explained to me. I understand it may cause pain, swelling, bleeding, infection, numbness or damage to nearby teeth, and that I must follow the after-care instructions. I had the chance to ask questions."
+        "text": "I agree to the extraction or oral surgery explained to me. I understand it may cause pain, swelling, bleeding, infection, numbness or damage to nearby teeth, and that I must follow the after-care instructions. I had the chance to ask questions.",
+        "label": "Tooth extraction / surgery consent"
       },
       "anesthesia": {
         "name": "Local anesthesia consent",
-        "text": "I agree to local anesthesia for my treatment. I have told the dentist about my allergies, medications and medical conditions. I understand the possible side effects, including numbness, bruising, and rarely an allergic reaction."
+        "text": "I agree to local anesthesia for my treatment. I have told the dentist about my allergies, medications and medical conditions. I understand the possible side effects, including numbness, bruising, and rarely an allergic reaction.",
+        "label": "Local anesthesia consent"
       },
       "generalExam": {
-        "name": "Examination and treatment consent (draft)",
+        "name": "Examination and treatment consent",
+        "label": "Examination and treatment consent (draft)",
         "text": "I agree to the medical examination and treatment explained to me by my doctor. I understand the benefits, the possible risks and the alternatives, and I had the chance to ask questions. I know I can withdraw my consent at any time before treatment begins."
       }
     }

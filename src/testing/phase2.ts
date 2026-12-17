@@ -24,6 +24,7 @@ export interface Harness<T> {
   backend: HttpTestingController;
   dialogOpen: ReturnType<typeof vi.fn>;
   snackOpen: ReturnType<typeof vi.fn>;
+  snackDismiss: ReturnType<typeof vi.fn>;
   features: FeaturesService;
   settle: () => Promise<void>;
 }
@@ -51,6 +52,7 @@ export function setupPage<T>(component: Type<T>, options: SetupOptions = {}): Ha
     afterClosed: () => of(results.length ? results.shift() : true),
   }));
   const snackOpen = vi.fn();
+  const snackDismiss = vi.fn();
   TestBed.configureTestingModule({
     imports: [component],
     providers: [
@@ -60,7 +62,7 @@ export function setupPage<T>(component: Type<T>, options: SetupOptions = {}): Ha
       provideTestTranslations(options.lang ?? 'en'),
       provideFixedClock('2026-11-14T10:00:00'),
       { provide: MatDialog, useValue: { open: dialogOpen } },
-      { provide: MatSnackBar, useValue: { open: snackOpen } },
+      { provide: MatSnackBar, useValue: { open: snackOpen, dismiss: snackDismiss } },
       ...(options.providers ?? []),
     ],
   });
@@ -95,6 +97,7 @@ export function setupPage<T>(component: Type<T>, options: SetupOptions = {}): Ha
     backend,
     dialogOpen,
     snackOpen,
+    snackDismiss,
     features,
     settle,
   };

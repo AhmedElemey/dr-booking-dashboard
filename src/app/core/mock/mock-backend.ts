@@ -386,6 +386,10 @@ export class MockBackend {
         return this.dto(a);
       },
     ],
+    // deletion notices: registered before the by-id GET so `deletion-notices` is not read as an id.
+    // The mock cancels visits without recording who cancelled them, so the strip stays empty instead of
+    // answering 404, which the app would show as an error toast.
+    ['GET', /^\/dashboard\/appointments\/deletion-notices$/, () => []],
     [
       'GET',
       /^\/dashboard\/appointments\/([^/]+)$/,

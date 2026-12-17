@@ -25,7 +25,12 @@ import { BRAND } from '../../core/config/brand';
 import { LanguageService } from '../../core/i18n/language.service';
 import { ToastService } from '../../core/http/toast.service';
 import { ClinicTime } from '../../core/time/clinic-time.service';
-import { CONSENT_TEMPLATES, ConsentTemplateId, renderConsentPng } from './consent-form';
+import {
+  CONSENT_TEMPLATES,
+  ConsentTemplateId,
+  GENERAL_CONSENT_TEMPLATES,
+  renderConsentPng,
+} from './consent-form';
 
 export interface ConsentDialogData {
   userId: string;
@@ -165,7 +170,9 @@ export class ConsentDialog {
   private readonly auth = inject(AuthService);
 
   /** The dental consent forms are for a dental clinic: another specialty gets the free-text form only. */
-  protected readonly templates = computed(() => (this.isDental() ? CONSENT_TEMPLATES : []));
+  protected readonly templates = computed(() =>
+    this.isDental() ? CONSENT_TEMPLATES : GENERAL_CONSENT_TEMPLATES,
+  );
   private readonly isDental = signal(false);
   /** The save waits for the clinic's answer: a consent signed before it arrives could carry the wrong form's name. */
   protected readonly clinicKnown = signal(false);

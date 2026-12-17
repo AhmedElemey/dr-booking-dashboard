@@ -21,6 +21,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { ToastService } from '../../core/http/toast.service';
 import { LanguageService } from '../../core/i18n/language.service';
 import { localized } from '../../core/i18n/localized';
+import { AddDoctorDialog, AddDoctorDialogData } from './add-doctor-dialog';
 
 /** Clinic doctors with their published flag (staff: all clinic doctors; doctor: self only). */
 @Component({
@@ -31,6 +32,11 @@ import { localized } from '../../core/i18n/localized';
     <div class="page">
       <div class="page-title">
         <h1>{{ 'doctors.title' | translate }}</h1>
+        @if (isClinicAdmin()) {
+          <button mat-flat-button type="button" (click)="addDoctor()">
+            <mat-icon>person_add</mat-icon>{{ 'doctors.add' | translate }}
+          </button>
+        }
       </div>
 
       @if (loading()) {
@@ -54,6 +60,9 @@ import { localized } from '../../core/i18n/localized';
                 <mat-icon>{{ d.isPublished ? 'visibility' : 'visibility_off' }}</mat-icon>
                 {{ (d.isPublished ? 'doctors.published' : 'doctors.unpublished') | translate }}
               </span>
+              @if (!d.isPublished) {
+                <p class="hint muted">{{ 'doctors.unpublishedHint' | translate }}</p>
+              }
               @if ((d.consultationFeeEgp ?? null) !== null) {
                 <p class="fee muted">
                   {{ 'doctors.fee' | translate }}: {{ d.consultationFeeEgp }}
@@ -143,6 +152,9 @@ import { localized } from '../../core/i18n/localized';
         color: var(--ml-completed);
       }
     }
+    .hint {
+      font-size: 12px;
+    }
     .actions {
       grid-column: 1 / -1;
       display: flex;
@@ -175,6 +187,11 @@ export class DoctorsList {
       this.languages.language();
       this.api.specialties().subscribe((s) => this.specialties.set(s));
     });
+    this.load();
+  }
+
+  private load(): void {
+    this.loading.set(true);
     this.api.list().subscribe({
       next: (doctors) => {
         this.doctors.set(doctors);
@@ -182,6 +199,24 @@ export class DoctorsList {
       },
       error: () => this.loading.set(false),
     });
+  }
+
+  /**
+   * Item 14: the clinic admin adds a doctor here, without the console. The doctor is on the team from the moment he is
+   * saved, and unpublished until the admin publishes him from the profile editor, which the card points at.
+   */
+  protected addDoctor(): void {
+    const data: AddDoctorDialogData = { specialties: this.specialties() };
+    this.dialog
+      .open(AddDoctorDialog, { data, maxWidth: '96vw' })
+      .afterClosed()
+      .subscribe((doctor?: Doctor) => {
+        if (!doctor) return;
+        this.doctors.update((list) =>
+          [...list, doctor].sort((a, b) => a.nameEn.localeCompare(b.nameEn)),
+        );
+        this.toast.success('doctors.addDone');
+      });
   }
 
   /**

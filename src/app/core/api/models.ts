@@ -182,6 +182,18 @@ export interface Specialty {
   name: string;
 }
 
+/**
+ * Item 14: a clinic admin adds a doctor to his own clinic. The clinic is the session's and is never in the body; a phone
+ * that already belongs to a doctor joins this clinic as a membership, and a new doctor starts unpublished.
+ */
+export interface CreateDoctorRequest {
+  phone: string;
+  nameAr: string;
+  nameEn?: string;
+  specialtyId: string;
+  consultationFeeEgp?: number | null;
+}
+
 export interface Service {
   id: string;
   nameAr: string;

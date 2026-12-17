@@ -101,30 +101,28 @@
 
 // A phone toolbar has to fit in 390 px: the brand word, the language toggle, the account button and
 // the menu button together were wider than the screen, so the leftmost control (the account button)
-// was clipped to a sliver. The title shrinks first, then goes, and the row never overflows.
-@media (max-width: 600px) {
-  .toolbar {
+// was clipped to a sliver. The title shrinks first, then goes, and the row never overflows. The two
+// classes come from the same breakpoints as the rest of the phone layout, so the rules are keyed to
+// them instead of repeating the media query.
+.toolbar-compact {
+  overflow: hidden;
+
+  .toolbar-title {
+    min-inline-size: 0;
     overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
 
-    .toolbar-title {
-      min-inline-size: 0;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
+  .spacer {
+    min-inline-size: 0;
+  }
 
-    .spacer {
-      min-inline-size: 0;
-    }
-
-    .user-button {
-      flex: 0 0 auto;
-    }
+  .user-button {
+    flex: 0 0 auto;
   }
 }
 
-@media (max-width: 430px) {
-  .toolbar .toolbar-title {
-    display: none;
-  }
+.toolbar-tiny .toolbar-title {
+  display: none;
 }

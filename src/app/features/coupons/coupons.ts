@@ -9,7 +9,7 @@ import { filter, switchMap } from 'rxjs';
 import { CouponsApi } from '../../core/api/coupons.api';
 import { DoctorsApi } from '../../core/api/doctors.api';
 import { Doctor } from '../../core/api/models';
-import { Coupon, CouponRedemption } from '../../core/api/phase2.models';
+import { ClinicOffer, Coupon, CouponRedemption, HomeOfferState } from '../../core/api/phase2.models';
 import { ToastService } from '../../core/http/toast.service';
 import { LanguageService } from '../../core/i18n/language.service';
 import { localized } from '../../core/i18n/localized';
@@ -120,6 +120,7 @@ export class RedemptionsDialog {
                   <th scope="col">{{ 'coupons.validity' | translate }}</th>
                   <th scope="col">{{ 'coupons.used' | translate }}</th>
                   <th scope="col">{{ 'agenda.col.status' | translate }}</th>
+                  <th scope="col">{{ 'coupons.home' | translate }}</th>
                   <th scope="col">
                     <span class="sr-only">{{ 'common.actions' | translate }}</span>
                   </th>
@@ -152,6 +153,16 @@ export class RedemptionsDialog {
                         (c.isActive ? 'coupons.isActive' : 'coupons.inactive') | translate
                       }}</span>
                     </td>
+                    <td [attr.data-label]="'coupons.home' | translate">
+                      <span class="pill" [class.ok]="offerOf(c)?.homeState === 'Approved'">{{
+                        homeLabel(c) | translate
+                      }}</span>
+                      @if (offerOf(c)?.decisionNote) {
+                        <p class="muted home-reason">
+                          {{ 'coupons.homeReason' | translate: { note: offerOf(c)!.decisionNote } }}
+                        </p>
+                      }
+                    </td>
                     <td class="end">
                       <span class="row-actions">
                         <button
@@ -162,6 +173,16 @@ export class RedemptionsDialog {
                         >
                           <mat-icon>receipt_long</mat-icon>
                         </button>
+                        @if (canAskForHome(c)) {
+                          <button
+                            mat-icon-button
+                            type="button"
+                            [attr.aria-label]="'coupons.homeAsk' | translate"
+                            (click)="requestHome(c)"
+                          >
+                            <mat-icon>campaign</mat-icon>
+                          </button>
+                        }
                         <button
                           mat-icon-button
                           type="button"
@@ -190,6 +211,11 @@ export class RedemptionsDialog {
     </div>
   `,
   styles: `
+    .home-reason {
+      margin: 4px 0 0;
+      font-size: 0.8rem;
+    }
+
     .code {
       font-weight: 600;
       letter-spacing: 0.5px;
@@ -215,6 +241,7 @@ export class Coupons {
   protected readonly clinicTime = inject(ClinicTime);
 
   protected readonly coupons = signal<Coupon[]>([]);
+  private readonly offers = signal<Record<string, ClinicOffer>>({});
   protected readonly loading = signal(true);
   private readonly doctors = signal<Doctor[]>([]);
 
@@ -230,6 +257,50 @@ export class Coupons {
         this.loading.set(false);
       },
       error: () => this.loading.set(false),
+    });
+    this.loadOffers();
+  }
+
+  private loadOffers(): void {
+    this.api.homeOffers().subscribe({
+      next: (rows) => this.offers.set(Object.fromEntries(rows.map((r) => [r.couponId, r]))),
+      // The home state is a second read: if it fails the coupon list still works and the column reads "not sent".
+      error: () => this.offers.set({}),
+    });
+  }
+
+  protected offerOf(c: Coupon): ClinicOffer | undefined {
+    return this.offers()[c.id];
+  }
+
+  protected homeLabel(c: Coupon): string {
+    const state: HomeOfferState | null | undefined = this.offerOf(c)?.homeState;
+    return state === 'Approved'
+      ? 'coupons.homeApproved'
+      : state === 'Pending'
+        ? 'coupons.homePending'
+        : state === 'Hidden'
+          ? 'coupons.homeHidden'
+          : 'coupons.homeNever';
+  }
+
+  /** Only a coupon the clinic has published can be asked for, and asking again while it waits or shows does nothing. */
+  protected canAskForHome(c: Coupon): boolean {
+    const state = this.offerOf(c)?.homeState;
+    return c.isPublic && c.isActive && state !== 'Approved' && state !== 'Pending';
+  }
+
+  protected requestHome(c: Coupon): void {
+    if (!c.isPublic) {
+      this.toast.error('coupons.homeNeedsPublic');
+      return;
+    }
+
+    this.api.requestHome(c.id).subscribe({
+      next: () => {
+        this.toast.success('coupons.homeAsked');
+        this.loadOffers();
+      },
     });
   }
 

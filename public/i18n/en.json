@@ -217,7 +217,8 @@
       "doctor": "Doctor",
       "service": "Visit type",
       "status": "Status"
-    }
+    },
+    "dismissNotices": "Dismiss"
   },
   "drawer": {
     "title": "Appointment",

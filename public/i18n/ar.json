@@ -217,7 +217,8 @@
       "doctor": "الطبيب",
       "service": "نوع الزيارة",
       "status": "الحالة"
-    }
+    },
+    "dismissNotices": "إخفاء التنبيه"
   },
   "drawer": {
     "title": "الموعد",

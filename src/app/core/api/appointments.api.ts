@@ -10,6 +10,8 @@ export interface AppointmentDeletionNotice {
   appointmentId: string;
   startsAt: string;
   createdAt: string;
+  /** The doctor the cancelled visit was with, once the API sends it. */
+  doctorName?: string | null;
 }
 
 @Injectable({ providedIn: 'root' })

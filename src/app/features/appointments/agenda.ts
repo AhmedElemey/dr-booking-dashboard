@@ -42,6 +42,26 @@ interface DayGroup {
   items: DashboardAppointment[];
 }
 
+/**
+ * The notices worth showing: a visit still to come or one cancelled in the last seven days, once each. The API answers
+ * every notice it holds, so old ones and repeats are dropped here rather than in the banner.
+ */
+export function recentDeletionNotices(
+  notices: AppointmentDeletionNotice[],
+  now: number,
+): AppointmentDeletionNotice[] {
+  const oldest = now - 7 * 24 * 60 * 60 * 1000;
+  const seen = new Set<string>();
+  return notices.filter((notice) => {
+    const startsAt = new Date(notice.startsAt).getTime();
+    if (Number.isNaN(startsAt) || startsAt < oldest) return false;
+    const key = `${notice.appointmentId}|${notice.startsAt}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
 /** Today / agenda: appointments for a day or week, filterable, refreshed every 60 seconds. */
 @Component({
   selector: 'app-agenda',
@@ -96,6 +116,17 @@ export class Agenda {
   protected readonly items = signal<DashboardAppointment[]>([]);
   protected readonly loading = signal(true);
   protected readonly deletionNotices = signal<AppointmentDeletionNotice[]>([]);
+  /** The desk has read the strip; it stays closed until the page is opened again. */
+  protected readonly noticesDismissed = signal(false);
+  /**
+   * What the strip is worth showing: a visit still to come, or one cancelled in the last seven days, once each. The
+   * API answers every notice it holds, so old ones and repeats are dropped here rather than in the banner.
+   */
+  protected readonly visibleNotices = computed<AppointmentDeletionNotice[]>(() =>
+    this.noticesDismissed()
+      ? []
+      : recentDeletionNotices(this.deletionNotices(), this.clinicTime.now()),
+  );
   protected readonly selectedId = signal<string | null>(null);
 
   private readonly manualRefresh$ = new Subject<void>();

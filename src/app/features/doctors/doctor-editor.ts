@@ -20,6 +20,7 @@ import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { filter, of, switchMap } from 'rxjs';
 
+import { ClinicApi } from '../../core/api/clinic.api';
 import { DoctorsApi } from '../../core/api/doctors.api';
 import { InsuranceApi } from '../../core/api/insurance.api';
 import { Doctor, Service, Specialty } from '../../core/api/models';
@@ -62,6 +63,7 @@ export const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 })
 export class DoctorEditor {
   private readonly api = inject(DoctorsApi);
+  private readonly clinicApi = inject(ClinicApi);
   private readonly fb = inject(FormBuilder);
   private readonly dialog = inject(MatDialog);
   private readonly toast = inject(ToastService);
@@ -102,6 +104,14 @@ export class DoctorEditor {
   /** Only a clinic admin or the doctor himself can save the profile at all. */
   protected readonly canSaveProfile = computed(() => !this.isReception());
   protected readonly uploading = signal(false);
+  /** The clinic's own price switch (`GET /dashboard/clinic`): false means the clinic admin hid all prices. */
+  protected readonly clinicShowPrices = signal(true);
+  /** True when the doctor's prices reach nobody, whichever of the two switches is off. */
+  protected readonly clinicPricesHidden = computed(
+    () => !this.clinicShowPrices() || !this.features.isOn('publicPrices'),
+  );
+  /** Which of the two switches is doing it: the clinic's own first, the platform's otherwise. */
+  protected readonly clinicPricesHiddenByClinic = computed(() => !this.clinicShowPrices());
 
   protected readonly form = this.fb.nonNullable.group({
     nameAr: ['', Validators.required],
@@ -154,6 +164,11 @@ export class DoctorEditor {
       if (this.features.isOn('insurance') && this.canEditInsurance()) {
         this.insuranceApi.list().subscribe((list) => this.providers.set(list));
       }
+    });
+    // The hint under the price switch names whoever turned prices off, so the clinic's own switch is read once.
+    this.clinicApi.get().subscribe({
+      next: (clinic) => this.clinicShowPrices.set(clinic.showPrices ?? true),
+      error: () => this.clinicShowPrices.set(true),
     });
     effect(() => {
       const id = this.id();

@@ -211,3 +211,80 @@ describe('Doctor editor permissions', () => {
     expect(field(h.el, 'nameEn')?.hasAttribute('readonly')).toBe(true);
   });
 });
+
+// Item 15: prices can be hidden by the clinic admin (the clinic's own switch) or by the platform (publicPrices), and
+// the line under the switch has to name whichever of the two is off. The clinic's answer comes from
+// GET /dashboard/clinic, the platform's from the feature flags.
+describe('Doctor editor price hint', () => {
+  const doctor = {
+    id: 'doc-1',
+    slug: 'amr',
+    nameAr: 'عمرو',
+    nameEn: 'Amr',
+    specialtyId: 'sp-1',
+    bioAr: 'نبذة',
+    bioEn: 'Bio',
+    yearsExperience: 8,
+    consultationFeeEgp: 250,
+    isPublished: true,
+    showPrices: true,
+    offersVideo: false,
+    insuranceProviders: [],
+  };
+
+  const api = {
+    get: () => of(doctor),
+    specialties: () => of([]),
+    update: vi.fn(() => of(doctor)),
+    listServices: () => of([]),
+    services: () => of([]),
+  };
+
+  const render = (clinic: Record<string, unknown>, publicPrices = true) => {
+    const harness = setupPage(DoctorEditor, {
+      role: 'ClinicStaff',
+      isClinicAdmin: true,
+      providers: [{ provide: DoctorsApi, useValue: api }],
+    });
+    if (!publicPrices) {
+      harness.features.features.update((f) => ({ ...f, publicPrices: false }));
+    }
+    harness.backend
+      .expectOne((r) => r.method === 'GET' && r.url.endsWith('/dashboard/clinic'))
+      .flush({ id: 'c1', timezone: 'Africa/Cairo', ...clinic });
+    harness.fixture.componentRef.setInput('id', 'doc-1');
+    return harness;
+  };
+
+  it('names the clinic admin when the clinic hid its prices', async () => {
+    const h = render({ showPrices: false });
+    await h.settle();
+
+    expect(h.el.textContent).toContain("The clinic's prices are hidden right now");
+    expect(h.el.textContent).not.toContain('turned off by the platform');
+  });
+
+  it('names the platform when only the platform switch is off', async () => {
+    const h = render({ showPrices: true }, false);
+    await h.settle();
+
+    expect(h.el.textContent).toContain('turned off by the platform right now');
+    expect(h.el.textContent).not.toContain("The clinic's prices are hidden right now");
+  });
+
+  it('says nothing when both switches are on', async () => {
+    const h = render({ showPrices: true });
+    await h.settle();
+
+    expect(h.el.textContent).not.toContain('hidden right now');
+    expect(h.el.textContent).not.toContain('turned off by the platform');
+  });
+
+  it('names the clinic when both are off, since that is the one the admin controls', async () => {
+    const h = render({ showPrices: false }, false);
+    await h.settle();
+
+    expect(h.el.textContent).toContain("The clinic's prices are hidden right now");
+    expect(h.el.textContent).not.toContain('turned off by the platform');
+  });
+});

@@ -140,7 +140,9 @@ const ACCESS_ICONS: Record<string, string> = {
       }
 
       @if (detail(); as d) {
-        <app-dental-chart [userId]="id()" [memberId]="memberId()" />
+        @if (isDental()) {
+          <app-dental-chart [userId]="id()" [memberId]="memberId()" />
+        }
         <div class="layout">
           <section class="panel box" aria-labelledby="medical-h">
             <h2 id="medical-h">{{ 'records.medicalInfo' | translate }}</h2>
@@ -512,6 +514,8 @@ export class PatientRecord {
   protected readonly downloadingId = signal<string | null>(null);
   /** Clinic names for the printed prescription; loaded once so printing stays synchronous. */
   private readonly clinicNames = signal<{ ar: string; en: string } | null>(null);
+  /** The chart is a dental feature: it shows only in a clinic whose doctors work in a dental branch. */
+  protected readonly isDental = signal(false);
   /** Writing the record is the doctor's work (backend #134); admin and reception read it and write nothing. */
   protected readonly canWrite = computed(() => this.auth.role() === 'Doctor');
   /** The access log is for a clinic admin only: the backend refuses everyone else. */
@@ -536,7 +540,10 @@ export class PatientRecord {
         takeUntilDestroyed(),
       )
       .subscribe((clinic) => {
-        if (clinic) this.clinicNames.set({ ar: clinic.nameAr, en: clinic.nameEn });
+        if (clinic) {
+          this.clinicNames.set({ ar: clinic.nameAr, en: clinic.nameEn });
+          this.isDental.set(clinic.isDental === true);
+        }
       });
     effect(() => {
       this.load(this.id(), this.memberId());

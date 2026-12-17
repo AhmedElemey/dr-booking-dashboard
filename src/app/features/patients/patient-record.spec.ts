@@ -240,3 +240,42 @@ describe('patient record: who may write an entry', () => {
     }
   });
 });
+
+describe('patient record: the chart belongs to dental clinics', () => {
+  const clinic = (isDental: boolean) => ({
+    id: 'c1',
+    nameAr: 'عيادة',
+    nameEn: 'Clinic',
+    addressAr: 'شارع',
+    addressEn: 'Street',
+    city: 'Cairo',
+    phone: '+20221111111',
+    timezone: 'Africa/Cairo',
+    isActive: true,
+    showPrices: true,
+    isDental,
+  });
+
+  function open() {
+    const h = setupPage(PatientRecord, { role: 'Doctor', lang: 'en' });
+    h.fixture.componentRef.setInput('id', 'p1');
+    h.fixture.detectChanges();
+    answer(h.backend, 'GET', '/dashboard/patients/p1', detail);
+    return h;
+  }
+  const chart = (h: ReturnType<typeof open>) => h.el.querySelector('app-dental-chart');
+
+  it('shows the chart when one of the clinic doctors works in a dental branch', async () => {
+    const h = open();
+    answer(h.backend, 'GET', '/dashboard/clinic', clinic(true));
+    await h.settle();
+    expect(chart(h)).not.toBeNull();
+  });
+
+  it('hides the chart in a clinic of another specialty', async () => {
+    const h = open();
+    answer(h.backend, 'GET', '/dashboard/clinic', clinic(false));
+    await h.settle();
+    expect(chart(h)).toBeNull();
+  });
+});

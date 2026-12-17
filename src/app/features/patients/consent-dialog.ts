@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   ElementRef,
+  computed,
   inject,
   signal,
   viewChild,
@@ -14,6 +15,7 @@ import { MatInput } from '@angular/material/input';
 import { MatOption, MatSelect } from '@angular/material/select';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { EMPTY, catchError, from, map, of, switchMap, throwError } from 'rxjs';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 import { ClinicApi } from '../../core/api/clinic.api';
 import { PatientsApi } from '../../core/api/patients.api';
@@ -54,16 +56,18 @@ export interface ConsentDialogData {
     <h2 mat-dialog-title>{{ 'consent.title' | translate }}</h2>
     <mat-dialog-content>
       <form [formGroup]="form" class="form">
-        <mat-form-field appearance="outline">
-          <mat-label>{{ 'consent.template' | translate }}</mat-label>
-          <mat-select formControlName="template" (selectionChange)="pick($event.value)">
-            @for (t of templates; track t) {
-              <mat-option [value]="t">{{
-                'consent.templates.' + t + '.name' | translate
-              }}</mat-option>
-            }
-          </mat-select>
-        </mat-form-field>
+        @if (templates().length) {
+          <mat-form-field appearance="outline">
+            <mat-label>{{ 'consent.template' | translate }}</mat-label>
+            <mat-select formControlName="template" (selectionChange)="pick($event.value)">
+              @for (t of templates(); track t) {
+                <mat-option [value]="t">{{
+                  'consent.templates.' + t + '.name' | translate
+                }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+        }
         <mat-form-field appearance="outline">
           <mat-label>{{ 'consent.appointment' | translate }}</mat-label>
           <mat-select formControlName="appointmentId">
@@ -138,9 +142,22 @@ export class ConsentDialog {
   protected readonly clinicTime = inject(ClinicTime);
   private readonly toast = inject(ToastService);
   private readonly clinicApi = inject(ClinicApi);
+
+  constructor() {
+    // Which forms this clinic signs is a property of the clinic: the dental ones are for a dental branch only.
+    this.clinicApi
+      .get()
+      .pipe(
+        catchError(() => of(null)),
+        takeUntilDestroyed(),
+      )
+      .subscribe((clinic) => this.isDental.set(clinic?.isDental === true));
+  }
   private readonly auth = inject(AuthService);
 
-  protected readonly templates = CONSENT_TEMPLATES;
+  /** The dental consent forms are for a dental clinic: another specialty gets the free-text form only. */
+  protected readonly templates = computed(() => (this.isDental() ? CONSENT_TEMPLATES : []));
+  private readonly isDental = signal(false);
   protected readonly saving = signal(false);
   protected readonly signed = signal(false);
   private readonly pad = viewChild.required<ElementRef<HTMLCanvasElement>>('pad');

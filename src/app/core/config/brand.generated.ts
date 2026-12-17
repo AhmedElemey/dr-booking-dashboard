@@ -10,8 +10,8 @@ export const BRAND = {
     "en": "Book your appointment with your doctor in a minute"
   },
   "colors": {
-    "primary": "#3F3CCF",
-    "accent": "#0E9F9A"
+    "primary": "#0F766E",
+    "accent": "#0F766E"
   },
   "logo": "/branding/logo.svg",
   "supportPhone": "+201000000000",

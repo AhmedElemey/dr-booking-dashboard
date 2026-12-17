@@ -123,6 +123,11 @@ export function paletteFor(seedHex) {
   const { hue, chroma } = hueChroma(seedHex);
   return {
     ...tonalPalette(hue, Math.max(chroma, 36)),
+    // Material's light scheme takes tone 40 as the primary, and the tonal ramp rounds to whole L*:
+    // the logo teal #0F766E sits at L* 46, so tone 40 would come out a shade darker (#006A63) and the
+    // dashboard would not match the website and the app, which show the configured colour exactly.
+    // The clinic's own colour takes tone 40; the ramp either side of it stays monotonic.
+    40: seedHex.toUpperCase(),
     secondary: tonalPalette(hue, 16),
     neutral: tonalPalette(hue, 4, NEUTRAL_TONES),
     'neutral-variant': tonalPalette(hue, 8, NEUTRAL_TONES),

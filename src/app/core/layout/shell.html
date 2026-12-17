@@ -7,8 +7,7 @@
     [attr.aria-label]="'nav.label' | translate"
   >
     <div class="brand">
-      <img class="logo" [src]="brand.logo" alt="" />
-      <span>{{ brand.name() }}</span>
+      <img class="lockup" [src]="brand.lockup()" [alt]="brand.name()" />
     </div>
     @for (entry of navGroups(); track entry.group) {
       <mat-nav-list [attr.aria-labelledby]="'nav-group-' + entry.group">

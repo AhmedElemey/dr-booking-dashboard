@@ -11,4 +11,8 @@ export class BrandService {
   readonly name = computed(() => BRAND.name[this.languages.language()]);
   readonly tagline = computed(() => BRAND.tagline[this.languages.language()]);
   readonly logo = BRAND.logo;
+  /** The Dr. lockup in this language: Latin wordmark for English, Arabic for Arabic. */
+  readonly lockup = computed(
+    () => `/branding/lockup-${this.languages.language() === 'ar' ? 'arabic' : 'latin'}-onlight.svg`,
+  );
 }

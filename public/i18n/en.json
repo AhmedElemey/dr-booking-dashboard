@@ -897,7 +897,16 @@
     "saved": "Coupon saved.",
     "deleted": "Coupon deleted.",
     "deleteTitle": "Delete coupon",
-    "deleteMessage": "Delete coupon {{code}}?"
+    "deleteMessage": "Delete coupon {{code}}?",
+    "home": "Home screen",
+    "homePending": "Waiting for review",
+    "homeApproved": "On the home screen",
+    "homeHidden": "Not on home",
+    "homeNever": "Not sent",
+    "homeAsk": "Ask for the home screen",
+    "homeAsked": "The offer is with the console for review.",
+    "homeReason": "The console's reason: {{note}}",
+    "homeNeedsPublic": "Publish the coupon to your patients before asking for the home screen."
   },
   "recall": {
     "title": "Recall campaigns",

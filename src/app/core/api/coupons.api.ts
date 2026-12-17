@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import { apiUrl } from '../config/api-url';
-import { Coupon, CouponRedemption, CouponRequest } from './phase2.models';
+import { ClinicOffer, Coupon, CouponRedemption, CouponRequest } from './phase2.models';
 
 /** promotions: coupons CRUD and redemptions. */
 @Injectable({ providedIn: 'root' })
@@ -29,5 +29,15 @@ export class CouponsApi {
 
   redemptions(id: string): Observable<CouponRedemption[]> {
     return this.http.get<CouponRedemption[]>(`${this.base}/${id}/redemptions`);
+  }
+
+  /** Each coupon's place in the home-screen queue, with the console's reason when it said no. */
+  homeOffers(): Observable<ClinicOffer[]> {
+    return this.http.get<ClinicOffer[]>(apiUrl('/dashboard/offers'));
+  }
+
+  /** Ask for the coupon on the home screen. The console still decides; this only puts it in the queue. */
+  requestHome(couponId: string): Observable<ClinicOffer> {
+    return this.http.post<ClinicOffer>(apiUrl(`/dashboard/offers/${couponId}/request-home`), {});
   }
 }

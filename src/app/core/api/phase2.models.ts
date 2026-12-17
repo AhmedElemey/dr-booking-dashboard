@@ -317,6 +317,22 @@ export interface Coupon {
   createdAt?: string;
 }
 
+/** Where one of the clinic's coupons stands with the home screen. Null when it was never sent for it. */
+export type HomeOfferState = 'Pending' | 'Approved' | 'Hidden';
+
+export interface ClinicOffer {
+  couponId: string;
+  code: string;
+  homeState: HomeOfferState | null;
+  requestedAt?: string | null;
+  startsAt?: string | null;
+  endsAt?: string | null;
+  bannerUrl?: string | null;
+  /** The console's reason when it turned the offer down. */
+  decisionNote?: string | null;
+  decidedAt?: string | null;
+}
+
 export type CouponRequest = Omit<Coupon, 'id' | 'clinicId' | 'redemptionsCount' | 'createdAt'>;
 
 export interface CouponRedemption {

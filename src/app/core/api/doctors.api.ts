@@ -7,6 +7,7 @@ import { SKIP_ERROR_TOAST } from '../http/http-context';
 import {
   BulkSlotsRequest,
   BulkSlotsResult,
+  CreateDoctorRequest,
   CreateSlotRequest,
   DeleteSlotsResult,
   Doctor,
@@ -33,6 +34,11 @@ export class DoctorsApi {
 
   list(): Observable<Doctor[]> {
     return this.http.get<Doctor[]>(apiUrl('/dashboard/doctors'));
+  }
+
+  /** Adds a doctor to the signed-in admin's own clinic. A new doctor comes back unpublished. */
+  create(body: CreateDoctorRequest): Observable<Doctor> {
+    return this.http.post<Doctor>(apiUrl('/dashboard/doctors'), body);
   }
 
   get(id: string): Observable<Doctor> {

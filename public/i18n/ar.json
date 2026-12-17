@@ -301,7 +301,12 @@
     "correctConfirm": "حفظ التصحيح",
     "corrected": "تم تصحيح الحالة",
     "refundReason": "سبب الاسترداد",
-    "refundReasonRequired": "اكتب سبب الاسترداد."
+    "refundReasonRequired": "اكتب سبب الاسترداد.",
+    "refundQuestionTitle": "هل تم رد المبلغ؟",
+    "refundQuestionMessage": "أُلغي الموعد وكان مدفوعًا ({{amount}} جنيه). هل تم رد المبلغ للمريض؟",
+    "refundQuestionYes": "تم رد المبلغ",
+    "refundQuestionNo": "لم يُرد بعد",
+    "refundOutstanding": "المبلغ لم يُرد بعد"
   },
   "slotPicker": {
     "none": "لا توجد فترات متاحة خلال الـ 14 يومًا القادمة.",

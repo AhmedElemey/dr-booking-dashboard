@@ -108,7 +108,7 @@ describe('AppointmentDrawer phase 2 blocks', () => {
   });
 
   it('marks a cash payment and uses the returned appointment', async () => {
-    const h = await open(['onlinePayments']);
+    const h = await open(['onlinePayments'], { status: 'CheckedIn' });
     expect(internals(h.fixture)['canMarkPaid']()).toBe(true);
     internals(h.fixture)['markPaid']();
     h.backend
@@ -128,6 +128,7 @@ describe('AppointmentDrawer phase 2 blocks', () => {
 
   it('shows a deposit-paid visit with the balance due at the clinic', async () => {
     const h = await open(['onlinePayments'], {
+      status: 'CheckedIn',
       paymentStatus: 'DepositPaid',
       totalEgp: 300,
       depositRequiredEgp: 100,
@@ -170,7 +171,7 @@ describe('AppointmentDrawer phase 2 blocks', () => {
   });
 
   it('lets doctors mark a payment as paid (the API allows it)', async () => {
-    const h = await open(['onlinePayments'], { paymentStatus: 'Unpaid' }, 'Doctor');
+    const h = await open(['onlinePayments'], { status: 'CheckedIn', paymentStatus: 'Unpaid' }, 'Doctor');
     expect(internals(h.fixture)['canMarkPaid']()).toBe(true);
   });
 
@@ -202,6 +203,69 @@ describe('AppointmentDrawer phase 2 blocks', () => {
     pendingGet(h.backend, '/dashboard/appointments/a1').flush(appointment());
   });
 
+  // QA item 3: cash changes hands at the desk, so the button waits for the patient to be in the clinic.
+  it('does not offer Mark paid before the patient is in the clinic', async () => {
+    const confirmed = await open(['onlinePayments'], { status: 'Confirmed' });
+    expect(internals(confirmed.fixture)['canMarkPaid']()).toBe(false);
+    expect(confirmed.el.querySelector('.payment-row')?.textContent).not.toContain(en.drawer.markPaid);
+  });
+
+  it('does not offer Mark paid on a booking the clinic has not approved yet', async () => {
+    const pending = await open(['onlinePayments'], { status: 'Pending' });
+    expect(internals(pending.fixture)['canMarkPaid']()).toBe(false);
+  });
+
+  it('offers Mark paid once the visit is under way', async () => {
+    const inProgress = await open(['onlinePayments'], { status: 'InProgress' });
+    expect(internals(inProgress.fixture)['canMarkPaid']()).toBe(true);
+  });
+
+  it('offers Mark paid once the visit is done', async () => {
+    const completed = await open(['onlinePayments'], { status: 'Completed' });
+    expect(internals(completed.fixture)['canMarkPaid']()).toBe(true);
+  });
+
+  it('asks whether a cancelled paid visit was refunded, and refunds it on yes', async () => {
+    const h = await open(['onlinePayments'], { status: 'Confirmed', paymentStatus: 'Paid' }, 'ClinicStaff', [
+      true,
+      'Refunded at the desk',
+    ]);
+    internals(h.fixture)['cancelReason'] = 'Patient asked';
+    internals(h.fixture)['submitCancel']();
+    h.backend
+      .expectOne((r) => r.method === 'POST' && r.url.endsWith('/appointments/a1/cancel'))
+      .flush(appointment({ status: 'Cancelled', paymentStatus: 'Paid' }));
+    pendingGet(h.backend, '/dashboard/appointments/a1').flush(
+      appointment({ status: 'Cancelled', paymentStatus: 'Paid' }),
+    );
+    await h.settle();
+    // The question was asked, and answering yes runs the usual refund (reason included).
+    const list = pendingGet(h.backend, '/dashboard/payments');
+    list.flush([{ id: 'pay7', appointmentId: 'a1' }]);
+    const refund = h.backend.expectOne(
+      (r) => r.method === 'POST' && r.url.endsWith('/payments/pay7/refund'),
+    );
+    expect(refund.request.body).toEqual({ reason: 'Refunded at the desk' });
+    refund.flush(null);
+    pendingGet(h.backend, '/dashboard/appointments/a1').flush(
+      appointment({ status: 'Cancelled', paymentStatus: 'Refunded' }),
+    );
+  });
+
+  it('marks the money as not refunded yet when the desk says so', async () => {
+    const h = await open(['onlinePayments'], { status: 'Confirmed', paymentStatus: 'Paid' }, 'ClinicStaff', [false]);
+    internals(h.fixture)['cancelReason'] = 'Patient asked';
+    internals(h.fixture)['submitCancel']();
+    h.backend
+      .expectOne((r) => r.method === 'POST' && r.url.endsWith('/appointments/a1/cancel'))
+      .flush(appointment({ status: 'Cancelled', paymentStatus: 'Paid' }));
+    pendingGet(h.backend, '/dashboard/appointments/a1').flush(
+      appointment({ status: 'Cancelled', paymentStatus: 'Paid' }),
+    );
+    await h.settle();
+    expect(h.el.querySelector('.payment-row')?.textContent).toContain(en.drawer.refundOutstanding);
+  });
+
   it('approves insurance with a note', async () => {
     const h = await open(['insurance']);
     internals(h.fixture)['insuranceNote'] = ' covered ';
@@ -214,6 +278,7 @@ describe('AppointmentDrawer phase 2 blocks', () => {
 
   it('keeps "Mark paid" for a deposit-paid visit and labels it with the balance', async () => {
     const h = await open(['onlinePayments'], {
+      status: 'CheckedIn',
       paymentStatus: 'DepositPaid',
       totalEgp: 270,
       depositPaidEgp: 100,

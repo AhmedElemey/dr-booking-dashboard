@@ -54,7 +54,8 @@ describe('cash payments with online payments off', () => {
     const h = setupPage(AppointmentDrawer, { role: 'ClinicStaff', isClinicAdmin: true });
     h.fixture.componentRef.setInput('appointmentId', 'a1');
     h.fixture.detectChanges();
-    answer(h.backend, 'GET', '/dashboard/appointments/a1', appointment());
+    // Cash is taken at the desk, so the visit is checked in by the time the drawer opens.
+    answer(h.backend, 'GET', '/dashboard/appointments/a1', appointment({ status: 'CheckedIn' }));
     await h.settle();
 
     const row = h.el.querySelector('.payment-row');
@@ -86,7 +87,7 @@ describe('cash payments with online payments off', () => {
       h.backend,
       'GET',
       '/dashboard/appointments/a1',
-      appointment({ paymentStatus: 'DepositPaid', depositPaidEgp: 100, totalEgp: 300 }),
+      appointment({ status: 'CheckedIn', paymentStatus: 'DepositPaid', depositPaidEgp: 100, totalEgp: 300 }),
     );
     await h.settle();
 

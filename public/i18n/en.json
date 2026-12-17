@@ -301,7 +301,12 @@
     "correctConfirm": "Save correction",
     "corrected": "Status corrected",
     "refundReason": "Refund reason",
-    "refundReasonRequired": "Enter the refund reason."
+    "refundReasonRequired": "Enter the refund reason.",
+    "refundQuestionTitle": "Was the money refunded?",
+    "refundQuestionMessage": "This visit was paid ({{amount}} EGP) and is now cancelled. Has the patient had the money back?",
+    "refundQuestionYes": "Refunded",
+    "refundQuestionNo": "Not yet",
+    "refundOutstanding": "Not refunded yet"
   },
   "slotPicker": {
     "none": "No open slots in the next 14 days.",

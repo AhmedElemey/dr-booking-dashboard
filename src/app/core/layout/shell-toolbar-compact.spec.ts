@@ -52,3 +52,24 @@ describe('Shell toolbar on a phone-width screen', () => {
     expect(name.classList).toContain('ltr-text');
   });
 });
+
+describe('Shell toolbar overflow on a phone-width screen', () => {
+  // At 390 px the row was wider than the screen, so the leftmost control (the account button) was
+  // clipped to a sliver. The toolbar now clips its own row and the title shrinks first.
+  const phone = {
+    provide: BreakpointObserver,
+    useValue: {
+      observe: (query: string) => of({ matches: true, breakpoints: { [query]: true } }),
+      isMatched: () => true,
+    },
+  };
+
+  it('clips its own row and keeps the account button and the language toggle', async () => {
+    const harness = setupPage(Shell, { role: 'ClinicStaff', providers: [phone] });
+    await harness.settle();
+    const toolbar = harness.el.querySelector('mat-toolbar')!;
+    expect(getComputedStyle(toolbar).overflow).toBe('hidden');
+    expect(harness.el.querySelector('.user-button')).not.toBeNull();
+    expect(harness.el.querySelector('app-language-toggle button')).not.toBeNull();
+  });
+});

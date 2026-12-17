@@ -97,6 +97,9 @@ export class Login {
     this.errorKey.set(null);
     this.auth.verifyOtp(this.phone, this.codeForm.controls.code.value).subscribe({
       next: (user) => {
+        // The code was just used: leaving it on screen would carry it over the agenda behind the
+        // sign-in, where it means nothing.
+        this.toast.dismiss();
         const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
         // An account that works in more than one clinic picks the one this session answers for
         // before anything else loads: every screen behind the choice is clinic-scoped.

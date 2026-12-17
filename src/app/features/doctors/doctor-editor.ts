@@ -112,6 +112,7 @@ export class DoctorEditor {
     yearsExperience: [null as number | null, [Validators.min(0), Validators.max(70)]],
     consultationFeeEgp: [null as number | null, Validators.min(0)],
     isPublished: [false],
+    showPrices: [true],
     offersVideo: [false],
   });
 
@@ -139,6 +140,9 @@ export class DoctorEditor {
       for (const name of ['bioAr', 'bioEn', 'specialtyId'] as const) {
         setLocked(name, reception);
       }
+      // The price switch is the doctor's own: he may hide his prices himself, the clinic admin may do it for him,
+      // and reception may not touch it.
+      setLocked('showPrices', reception);
     });
 
     // Names come localized from the API, so reload them when the language changes.
@@ -169,6 +173,7 @@ export class DoctorEditor {
       yearsExperience: doctor.yearsExperience ?? null,
       consultationFeeEgp: doctor.consultationFeeEgp ?? null,
       isPublished: doctor.isPublished,
+      showPrices: doctor.showPrices ?? true,
       offersVideo: doctor.offersVideo ?? false,
     });
     this.acceptedIds.set((doctor.insuranceProviders ?? []).map((p) => p.id));
@@ -210,6 +215,7 @@ export class DoctorEditor {
         yearsExperience: v.yearsExperience === null ? null : Number(v.yearsExperience),
         consultationFeeEgp: v.consultationFeeEgp === null ? null : Number(v.consultationFeeEgp),
         isPublished: v.isPublished,
+        showPrices: v.showPrices,
         // Feature-only field: the backend ignores it when the feature is off, so do not send it.
         ...(this.features.isOn('videoConsultation') ? { offersVideo: v.offersVideo } : {}),
       })

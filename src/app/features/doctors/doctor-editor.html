@@ -114,6 +114,13 @@
           </mat-form-field>
         </div>
 
+        <div class="feature-row">
+          <mat-slide-toggle formControlName="showPrices" [disabled]="isReception()">
+            {{ 'doctors.showPrices' | translate }}
+          </mat-slide-toggle>
+          <p class="muted hint">{{ 'doctors.showPricesHint' | translate }}</p>
+        </div>
+
         @if (features.isOn('videoConsultation')) {
           <div class="feature-row">
             <mat-slide-toggle formControlName="offersVideo" [disabled]="basicsLocked()">

@@ -39,7 +39,7 @@ describe('Doctor editor permissions', () => {
   const api = {
     get: () => of(doctor),
     specialties: () => of([]),
-    update: () => of(doctor),
+    update: vi.fn(() => of(doctor)),
     listServices: () => of([]),
     services: () => of([service]),
   };
@@ -71,6 +71,41 @@ describe('Doctor editor permissions', () => {
     expect(field(h.el, 'nameAr')?.hasAttribute('readonly')).toBe(false);
     expect(h.el.querySelector('button[type="submit"]')).toBeTruthy();
     expect(form(h).controls['offersVideo'].disabled).toBe(false);
+  });
+
+  // Item 15: the price switch is the doctor's own. He may hide his prices himself, the clinic admin may do it for him,
+  // and reception may not touch it.
+  it('lets a doctor flip his own price switch', async () => {
+    const h = render('Doctor');
+    await h.settle();
+    expect(form(h).controls['showPrices'].disabled).toBe(false);
+    // Nothing said otherwise: his prices are shown.
+    expect(form(h).controls['showPrices'].value).toBe(true);
+  });
+
+  it('lets the clinic admin flip a doctors price switch', async () => {
+    const h = render('ClinicStaff', true);
+    await h.settle();
+    expect(form(h).controls['showPrices'].disabled).toBe(false);
+  });
+
+  it('keeps the price switch away from reception', async () => {
+    const h = render('ClinicStaff');
+    await h.settle();
+    expect(form(h).controls['showPrices'].disabled).toBe(true);
+  });
+
+  it('sends the price switch with the profile, and reads a hidden one back', async () => {
+    const hidden = { ...doctor, showPrices: false };
+    api.get = () => of(hidden);
+    const h = render('ClinicStaff', true);
+    await h.settle();
+    expect(form(h).controls['showPrices'].value).toBe(false);
+
+    form(h).controls['showPrices'].setValue(true);
+    (h.fixture.componentInstance as unknown as { save: () => void }).save();
+    expect(api.update).toHaveBeenCalledWith('doc-1', expect.objectContaining({ showPrices: true }));
+    api.get = () => of(doctor);
   });
 
   // #80: a doctor who owns the clinic takes the admin path - the fee, the name, publishing and the insurance tab -

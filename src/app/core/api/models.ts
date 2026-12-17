@@ -159,6 +159,12 @@ export interface Doctor {
   yearsExperience?: number | null;
   consultationFeeEgp?: number | null;
   isPublished: boolean;
+  /**
+   * The doctor's own switch: while it is on his fee and his services' prices are shown to patients. Off hides them
+   * (the site and the app say «السعر عند العيادة») without touching booking; the clinic's and the platform's price
+   * switches win over it.
+   */
+  showPrices?: boolean;
   /** videoConsultation. */
   offersVideo?: boolean;
   /** insurance: the providers this doctor accepts. */

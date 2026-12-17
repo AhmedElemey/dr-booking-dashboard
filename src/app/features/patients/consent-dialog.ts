@@ -25,7 +25,12 @@ import { BRAND } from '../../core/config/brand';
 import { LanguageService } from '../../core/i18n/language.service';
 import { ToastService } from '../../core/http/toast.service';
 import { ClinicTime } from '../../core/time/clinic-time.service';
-import { CONSENT_TEMPLATES, ConsentTemplateId, renderConsentPng } from './consent-form';
+import {
+  CONSENT_TEMPLATES,
+  ConsentTemplateId,
+  GENERAL_CONSENT_TEMPLATES,
+  renderConsentPng,
+} from './consent-form';
 
 export interface ConsentDialogData {
   userId: string;
@@ -62,7 +67,7 @@ export interface ConsentDialogData {
             <mat-select formControlName="template" (selectionChange)="pick($event.value)">
               @for (t of templates(); track t) {
                 <mat-option [value]="t">{{
-                  'consent.templates.' + t + '.name' | translate
+                  'consent.templates.' + t + '.label' | translate
                 }}</mat-option>
               }
             </mat-select>
@@ -154,18 +159,22 @@ export class ConsentDialog {
       .subscribe((clinic) => {
         this.isDental.set(clinic?.isDental === true);
         this.clinicKnown.set(true);
-        // A dental clinic's form opens with its general form filled in, but only if the doctor has not written
-        // anything yet: the clinic answer arrives after the form was built.
-        if (this.isDental() && !this.form.controls.text.dirty) {
-          this.form.controls.template.setValue('general');
-          this.form.controls.text.setValue(this.templateText('general'));
+        // The clinic's own form opens filled in, but only if the doctor has not written anything yet: the clinic
+        // answer arrives after the form was built. A dental clinic gets its general dental form, any other clinic
+        // the general examination-and-treatment one.
+        if (!this.form.controls.text.dirty) {
+          const pick: ConsentTemplateId = this.isDental() ? 'general' : 'generalExam';
+          this.form.controls.template.setValue(pick);
+          this.form.controls.text.setValue(this.templateText(pick));
         }
       });
   }
   private readonly auth = inject(AuthService);
 
   /** The dental consent forms are for a dental clinic: another specialty gets the free-text form only. */
-  protected readonly templates = computed(() => (this.isDental() ? CONSENT_TEMPLATES : []));
+  protected readonly templates = computed(() =>
+    this.isDental() ? CONSENT_TEMPLATES : GENERAL_CONSENT_TEMPLATES,
+  );
   private readonly isDental = signal(false);
   /** The save waits for the clinic's answer: a consent signed before it arrives could carry the wrong form's name. */
   protected readonly clinicKnown = signal(false);

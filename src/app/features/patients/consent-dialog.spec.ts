@@ -1,4 +1,6 @@
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { TranslateService } from '@ngx-translate/core';
+import { TestBed } from '@angular/core/testing';
 
 import { answer, setupPage } from '../../../testing/phase2';
 import { ConsentDialog } from './consent-dialog';
@@ -43,11 +45,21 @@ describe('consent dialog: which forms a clinic signs', () => {
     expect(text(h)).toContain('dental examination');
   });
 
-  it('gives a clinic of another specialty no dental form and no dental text', async () => {
+  it('opens a clinic of another specialty on the general form, not a dental one', async () => {
     const h = open();
     answer(h.backend, 'GET', '/dashboard/clinic', clinic(false));
     await h.settle();
-    expect(picker(h)).toBe(1); // the appointment picker only
-    expect(text(h)).toBe('');
+    const form = (h.fixture.componentInstance as unknown as { form: { value: { template: string } } }).form;
+    expect(form.value.template).toBe('generalExam');
+    expect(text(h)).toContain('medical examination');
+    expect(text(h)).not.toContain('dental');
+  });
+
+  it('marks the general form as a draft in the picker, never in the saved title', () => {
+    const h = open();
+    const translate = TestBed.inject(TranslateService);
+    expect(translate.instant('consent.templates.generalExam.label')).toContain('draft');
+    expect(translate.instant('consent.templates.generalExam.name')).not.toContain('draft');
+    expect(h).toBeTruthy();
   });
 });

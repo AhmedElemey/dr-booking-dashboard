@@ -1,6 +1,13 @@
-export type ConsentTemplateId = 'general' | 'extraction' | 'anesthesia';
+export type ConsentTemplateId = 'general' | 'extraction' | 'anesthesia' | 'generalExam';
 
+/** The dental forms: they belong to a clinic whose doctors work in a dental branch. */
 export const CONSENT_TEMPLATES: ConsentTemplateId[] = ['general', 'extraction', 'anesthesia'];
+
+/**
+ * The form every other clinic signs. Its wording is a draft until Ahmed's lawyer reviews it, which the picker says
+ * next to the name; the form itself is signed and stored like any other consent.
+ */
+export const GENERAL_CONSENT_TEMPLATES: ConsentTemplateId[] = ['generalExam'];
 
 /** Splits text into lines no wider than `maxWidth`, by the measure function (explicit newlines kept). */
 export function wrapLines(

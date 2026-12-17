@@ -34,6 +34,11 @@ export class ToastService {
     this.open(this.translate.instant(key, params), 'toast-reveal', REVEAL_DURATION_MS);
   }
 
+  /** Clears whatever is on screen: a reveal whose value has been used is noise after the next step. */
+  dismiss(): void {
+    this.snackBar.dismiss();
+  }
+
   /** A client-side problem (not an API failure) shown in the error style. */
   failure(key: string): void {
     this.open(this.translate.instant(key), 'toast-error');

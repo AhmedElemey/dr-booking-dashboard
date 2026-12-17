@@ -14,10 +14,12 @@ import { Login } from './login';
 describe('Login', () => {
   let backend: HttpTestingController;
   let snackOpen: ReturnType<typeof vi.fn>;
+  let snackDismiss: ReturnType<typeof vi.fn>;
 
   beforeEach(async () => {
     localStorage.clear();
     snackOpen = vi.fn();
+    snackDismiss = vi.fn();
     await TestBed.configureTestingModule({
       imports: [Login],
       providers: [
@@ -25,7 +27,7 @@ describe('Login', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         provideTestTranslations('en'),
-        { provide: MatSnackBar, useValue: { open: snackOpen } },
+        { provide: MatSnackBar, useValue: { open: snackOpen, dismiss: snackDismiss } },
       ],
     }).compileComponents();
     backend = TestBed.inject(HttpTestingController);
@@ -205,6 +207,57 @@ describe('Login', () => {
     expect(navigate).toHaveBeenCalledWith(['/choose-clinic'], { queryParams: {} });
     expect(navigateByUrl).not.toHaveBeenCalled();
     expect(el.querySelector('[role=alert]')).toBeNull();
+  });
+
+  it('clears the revealed code once the code is accepted', async () => {
+    const router = TestBed.inject(Router);
+    vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
+    const { fixture, type, submit } = await setup();
+    await type('input[type=tel]', '01012345678');
+    await submit();
+    backend.expectOne(`${API_ROOT}/auth/otp/request`).flush({ devOtp: '654321' });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(snackDismiss).not.toHaveBeenCalled();
+
+    await type('input.code-input', '654321');
+    await submit();
+    backend.expectOne(`${API_ROOT}/auth/otp/verify`).flush({
+      accessToken: 'a',
+      refreshToken: 'r',
+      expiresIn: 900,
+      user: {
+        id: 'u',
+        phone: '+201012345678',
+        fullName: 'Mona',
+        role: 'ClinicStaff',
+        preferredLanguage: 'ar',
+        clinicId: 'c1',
+      },
+    });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    // The code has been used, so the toast that showed it goes with it instead of hanging over the agenda.
+    expect(snackDismiss).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves the toast alone when the code is refused', async () => {
+    const { fixture, type, submit } = await setup();
+    await type('input[type=tel]', '01012345678');
+    await submit();
+    backend.expectOne(`${API_ROOT}/auth/otp/request`).flush({ devOtp: '654321' });
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    await type('input.code-input', '111111');
+    await submit();
+    backend
+      .expectOne(`${API_ROOT}/auth/otp/verify`)
+      .flush({ code: 'OTP_INVALID', status: 400 }, { status: 400, statusText: 'Bad Request' });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    // The code can still be typed again, so its reveal stays on screen.
+    expect(snackDismiss).not.toHaveBeenCalled();
   });
 
   it('hides the demo banner by default and shows it only when hostedTest is on', async () => {

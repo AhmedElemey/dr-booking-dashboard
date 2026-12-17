@@ -115,10 +115,7 @@
             [class.info]="a.paymentStatus === 'Refunded'"
             >{{ 'drawer.paymentStatus.' + (a.paymentStatus ?? 'Unpaid') | translate }}</span
           >
-          @if (
-            refundOutstanding() === a.id &&
-            (a.paymentStatus === 'Paid' || a.paymentStatus === 'DepositPaid')
-          ) {
+          @if (refundOutstanding()) {
             <span class="pill bad">{{ 'drawer.refundOutstanding' | translate }}</span>
           }
           @if (canMarkPaid()) {

@@ -96,8 +96,16 @@ export class AppointmentDrawer implements OnInit {
   protected readonly appointment = signal<DashboardAppointment | null>(null);
   protected readonly loading = signal(true);
   protected readonly busy = signal(false);
-  /** The id of a cancelled visit whose payment has not been refunded yet, so the drawer can say so. */
-  protected readonly refundOutstanding = signal<string | null>(null);
+  /**
+   * A cancelled or rejected visit whose payment is still recorded as Paid: the patient's money is with the clinic and
+   * nobody has said otherwise. Derived from the appointment itself, so it is there after every refresh, not only in
+   * the session that cancelled the visit.
+   */
+  protected readonly refundOutstanding = computed(() => {
+    const a = this.appointment();
+    if (!a || a.status !== 'Cancelled') return false;
+    return a.paymentStatus === 'Paid' || a.paymentStatus === 'DepositPaid';
+  });
   protected readonly mode = signal<Mode>('view');
   protected cancelReason = '';
   protected rejectReason = '';
@@ -325,11 +333,9 @@ export class AppointmentDrawer implements OnInit {
       .open<ConfirmDialog, ConfirmDialogData, boolean>(ConfirmDialog, { data })
       .afterClosed()
       .subscribe((refunded) => {
-        if (refunded === true) {
-          this.refundFor(was);
-          return;
-        }
-        this.refundOutstanding.set(was.id);
+        // "Not yet" needs nothing stored: the cancelled visit keeps its Paid payment, and the drawer derives the
+        // outstanding mark from that, so it is still there after a refresh.
+        if (refunded === true) this.refundFor(was);
       });
   }
 

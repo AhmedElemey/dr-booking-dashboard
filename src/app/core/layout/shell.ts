@@ -86,6 +86,14 @@ export class Shell implements OnInit {
     { initialValue: false },
   );
 
+  /** The narrowest phones (390 px): there is no room left for the brand word in the toolbar. */
+  protected readonly tiny = toSignal(
+    inject(BreakpointObserver)
+      .observe('(max-width: 430px)')
+      .pipe(map((state) => state.matches)),
+    { initialValue: false },
+  );
+
   protected readonly nav = computed<NavItem[]>(() => {
     const user = this.auth.user();
     if (!user) return [];

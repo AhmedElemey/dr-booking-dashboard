@@ -52,3 +52,35 @@ describe('Shell toolbar on a phone-width screen', () => {
     expect(name.classList).toContain('ltr-text');
   });
 });
+
+describe('Shell toolbar overflow on a phone-width screen', () => {
+  // At 390 px the row was wider than the screen, so the leftmost control (the account button) was
+  // clipped to a sliver. The toolbar now clips its own row and the title shrinks first, keyed to the
+  // two phone classes it carries; jsdom does not compute a component's stylesheet, so the test pins
+  // the classes and the controls the rules keep on screen.
+  const screen = (phone: boolean) => ({
+    provide: BreakpointObserver,
+    useValue: {
+      observe: (query: string) => of({ matches: phone, breakpoints: { [query]: phone } }),
+      isMatched: () => phone,
+    },
+  });
+
+  it('clips its own row on a phone and keeps the account button and the language toggle', async () => {
+    const harness = setupPage(Shell, { role: 'ClinicStaff', providers: [screen(true)] });
+    await harness.settle();
+    const toolbar = harness.el.querySelector('mat-toolbar')!;
+    expect(toolbar.classList).toContain('toolbar-compact');
+    expect(toolbar.classList).toContain('toolbar-tiny');
+    expect(harness.el.querySelector('.user-button')).not.toBeNull();
+    expect(harness.el.querySelector('app-language-toggle button')).not.toBeNull();
+  });
+
+  it('leaves the row alone on a wide screen', async () => {
+    const harness = setupPage(Shell, { role: 'ClinicStaff', providers: [screen(false)] });
+    await harness.settle();
+    const toolbar = harness.el.querySelector('mat-toolbar')!;
+    expect(toolbar.classList).not.toContain('toolbar-compact');
+    expect(toolbar.classList).not.toContain('toolbar-tiny');
+  });
+});

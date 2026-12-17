@@ -64,6 +64,11 @@ export class ClinicTime {
     return formatDateKey(key, pattern, this.lang);
   }
 
+  /** The clinic's own clock, so a screen that measures "the last seven days" follows the fixed clock in tests. */
+  now(): number {
+    return this.clock.now().toMillis();
+  }
+
   today(): string {
     return todayKey(this.timezone(), this.clock.now());
   }

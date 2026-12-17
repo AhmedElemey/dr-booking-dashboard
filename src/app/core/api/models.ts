@@ -259,6 +259,8 @@ export interface Clinic {
   isActive: boolean;
   /** When false, the public website and app hide consultation and service prices. */
   showPrices: boolean;
+  /** True when one of the clinic's doctors works in a dental branch: only then do the chart and the dental consents show. */
+  isDental?: boolean;
 }
 
 export type UpdateClinicRequest = Omit<Clinic, 'id' | 'timezone' | 'isActive'>;

@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   ElementRef,
+  computed,
   inject,
   signal,
   viewChild,
@@ -14,6 +15,7 @@ import { MatInput } from '@angular/material/input';
 import { MatOption, MatSelect } from '@angular/material/select';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { EMPTY, catchError, from, map, of, switchMap, throwError } from 'rxjs';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 import { ClinicApi } from '../../core/api/clinic.api';
 import { PatientsApi } from '../../core/api/patients.api';
@@ -54,16 +56,18 @@ export interface ConsentDialogData {
     <h2 mat-dialog-title>{{ 'consent.title' | translate }}</h2>
     <mat-dialog-content>
       <form [formGroup]="form" class="form">
-        <mat-form-field appearance="outline">
-          <mat-label>{{ 'consent.template' | translate }}</mat-label>
-          <mat-select formControlName="template" (selectionChange)="pick($event.value)">
-            @for (t of templates; track t) {
-              <mat-option [value]="t">{{
-                'consent.templates.' + t + '.name' | translate
-              }}</mat-option>
-            }
-          </mat-select>
-        </mat-form-field>
+        @if (templates().length) {
+          <mat-form-field appearance="outline">
+            <mat-label>{{ 'consent.template' | translate }}</mat-label>
+            <mat-select formControlName="template" (selectionChange)="pick($event.value)">
+              @for (t of templates(); track t) {
+                <mat-option [value]="t">{{
+                  'consent.templates.' + t + '.name' | translate
+                }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+        }
         <mat-form-field appearance="outline">
           <mat-label>{{ 'consent.appointment' | translate }}</mat-label>
           <mat-select formControlName="appointmentId">
@@ -98,7 +102,7 @@ export interface ConsentDialogData {
       <button
         mat-flat-button
         type="button"
-        [disabled]="saving() || form.invalid || !signed()"
+        [disabled]="saving() || form.invalid || !signed() || !clinicKnown()"
         (click)="save()"
       >
         {{ 'consent.save' | translate }}
@@ -138,17 +142,43 @@ export class ConsentDialog {
   protected readonly clinicTime = inject(ClinicTime);
   private readonly toast = inject(ToastService);
   private readonly clinicApi = inject(ClinicApi);
+
+  constructor() {
+    // Which forms this clinic signs is a property of the clinic: the dental ones are for a dental branch only.
+    this.clinicApi
+      .get()
+      .pipe(
+        catchError(() => of(null)),
+        takeUntilDestroyed(),
+      )
+      .subscribe((clinic) => {
+        this.isDental.set(clinic?.isDental === true);
+        this.clinicKnown.set(true);
+        // A dental clinic's form opens with its general form filled in, but only if the doctor has not written
+        // anything yet: the clinic answer arrives after the form was built.
+        if (this.isDental() && !this.form.controls.text.dirty) {
+          this.form.controls.template.setValue('general');
+          this.form.controls.text.setValue(this.templateText('general'));
+        }
+      });
+  }
   private readonly auth = inject(AuthService);
 
-  protected readonly templates = CONSENT_TEMPLATES;
+  /** The dental consent forms are for a dental clinic: another specialty gets the free-text form only. */
+  protected readonly templates = computed(() => (this.isDental() ? CONSENT_TEMPLATES : []));
+  private readonly isDental = signal(false);
+  /** The save waits for the clinic's answer: a consent signed before it arrives could carry the wrong form's name. */
+  protected readonly clinicKnown = signal(false);
   protected readonly saving = signal(false);
   protected readonly signed = signal(false);
   private readonly pad = viewChild.required<ElementRef<HTMLCanvasElement>>('pad');
   private drawing = false;
 
   protected readonly form = this.fb.nonNullable.group({
-    template: ['general' as ConsentTemplateId],
-    text: [this.templateText('general'), Validators.required],
+    // Empty until the clinic says which forms it signs: a non-dental clinic gets the free-text form, whose saved
+    // title is the plain «إقرار موافقة» rather than the name of a dental form.
+    template: [null as ConsentTemplateId | null],
+    text: ['', Validators.required],
     appointmentId: [this.todaysAppointmentId()],
   });
 
@@ -217,10 +247,10 @@ export class ConsentDialog {
   }
 
   protected save(): void {
-    if (this.saving() || this.form.invalid || !this.signed()) return;
+    if (this.saving() || this.form.invalid || !this.signed() || !this.clinicKnown()) return;
     const t = (key: string) => this.translate.instant(key);
     const v = this.form.getRawValue();
-    const title = t(`consent.templates.${v.template}.name`);
+    const title = v.template ? t(`consent.templates.${v.template}.name`) : t('consent.title');
     this.saving.set(true);
     const lang = this.language.language();
     const now = new Date().toISOString();

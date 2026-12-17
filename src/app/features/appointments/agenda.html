@@ -18,7 +18,7 @@
         type="button"
         class="dismiss-notices"
         [attr.aria-label]="'agenda.dismissNotices' | translate"
-        (click)="noticesDismissed.set(true)"
+        (click)="dismissNotices()"
       >
         <mat-icon>close</mat-icon>
       </button>

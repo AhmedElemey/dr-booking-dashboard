@@ -27,6 +27,23 @@ import { AppointmentDrawer } from './appointment-drawer';
 
 export const AGENDA_REFRESH_MS = 60_000;
 
+/** Where this browser keeps the deletion notices the desk has put away. */
+export const AGENDA_DISMISSED_KEY = 'dr-booking.agenda.dismissed-notices';
+
+export function deletionNoticeKey(notice: AppointmentDeletionNotice): string {
+  return `${notice.appointmentId}|${notice.startsAt}`;
+}
+
+function readDismissedNotices(): ReadonlySet<string> {
+  try {
+    const raw = localStorage.getItem(AGENDA_DISMISSED_KEY);
+    const parsed: unknown = raw ? JSON.parse(raw) : [];
+    return new Set(Array.isArray(parsed) ? parsed.filter((v): v is string => typeof v === 'string') : []);
+  } catch {
+    return new Set();
+  }
+}
+
 const STATUSES: AppointmentStatus[] = [
   'Pending',
   'Confirmed',
@@ -55,7 +72,7 @@ export function recentDeletionNotices(
   return notices.filter((notice) => {
     const startsAt = new Date(notice.startsAt).getTime();
     if (Number.isNaN(startsAt) || startsAt < oldest) return false;
-    const key = `${notice.appointmentId}|${notice.startsAt}`;
+    const key = deletionNoticeKey(notice);
     if (seen.has(key)) return false;
     seen.add(key);
     return true;
@@ -116,17 +133,30 @@ export class Agenda {
   protected readonly items = signal<DashboardAppointment[]>([]);
   protected readonly loading = signal(true);
   protected readonly deletionNotices = signal<AppointmentDeletionNotice[]>([]);
-  /** The desk has read the strip; it stays closed until the page is opened again. */
-  protected readonly noticesDismissed = signal(false);
+  /** The notices the desk has put away, kept in this browser so a refresh does not bring them back. */
+  protected readonly dismissedNotices = signal<ReadonlySet<string>>(readDismissedNotices());
   /**
    * What the strip is worth showing: a visit still to come, or one cancelled in the last seven days, once each. The
    * API answers every notice it holds, so old ones and repeats are dropped here rather than in the banner.
    */
-  protected readonly visibleNotices = computed<AppointmentDeletionNotice[]>(() =>
-    this.noticesDismissed()
-      ? []
-      : recentDeletionNotices(this.deletionNotices(), this.clinicTime.now()),
-  );
+  protected readonly visibleNotices = computed<AppointmentDeletionNotice[]>(() => {
+    const dismissed = this.dismissedNotices();
+    return recentDeletionNotices(this.deletionNotices(), this.clinicTime.now()).filter(
+      (notice) => !dismissed.has(deletionNoticeKey(notice)),
+    );
+  });
+
+  /** Puts every notice on screen away for good in this browser; a new cancellation still shows up. */
+  protected dismissNotices(): void {
+    const dismissed = new Set(this.dismissedNotices());
+    for (const notice of this.visibleNotices()) dismissed.add(deletionNoticeKey(notice));
+    this.dismissedNotices.set(dismissed);
+    try {
+      localStorage.setItem(AGENDA_DISMISSED_KEY, JSON.stringify([...dismissed]));
+    } catch {
+      // Private mode or a full quota: the strip comes back on the next load, which is not worth an error.
+    }
+  }
   protected readonly selectedId = signal<string | null>(null);
 
   private readonly manualRefresh$ = new Subject<void>();

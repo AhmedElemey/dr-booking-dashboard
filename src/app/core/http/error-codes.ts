@@ -32,6 +32,8 @@ export const KNOWN_ERROR_CODES = [
   'RECORD_LOCKED',
   'INTERNAL_ERROR',
   'MEMBER_HAS_APPOINTMENTS',
+  // Item 14: the dashboard adds doctors now, and the same number twice is a message the admin can act on.
+  'MEMBERSHIP_EXISTS',
   'LAST_ADMIN',
   'DOCTOR_NOT_ON_CLINIC',
 ] as const;

@@ -6,8 +6,9 @@
       <div class="demo-banner" role="note">{{ 'login.demoBanner' | translate }}</div>
     }
     <div class="brand">
-      <img class="logo" [src]="brand.logo" alt="" />
-      <h1>{{ brand.name() }}</h1>
+      <h1 class="brand-lockup">
+        <img class="lockup" [src]="brand.lockup()" [alt]="brand.name()" />
+      </h1>
       <p class="muted">{{ 'login.subtitle' | translate }}</p>
     </div>
 

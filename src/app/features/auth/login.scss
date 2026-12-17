@@ -35,9 +35,14 @@
   }
 }
 
-.logo {
-  inline-size: 44px;
+.brand-lockup {
+  margin: 0;
+  line-height: 0;
+}
+
+.lockup {
   block-size: 44px;
+  inline-size: auto;
 }
 
 form {

@@ -11,6 +11,8 @@ export interface ConfirmDialogData {
   messageKey: string;
   messageParams?: object;
   confirmKey?: string;
+  /** The declining answer's own label, when "cancel" is not the honest word for it. */
+  cancelKey?: string;
   destructive?: boolean;
   /**
    * Ask for a written reason before confirming (a cash refund is logged with the reason, so it is
@@ -43,7 +45,7 @@ export interface ConfirmDialogData {
     </mat-dialog-content>
     <mat-dialog-actions align="end">
       <button mat-button type="button" [mat-dialog-close]="false">
-        {{ 'common.cancel' | translate }}
+        {{ data.cancelKey ?? 'common.cancel' | translate }}
       </button>
       <button
         mat-flat-button

@@ -96,6 +96,8 @@ export class AppointmentDrawer implements OnInit {
   protected readonly appointment = signal<DashboardAppointment | null>(null);
   protected readonly loading = signal(true);
   protected readonly busy = signal(false);
+  /** The id of a cancelled visit whose payment has not been refunded yet, so the drawer can say so. */
+  protected readonly refundOutstanding = signal<string | null>(null);
   protected readonly mode = signal<Mode>('view');
   protected cancelReason = '';
   protected rejectReason = '';
@@ -163,7 +165,8 @@ export class AppointmentDrawer implements OnInit {
     const status: PaymentStatus = a?.paymentStatus ?? 'Unpaid';
     return (
       !!a &&
-      a.status !== 'Cancelled' &&
+      // Cash changes hands at the desk: the patient is in the clinic, so the visit is checked in, under way or done.
+      (a.status === 'CheckedIn' || a.status === 'InProgress' || a.status === 'Completed') &&
       (status === 'Unpaid' || status === 'Pending' || status === 'DepositPaid') &&
       (a.totalEgp ?? 0) > 0
     );
@@ -250,7 +253,7 @@ export class AppointmentDrawer implements OnInit {
     this.busy.set(true);
     this.api
       .reject(appointment.id, this.rejectReason.trim())
-      .subscribe(this.afterChange('drawer.rejected'));
+      .subscribe(this.afterChangeAskingRefund('drawer.rejected', appointment));
   }
 
   protected confirmAndRun(kind: 'complete' | 'noShow', titleKey: string, messageKey: string): void {
@@ -299,7 +302,47 @@ export class AppointmentDrawer implements OnInit {
     this.busy.set(true);
     this.api
       .cancel(appointment.id, this.cancelReason.trim())
-      .subscribe(this.afterChange('drawer.cancelled'));
+      .subscribe(this.afterChangeAskingRefund('drawer.cancelled', appointment));
+  }
+
+  /**
+   * A visit that was paid and is now cancelled or rejected leaves the patient's money with the clinic, so the desk is
+   * asked whether it went back. Answering yes opens the usual refund dialog (a cash refund is logged with its reason);
+   * answering not yet keeps the payment as it is and marks it on the drawer, so a cancelled visit never reads as a
+   * settled Paid one without anyone looking.
+   */
+  private askRefundIfPaid(was: DashboardAppointment): void {
+    const paid = was.paymentStatus === 'Paid' || was.paymentStatus === 'DepositPaid';
+    if (!paid || (was.totalEgp ?? 0) <= 0) return;
+    const data: ConfirmDialogData = {
+      titleKey: 'drawer.refundQuestionTitle',
+      messageKey: 'drawer.refundQuestionMessage',
+      messageParams: { amount: egp(was.totalEgp) },
+      confirmKey: 'drawer.refundQuestionYes',
+      cancelKey: 'drawer.refundQuestionNo',
+    };
+    this.dialog
+      .open<ConfirmDialog, ConfirmDialogData, boolean>(ConfirmDialog, { data })
+      .afterClosed()
+      .subscribe((refunded) => {
+        if (refunded === true) {
+          this.refundFor(was);
+          return;
+        }
+        this.refundOutstanding.set(was.id);
+      });
+  }
+
+  /** The same change handler, plus the refund question the cancelled visit earns. */
+  private afterChangeAskingRefund(successKey: string, was: DashboardAppointment): Partial<Observer<unknown>> {
+    const base = this.afterChange(successKey);
+    return {
+      ...base,
+      next: (value: unknown) => {
+        (base.next as ((v: unknown) => void) | undefined)?.(value);
+        this.askRefundIfPaid(was);
+      },
+    };
   }
 
   protected startReschedule(): void {
@@ -424,6 +467,10 @@ export class AppointmentDrawer implements OnInit {
   protected refund(): void {
     const appointment = this.appointment();
     if (!appointment) return;
+    this.refundFor(appointment);
+  }
+
+  private refundFor(appointment: DashboardAppointment): void {
     const data: ConfirmDialogData = {
       titleKey: 'payments.refundTitle',
       messageKey: 'drawer.refundMessage',

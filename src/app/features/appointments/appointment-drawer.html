@@ -115,6 +115,12 @@
             [class.info]="a.paymentStatus === 'Refunded'"
             >{{ 'drawer.paymentStatus.' + (a.paymentStatus ?? 'Unpaid') | translate }}</span
           >
+          @if (
+            refundOutstanding() === a.id &&
+            (a.paymentStatus === 'Paid' || a.paymentStatus === 'DepositPaid')
+          ) {
+            <span class="pill bad">{{ 'drawer.refundOutstanding' | translate }}</span>
+          }
           @if (canMarkPaid()) {
             <button mat-flat-button type="button" [disabled]="busy()" (click)="markPaid()">
               <mat-icon>price_check</mat-icon>

@@ -362,7 +362,8 @@
     "insuranceHint": "Patients can book with insurance only with the providers selected here.",
     "readOnlyHint": "The fee, the name, the years of experience and the published flag are the clinic admin's.",
     "showPrices": "Show my prices to patients",
-    "showPricesHint": "When off, your fee and your services' prices are hidden from patients and «Price at the clinic» takes their place. Booking still works."
+    "showPricesHint": "When off, the consultation fee and your services' prices are hidden from patients, and «Price at the clinic» takes their place. Booking stays available as usual.",
+    "showPricesClinicOff": "The clinic's prices are hidden right now, so your prices stay hidden until the clinic admin shows them."
   },
   "services": {
     "intro": "Treatment types shown to patients. Duration prefills the slot length.",

@@ -119,6 +119,9 @@
             {{ 'doctors.showPrices' | translate }}
           </mat-slide-toggle>
           <p class="muted hint">{{ 'doctors.showPricesHint' | translate }}</p>
+          @if (!features.isOn('publicPrices')) {
+            <p class="muted hint">{{ 'doctors.showPricesClinicOff' | translate }}</p>
+          }
         </div>
 
         @if (features.isOn('videoConsultation')) {

@@ -58,6 +58,16 @@ const specialties: MockSpecialty[] = [
   { id: 'sp-endo', nameAr: 'علاج الجذور', nameEn: 'Endodontics' },
   { id: 'sp-cosmetic', nameAr: 'تجميل الأسنان', nameEn: 'Cosmetic Dentistry' },
   { id: 'sp-surgery', nameAr: 'جراحة الفم', nameEn: 'Oral Surgery' },
+  { id: 'sp-internal', nameAr: 'الباطنة', nameEn: 'Internal Medicine' },
+  { id: 'sp-peds', nameAr: 'طب الأطفال', nameEn: 'Pediatrics' },
+  { id: 'sp-derma', nameAr: 'الجلدية', nameEn: 'Dermatology' },
+  { id: 'sp-obgyn', nameAr: 'النساء والتوليد', nameEn: 'Obstetrics and Gynecology' },
+  { id: 'sp-ortho-bone', nameAr: 'العظام', nameEn: 'Orthopedics' },
+  { id: 'sp-ent', nameAr: 'الأنف والأذن والحنجرة', nameEn: 'Ear, Nose and Throat' },
+  { id: 'sp-eye', nameAr: 'العيون', nameEn: 'Ophthalmology' },
+  { id: 'sp-cardio', nameAr: 'القلب', nameEn: 'Cardiology' },
+  { id: 'sp-psych', nameAr: 'الطب النفسي', nameEn: 'Psychiatry' },
+  { id: 'sp-urology', nameAr: 'المسالك البولية', nameEn: 'Urology' },
 ];
 
 const clinics: Clinic[] = [

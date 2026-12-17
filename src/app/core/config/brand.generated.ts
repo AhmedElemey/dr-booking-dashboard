@@ -6,8 +6,8 @@ export const BRAND = {
     "en": "Dr-booking"
   },
   "tagline": {
-    "ar": "احجز طبيب أسنانك في دقيقة",
-    "en": "Book your dentist in a minute"
+    "ar": "احجز موعدك مع طبيبك في دقيقة",
+    "en": "Book your appointment with your doctor in a minute"
   },
   "colors": {
     "primary": "#3F3CCF",

@@ -40,4 +40,6 @@ export class ClinicApi {
 export interface ClinicFeature {
   key: string;
   enabled: boolean;
+  /** True when the platform set this switch for the clinic: the clinic reads it but cannot change it. */
+  pinned: boolean;
 }

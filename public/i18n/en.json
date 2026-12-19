@@ -500,6 +500,7 @@
     "saved": "Clinic saved",
     "dentalTitle": "Dental parts",
     "dentalHint": "Open or close the dental parts for your clinic. The platform can still close them for everyone.",
+    "dentalPinned": "Set by the platform",
     "dental": {
       "dentalChart": "Dental chart",
       "dentalPlans": "Treatment plan",

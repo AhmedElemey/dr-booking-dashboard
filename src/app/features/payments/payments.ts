@@ -22,12 +22,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { DoctorsApi } from '../../core/api/doctors.api';
 import { Doctor } from '../../core/api/models';
 import { PaymentsApi } from '../../core/api/payments.api';
-import {
-  DashboardPayment,
-  PatientBalance,
-  PaymentMethod,
-  PaymentRecordStatus,
-} from '../../core/api/phase2.models';
+import { DashboardPayment, PatientBalance, PaymentRecordStatus } from '../../core/api/phase2.models';
 import { ToastService } from '../../core/http/toast.service';
 import { LanguageService } from '../../core/i18n/language.service';
 import { localized } from '../../core/i18n/localized';

@@ -343,6 +343,15 @@ export function phase2Routes(backend: MockBackend): [string, RegExp, Handler][] 
     if (record.kind === 'Consent' && record.attachmentUrl) throw new ApiError(409, 'RECORD_LOCKED');
   };
 
+  /** The price-list line a tooth entry names, and the price it carries: a snapshot at the moment it is written. */
+  const procedureOf = (body: Record<string, unknown>) => {
+    const id = typeof body['procedureId'] === 'string' ? body['procedureId'] : '';
+    if (!id) return null;
+    const procedure = p2().procedures.find((p) => p.id === id);
+    if (!procedure) throw validationError({ procedureId: ['This treatment is not on the clinic price list.'] });
+    return procedure;
+  };
+
   const validTooth = (n: number) => {
     const quadrant = Math.floor(n / 10);
     const position = n % 10;
@@ -1284,6 +1293,7 @@ export function phase2Routes(backend: MockBackend): [string, RegExp, Handler][] 
         const patient = patientOrThrow(params[0], role);
         const tooth = Number(body['tooth']);
         if (!validTooth(tooth) || !body['condition']) throw new ApiError(400, 'VALIDATION_FAILED');
+        const procedure = procedureOf(body);
         const entry = {
           id: backend.id('tooth'),
           patientId: patient.id,
@@ -1291,6 +1301,9 @@ export function phase2Routes(backend: MockBackend): [string, RegExp, Handler][] 
           authorName: role === 'doctor' ? 'د. سارة حسن' : 'منى فتحي',
           createdAt: nowIso(),
           updatedAt: nowIso(),
+          procedureId: procedure?.id ?? null,
+          procedureName: procedure?.nameAr ?? null,
+          priceEgp: procedure?.priceEgp ?? null,
           ...body,
         } as unknown as Phase2State['toothEntries'][number];
         p2().toothEntries.push(entry);
@@ -1303,6 +1316,14 @@ export function phase2Routes(backend: MockBackend): [string, RegExp, Handler][] 
       ({ params, body, role }) => {
         const entry = toothOrThrow(params[0], role);
         if (!validTooth(Number(body['tooth']))) throw new ApiError(400, 'VALIDATION_FAILED');
+        const nextProcedureId = typeof body['procedureId'] === 'string' ? body['procedureId'] : '';
+        // A different line brings its own price; the same line keeps the price the entry was written with.
+        if (nextProcedureId !== (entry.procedureId ?? '')) {
+          const procedure = procedureOf(body);
+          entry.procedureId = procedure?.id ?? null;
+          entry.procedureName = procedure?.nameAr ?? null;
+          entry.priceEgp = procedure?.priceEgp ?? null;
+        }
         Object.assign(entry, body, { updatedAt: nowIso() });
         return omit(entry, 'patientId');
       },

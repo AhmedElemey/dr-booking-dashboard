@@ -20,6 +20,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { ToastService } from '../../core/http/toast.service';
 import { ClinicTime } from '../../core/time/clinic-time.service';
 import { ConfirmDialog } from '../../shared/confirm-dialog';
+import { egp } from '../../core/util/format';
 import { ToothDialog } from './tooth-dialog';
 
 const range = (from: number, to: number): number[] =>
@@ -141,6 +142,14 @@ export function currentByTooth(entries: ToothEntry[]): Map<number, ToothEntry> {
                   }}</span>
                   @if (first) {
                     <span class="pill info">{{ 'chart.current' | translate }}</span>
+                  }
+                  @if (e.procedureName) {
+                    <span class="pill" dir="auto">{{ e.procedureName }}</span>
+                  }
+                  @if (e.priceEgp !== null && e.priceEgp !== undefined) {
+                    <span class="pill info ltr-text"
+                      >{{ money(e.priceEgp) }} {{ 'common.egp' | translate }}</span
+                    >
                   }
                 </div>
                 @if (e.note) {
@@ -445,6 +454,11 @@ export class DentalChart {
 
   protected canEdit(e: ToothEntry): boolean {
     return this.canEditAll() || e.authorUserId === this.auth.user()?.id;
+  }
+
+  /** The price the entry was written with, not today's list price. */
+  protected money(value: number): string {
+    return egp(value);
   }
 
   protected open(tooth: number, entry?: ToothEntry): void {

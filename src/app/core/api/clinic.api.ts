@@ -16,4 +16,20 @@ export class ClinicApi {
   update(body: UpdateClinicRequest): Observable<Clinic> {
     return this.http.put<Clinic>(apiUrl('/dashboard/clinic'), body);
   }
+
+  /** The dental switches this clinic owns, with the value in force for it. Clinic admin only. */
+  dentalFeatures(): Observable<ClinicFeature[]> {
+    return this.http.get<ClinicFeature[]>(apiUrl('/dashboard/clinic/features'));
+  }
+
+  /** Open or close the clinic's own dental switches; the API keeps an audit row for each change. */
+  setDentalFeatures(features: Record<string, boolean>): Observable<ClinicFeature[]> {
+    return this.http.put<ClinicFeature[]>(apiUrl('/dashboard/clinic/features'), { features });
+  }
+}
+
+/** One switch the clinic owns: the dental parts it opens and closes for itself. */
+export interface ClinicFeature {
+  key: string;
+  enabled: boolean;
 }

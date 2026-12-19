@@ -14,7 +14,7 @@ import { MatInput } from '@angular/material/input';
 import { MatSlideToggle } from '@angular/material/slide-toggle';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 
-import { ClinicApi } from '../../core/api/clinic.api';
+import { ClinicApi, ClinicFeature } from '../../core/api/clinic.api';
 import { Clinic } from '../../core/api/models';
 import { AuthService } from '../../core/auth/auth.service';
 import { FeaturesService } from '../../core/config/features.service';
@@ -127,6 +127,23 @@ import { ClinicTime } from '../../core/time/clinic-time.service';
           </div>
         }
       </form>
+
+      @if (isClinicAdmin()) {
+        <section class="panel box dental">
+          <h2>{{ 'clinic.dentalTitle' | translate }}</h2>
+          <p class="muted">{{ 'clinic.dentalHint' | translate }}</p>
+          @for (feature of dentalFeatures(); track feature.key) {
+            <div class="dental-row">
+              <span>{{ labelOf(feature.key) | translate }}</span>
+              <mat-slide-toggle
+                [checked]="feature.enabled"
+                (change)="toggleDental(feature, $event.checked)"
+              >
+              </mat-slide-toggle>
+            </div>
+          }
+        </section>
+      }
     </div>
   `,
   styles: `
@@ -158,6 +175,9 @@ export class ClinicSettings {
   private readonly features = inject(FeaturesService);
 
   /** Clinic staff edit the clinic's settings; a doctor who owns the clinic is its admin and edits them too (#80). */
+  /** The dental switches are the clinic admin's, the same rule the API applies. */
+  protected readonly isClinicAdmin = computed(() => this.auth.isClinicAdmin());
+
   protected readonly canEdit = computed(
     () => this.auth.role() === 'ClinicStaff' || this.auth.isClinicAdmin(),
   );
@@ -185,6 +205,25 @@ export class ClinicSettings {
     longitude: [null as number | null, [Validators.min(-180), Validators.max(180)]],
   });
 
+  /** The dental parts this clinic opens and closes for itself: the chart today, the plan and its installments after. */
+  protected readonly dentalFeatures = signal<ClinicFeature[]>([]);
+
+  protected labelOf(key: string): string {
+    return `clinic.dental.${key}`;
+  }
+
+  protected toggleDental(feature: ClinicFeature, enabled: boolean): void {
+    this.api.setDentalFeatures({ [feature.key]: enabled }).subscribe({
+      next: (rows) => this.dentalFeatures.set(rows),
+      error: () => this.loadDental(),
+    });
+  }
+
+  private loadDental(): void {
+    if (!this.isClinicAdmin()) return;
+    this.api.dentalFeatures().subscribe((rows) => this.dentalFeatures.set(rows));
+  }
+
   constructor() {
     if (!this.canEdit()) this.form.disable();
     effect(() => {
@@ -194,6 +233,7 @@ export class ClinicSettings {
       else control.disable({ emitEvent: false });
     });
     this.api.get().subscribe((clinic) => this.apply(clinic));
+    this.loadDental();
   }
 
   private apply(clinic: Clinic): void {

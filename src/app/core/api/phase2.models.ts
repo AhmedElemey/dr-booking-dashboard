@@ -581,3 +581,42 @@ export interface PlanUpdateRequest {
   note?: string | null;
   status?: TreatmentPlanStatus | null;
 }
+
+/** Money the clinic took against one installment of a plan. */
+export interface PlanPayment {
+  id: string;
+  amountEgp: number;
+  method: 'Cash' | 'Online';
+  paidOn: string;
+  note: string | null;
+  recordedByUserId: string;
+  createdAt: string;
+}
+
+export interface PlanInstallment {
+  id: string;
+  sortOrder: number;
+  amountEgp: number;
+  dueOn: string;
+  note: string | null;
+  paidEgp: number;
+  remainingEgp: number;
+  payments: PlanPayment[];
+}
+
+/** A plan's money: what it totals, what the schedule asks for, what is paid and what is left. */
+export interface PlanMoney {
+  planId: string;
+  totalEgp: number;
+  scheduledEgp: number;
+  paidEgp: number;
+  remainingEgp: number;
+  installments: PlanInstallment[];
+}
+
+export interface PlanPaymentRequest {
+  amountEgp: number;
+  method?: 'Cash' | 'Online';
+  paidOn?: string | null;
+  note?: string | null;
+}

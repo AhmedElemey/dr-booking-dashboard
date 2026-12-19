@@ -52,7 +52,7 @@ import { ProcedureDialog } from './procedure-dialog';
         @if (loading()) {
           <mat-progress-bar mode="indeterminate" />
         }
-        <div class="row">
+        <div class="toolbar">
           <mat-form-field appearance="outline" subscriptSizing="dynamic" class="search">
             <mat-label>{{ 'procedures.search' | translate }}</mat-label>
             <mat-icon matPrefix>search</mat-icon>
@@ -129,8 +129,19 @@ import { ProcedureDialog } from './procedure-dialog';
       margin: 0 0 12px;
       max-inline-size: 70ch;
     }
+    /* The field and the count are two things, not one: the count keeps its own room beside the box. */
+    .toolbar {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+      margin-block-end: 12px;
+    }
     .search {
       inline-size: min(340px, 100%);
+    }
+    .toolbar .small {
+      white-space: nowrap;
     }
     .other {
       display: block;

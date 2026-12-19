@@ -168,6 +168,65 @@ describe('AppointmentDrawer', () => {
     expect(text).not.toContain(en.drawer.cancel + '|');
   });
 
+  // Item 1 of the clinic requests: the desk says why the patient did not turn up, and the reason travels with the
+  // visit instead of the visit only saying that someone did not come.
+  it('asks for a reason before it records a no-show and sends it', async () => {
+    const { fixture, el } = await open('2026-11-02T10:00:00', appointment());
+    [...el.querySelectorAll<HTMLButtonElement>('.actions button')]
+      .find((b) => b.textContent!.includes(en.drawer.noShow))!
+      .click();
+    fixture.detectChanges();
+
+    expect(el.textContent).toContain(en.drawer.noShowTitle);
+
+    const drawer = fixture.debugElement.children[0].componentInstance as unknown as {
+      noShowReason: string | null;
+      noShowNote: string;
+    };
+    drawer.noShowReason = 'Transport';
+    drawer.noShowNote = '  المواصلات اتأخرت  ';
+    fixture.detectChanges();
+
+    [...el.querySelectorAll<HTMLButtonElement>('.sub button')]
+      .find((b) => b.textContent!.includes(en.drawer.noShowConfirmAction))!
+      .click();
+
+    const req = backend.expectOne(`${API_ROOT}/dashboard/appointments/a1/no-show`);
+    expect(req.request.method).toBe('POST');
+    // The desk's own words are trimmed; the picklist answer travels by name.
+    expect(req.request.body).toEqual({ reason: 'Transport', note: 'المواصلات اتأخرت' });
+    const closed = appointment({
+      status: 'NoShow',
+      noShowReason: 'Transport',
+      noShowNote: 'المواصلات اتأخرت',
+    });
+    req.flush(closed);
+    backend.expectOne(`${API_ROOT}/dashboard/appointments/a1`).flush(closed);
+    fixture.detectChanges();
+
+    expect(el.textContent).toContain(en.drawer.noShowWhy);
+    expect(el.textContent).toContain(en.drawer.noShowReasons.Transport);
+    expect(el.textContent).toContain('المواصلات اتأخرت');
+  });
+
+  it('a no-show with no reason sends nulls and still closes the visit', async () => {
+    const { fixture, el } = await open('2026-11-02T10:00:00', appointment());
+    [...el.querySelectorAll<HTMLButtonElement>('.actions button')]
+      .find((b) => b.textContent!.includes(en.drawer.noShow))!
+      .click();
+    fixture.detectChanges();
+
+    [...el.querySelectorAll<HTMLButtonElement>('.sub button')]
+      .find((b) => b.textContent!.includes(en.drawer.noShowConfirmAction))!
+      .click();
+
+    const req = backend.expectOne(`${API_ROOT}/dashboard/appointments/a1/no-show`);
+    expect(req.request.body).toEqual({ reason: null, note: null });
+    req.flush(appointment({ status: 'NoShow' }));
+    backend.expectOne(`${API_ROOT}/dashboard/appointments/a1`).flush(appointment({ status: 'NoShow' }));
+    fixture.detectChanges();
+  });
+
   it('shows no actions for a terminal appointment older than 24 hours', async () => {
     const { el, buttons } = await open('2026-11-04T10:00:00', appointment({ status: 'Completed' }));
     expect(buttons()).toEqual([]);

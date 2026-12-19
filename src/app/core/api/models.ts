@@ -103,7 +103,15 @@ export interface DashboardAppointment {
   checkedInAt?: string | null;
   /** liveQueue: when the doctor started the visit. */
   startedAt?: string | null;
+  /** Why the desk closed the visit as a no-show: the picklist answer and its own words. */
+  noShowReason?: NoShowReason | null;
+  noShowNote?: string | null;
 }
+
+/** The desk's answer when a visit is closed as a no-show. The API stores the name; the labels are ours. */
+export type NoShowReason = 'Forgot' | 'Emergency' | 'Transport' | 'Cost' | 'RefusedTreatment' | 'Other';
+
+export const NO_SHOW_REASONS: NoShowReason[] = ['Forgot', 'Emergency', 'Transport', 'Cost', 'RefusedTreatment', 'Other'];
 
 export type AppointmentMode = 'InPerson' | 'Video';
 export type PaymentStatus = 'Unpaid' | 'Pending' | 'Paid' | 'Refunded' | 'DepositPaid';

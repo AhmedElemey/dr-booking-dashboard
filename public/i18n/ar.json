@@ -307,7 +307,21 @@
     "refundQuestionMessage": "أُلغي الموعد وكان مدفوعًا ({{amount}} جنيه). هل تم رد المبلغ للمريض؟",
     "refundQuestionYes": "تم رد المبلغ",
     "refundQuestionNo": "لم يُرد بعد",
-    "refundOutstanding": "المبلغ لم يُرد بعد"
+    "refundOutstanding": "المبلغ لم يُرد بعد",
+    "noShowTitle": "تسجيل عدم الحضور",
+    "noShowHint": "اختر السبب، ولو حبيت اكتب تفاصيل. السبب بيظهر في ملف المريض والتقارير.",
+    "noShowReason": "السبب",
+    "noShowNote": "تفاصيل إضافية (اختياري)",
+    "noShowConfirmAction": "تسجيل عدم الحضور",
+    "noShowWhy": "سبب عدم الحضور",
+    "noShowReasons": {
+      "Forgot": "نسي الموعد",
+      "Emergency": "ظرف طارئ",
+      "Transport": "مشكلة مواصلات",
+      "Cost": "التكلفة",
+      "RefusedTreatment": "رفض إكمال العلاج",
+      "Other": "سبب تاني"
+    }
   },
   "slotPicker": {
     "none": "لا توجد فترات متاحة خلال الـ 14 يومًا القادمة.",

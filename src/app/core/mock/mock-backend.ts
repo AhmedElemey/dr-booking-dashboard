@@ -15,6 +15,7 @@ import {
   BulkSlotsRequest,
   CurrentUser,
   DashboardAppointment,
+  NoShowReason,
   Slot,
 } from '../api/models';
 import { API_ROOT } from '../config/api-url';
@@ -152,6 +153,8 @@ export class MockBackend {
       cancelReason: a.cancelReason,
       checkedInAt: a.checkedInAt,
       startedAt: a.startedAt,
+      noShowReason: a.noShowReason as NoShowReason | null,
+      noShowNote: a.noShowNote,
       ...this.phase2Fields(a, doctor.consultationFeeEgp ?? null, service?.priceEgp ?? null),
     };
   }
@@ -431,6 +434,8 @@ export class MockBackend {
           patientNote: (body['patientNote'] as string | null) ?? null,
           cancelledBy: null,
           cancelReason: null,
+          noShowReason: null,
+          noShowNote: null,
           checkedInAt: null,
           startedAt: null,
         };
@@ -502,7 +507,11 @@ export class MockBackend {
     [
       'POST',
       /^\/dashboard\/appointments\/([^/]+)\/no-show$/,
-      ({ params, role }) => this.finish(params[0], role, 'NoShow'),
+      ({ params, body, role }) =>
+        this.finish(params[0], role, 'NoShow', {
+          reason: (body['reason'] as string | null) ?? null,
+          note: (body['note'] as string | null) ?? null,
+        }),
     ],
     [
       'POST',
@@ -834,6 +843,7 @@ export class MockBackend {
     id: string,
     role: Ctx['role'],
     status: 'Completed' | 'NoShow',
+    noShow?: { reason: string | null; note: string | null },
   ): DashboardAppointment {
     const a = this.appointmentOrThrow(id, role);
     // liveQueue widens the close-out rule: complete from checked-in or with-the-doctor,
@@ -844,6 +854,11 @@ export class MockBackend {
     if (a.status !== 'InProgress' && this.startsAt(a) > DateTime.now())
       throw new ApiError(409, 'INVALID_TRANSITION');
     this.setStatus(a, status);
+    // The desk's reason belongs to the no-show it was given with; a completion never carries one.
+    if (status === 'NoShow') {
+      a.noShowReason = noShow?.reason ?? null;
+      a.noShowNote = noShow?.note ?? null;
+    }
     return this.dto(a);
   }
 

@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import { apiUrl } from '../config/api-url';
-import { AppointmentQuery, CreateAppointmentRequest, DashboardAppointment, Paged } from './models';
+import { AppointmentQuery, CreateAppointmentRequest, DashboardAppointment, NoShowReason, Paged } from './models';
 import { DashboardQueueEntry, VideoLink } from './phase2.models';
 
 export interface AppointmentDeletionNotice {
@@ -91,10 +91,11 @@ export class AppointmentsApi {
     );
   }
 
-  noShow(id: string): Observable<DashboardAppointment> {
+  /** Close the visit as a no-show, with the desk's reason when it picks one. */
+  noShow(id: string, reason?: NoShowReason | null, note?: string | null): Observable<DashboardAppointment> {
     return this.http.post<DashboardAppointment>(
       apiUrl(`/dashboard/appointments/${id}/no-show`),
-      {},
+      { reason: reason ?? null, note: note?.trim() ? note.trim() : null },
     );
   }
 

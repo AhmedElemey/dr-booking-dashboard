@@ -10,11 +10,13 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
+import { MatOption } from '@angular/material/core';
 import { MatDialog } from '@angular/material/dialog';
 import { MatFormField, MatLabel } from '@angular/material/form-field';
 import { MatIcon } from '@angular/material/icon';
 import { MatInput } from '@angular/material/input';
 import { MatProgressSpinner } from '@angular/material/progress-spinner';
+import { MatSelect } from '@angular/material/select';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Observer, filter, map, switchMap } from 'rxjs';
 
@@ -22,7 +24,7 @@ import { AppointmentsApi } from '../../core/api/appointments.api';
 import { AuthService } from '../../core/auth/auth.service';
 import { DoctorsApi } from '../../core/api/doctors.api';
 import { InsuranceApi } from '../../core/api/insurance.api';
-import { DashboardAppointment, PaymentStatus, Slot } from '../../core/api/models';
+import { DashboardAppointment, NO_SHOW_REASONS, NoShowReason, PaymentStatus, Slot } from '../../core/api/models';
 import { PaymentsApi } from '../../core/api/payments.api';
 import { FeaturesService } from '../../core/config/features.service';
 import { egp } from '../../core/util/format';
@@ -49,7 +51,7 @@ export function isHttpsUrl(value: string | null | undefined): boolean {
   }
 }
 
-type Mode = 'view' | 'cancel' | 'reschedule' | 'reject' | 'correct';
+type Mode = 'view' | 'cancel' | 'reschedule' | 'reject' | 'correct' | 'noShow';
 
 /** Appointment detail with every status action: approve/reject (Pending), reschedule, cancel (with reason), complete, no-show. */
 @Component({
@@ -62,7 +64,9 @@ type Mode = 'view' | 'cancel' | 'reschedule' | 'reject' | 'correct';
     MatLabel,
     MatInput,
     MatIcon,
+    MatOption,
     MatProgressSpinner,
+    MatSelect,
     TranslatePipe,
     Drawer,
     SlotPicker,
@@ -112,6 +116,10 @@ export class AppointmentDrawer implements OnInit {
   protected insuranceNote = '';
   protected correctReason = '';
   protected readonly correctTarget = signal<'Completed' | 'NoShow' | null>(null);
+  // The no-show form: the desk picks a reason and may add its own words.
+  protected readonly noShowReasons = NO_SHOW_REASONS;
+  protected noShowReason: NoShowReason | null = null;
+  protected noShowNote = '';
 
   protected readonly openSlots = signal<Slot[]>([]);
   /** True until the availability request answers: an empty list before then is not "no slots". */
@@ -280,6 +288,22 @@ export class AppointmentDrawer implements OnInit {
             : this.api.noShow(appointment.id);
         }),
       )
+      .subscribe(this.afterChange('drawer.updated'));
+  }
+
+  /** The desk records why the patient did not turn up, so the file and the reports can say it. */
+  protected startNoShow(): void {
+    this.noShowReason = null;
+    this.noShowNote = '';
+    this.mode.set('noShow');
+  }
+
+  protected submitNoShow(): void {
+    const appointment = this.appointment();
+    if (!appointment) return;
+    this.busy.set(true);
+    this.api
+      .noShow(appointment.id, this.noShowReason, this.noShowNote)
       .subscribe(this.afterChange('drawer.updated'));
   }
 

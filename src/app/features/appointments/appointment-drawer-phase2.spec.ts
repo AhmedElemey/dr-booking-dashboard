@@ -108,7 +108,8 @@ describe('AppointmentDrawer phase 2 blocks', () => {
   });
 
   it('marks a cash payment and uses the returned appointment', async () => {
-    const h = await open(['onlinePayments'], { status: 'CheckedIn' });
+    // How the money came in is asked first: cash here, the one tap the desk knows.
+    const h = await open(['onlinePayments'], { status: 'CheckedIn' }, 'ClinicStaff', [{ method: 'Cash' }]);
     expect(internals(h.fixture)['canMarkPaid']()).toBe(true);
     internals(h.fixture)['markPaid']();
     h.backend

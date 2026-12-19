@@ -51,7 +51,11 @@ describe('cash payments with online payments off', () => {
   });
 
   it('records a cash payment from the appointment dialog', async () => {
-    const h = setupPage(AppointmentDrawer, { role: 'ClinicStaff', isClinicAdmin: true });
+    const h = setupPage(AppointmentDrawer, {
+      role: 'ClinicStaff',
+      isClinicAdmin: true,
+      dialogResults: [{ method: 'Cash' }],
+    });
     h.fixture.componentRef.setInput('appointmentId', 'a1');
     h.fixture.detectChanges();
     // Cash is taken at the desk, so the visit is checked in by the time the drawer opens.

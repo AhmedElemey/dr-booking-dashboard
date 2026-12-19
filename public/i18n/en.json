@@ -1108,7 +1108,9 @@
       "onlineEgp": "Online",
       "cashEgp": "Cash",
       "discountsEgp": "Discounts",
-      "refundsEgp": "Refunds"
+      "refundsEgp": "Refunds",
+      "instaPayEgp": "InstaPay",
+      "walletEgp": "Wallet"
     },
     "bookingsChart": "Bookings per period: booked, completed and cancelled",
     "revenueChart": "Revenue per period: expected and collected, in EGP",
@@ -1470,7 +1472,9 @@
       "expenses": "Expenses",
       "reports": "Reports",
       "team": "Team",
-      "procedures": "Procedure prices"
+      "procedures": "Procedure prices",
+      "lab": "Lab orders",
+      "inventory": "Stock"
     },
     "off": {
       "title": "The feature is off",

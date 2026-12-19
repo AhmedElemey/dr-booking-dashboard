@@ -282,12 +282,19 @@ export function phase2Routes(backend: MockBackend): [string, RegExp, Handler][] 
     }
     const sum = (k: 'expected' | 'collected' | 'online' | 'discounts' | 'refunds') =>
       rows.reduce((t, r) => t + r[k], 0);
+    // The demo splits what came in the way the API does: some of the online money is InstaPay, some is a wallet, and the
+    // rest is a card. The three add up to the collected total.
+    const online = sum('online');
+    const instaPay = Math.round(online * 0.45);
+    const wallet = Math.round(online * 0.2);
     const report: RevenueReport = {
       totals: {
         expectedEgp: sum('expected'),
         collectedEgp: sum('collected'),
-        onlineEgp: sum('online'),
-        cashEgp: sum('collected') - sum('online'),
+        onlineEgp: online - instaPay - wallet,
+        cashEgp: sum('collected') - online,
+        instaPayEgp: instaPay,
+        walletEgp: wallet,
         discountsEgp: sum('discounts'),
         refundsEgp: sum('refunds'),
       },

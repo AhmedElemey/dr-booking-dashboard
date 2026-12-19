@@ -43,11 +43,11 @@ describe('cash payments with online payments off', () => {
     );
   });
 
-  it('is a staff route, not a feature-gated one', () => {
+  it('is a staff route with the clinic matrix on top, not a feature-gated one', () => {
     const payments = (routes[2].children ?? []).find((r) => r.path === 'payments');
     expect(payments).toBeTruthy();
-    // roleGuard only: the screen no longer asks the feature switch for permission.
-    expect(payments!.canActivate).toHaveLength(1);
+    // roleGuard and the matrix (payments.view): the screen still does not ask the feature switch.
+    expect(payments!.canActivate).toHaveLength(2);
   });
 
   it('records a cash payment from the appointment dialog', async () => {

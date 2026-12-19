@@ -353,6 +353,10 @@ export class Reports {
       'collectedEgp',
       'onlineEgp',
       'cashEgp',
+      // Ahmed, Dec 19, 2026: the revenue report shows InstaPay and wallet beside cash and online, so a clinic that takes
+      // them reads what came in each way instead of one "collected" number.
+      'instaPayEgp',
+      'walletEgp',
       'discountsEgp',
       'refundsEgp',
     ] as const;

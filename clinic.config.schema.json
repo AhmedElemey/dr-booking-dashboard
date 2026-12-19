@@ -118,7 +118,8 @@
         "publicPrices",
         "clinicFinance",
         "dentalPlans",
-        "dentalInstallments"
+        "dentalInstallments",
+        "inventory"
       ],
       "properties": {
         "mobileApp": {
@@ -207,6 +208,9 @@
         "customPermissions": {
           "type": "boolean",
           "description": "Clinic owner can set per-role and per-member permissions"
+        },
+        "inventory": {
+          "type": "boolean"
         }
       }
     }

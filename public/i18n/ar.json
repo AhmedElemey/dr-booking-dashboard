@@ -1108,7 +1108,9 @@
       "onlineEgp": "إلكتروني",
       "cashEgp": "نقدًا",
       "discountsEgp": "الخصومات",
-      "refundsEgp": "المستردّ"
+      "refundsEgp": "المستردّ",
+      "instaPayEgp": "إنستاباي",
+      "walletEgp": "محفظة"
     },
     "bookingsChart": "الحجوزات في كل فترة: المحجوز والمكتمل والملغى",
     "revenueChart": "الإيرادات في كل فترة: المتوقع والمحصّل بالجنيه",

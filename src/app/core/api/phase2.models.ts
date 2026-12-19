@@ -482,6 +482,9 @@ export interface RevenueReport {
     collectedEgp: number;
     onlineEgp: number;
     cashEgp: number;
+    /** The two ways the desk takes money that are not a card: InstaPay and a wallet. */
+    instaPayEgp: number;
+    walletEgp: number;
     discountsEgp: number;
     refundsEgp: number;
   };

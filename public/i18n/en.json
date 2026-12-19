@@ -1108,7 +1108,9 @@
       "onlineEgp": "Online",
       "cashEgp": "Cash",
       "discountsEgp": "Discounts",
-      "refundsEgp": "Refunds"
+      "refundsEgp": "Refunds",
+      "instaPayEgp": "InstaPay",
+      "walletEgp": "Wallet"
     },
     "bookingsChart": "Bookings per period: booked, completed and cancelled",
     "revenueChart": "Revenue per period: expected and collected, in EGP",

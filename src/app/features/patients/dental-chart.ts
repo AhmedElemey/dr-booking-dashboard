@@ -15,7 +15,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { filter, switchMap } from 'rxjs';
 
 import { PatientsApi } from '../../core/api/patients.api';
-import { TOOTH_CONDITIONS, ToothCondition, ToothEntry } from '../../core/api/phase2.models';
+import { TOOTH_CONDITIONS, ToothCondition, ToothEntry, ToothStatus } from '../../core/api/phase2.models';
 import { AuthService } from '../../core/auth/auth.service';
 import { ToastService } from '../../core/http/toast.service';
 import { ClinicTime } from '../../core/time/clinic-time.service';
@@ -48,6 +48,31 @@ export const CONDITION_COLORS: Record<ToothCondition, string> = {
   Other: '#5d4037',
 };
 
+/** The plan's state of a tooth, which is what the chart is read for: what is planned, what is under way, what is done. */
+export const STATUS_COLORS: Record<ToothStatus, string> = {
+  Planned: '#9aa0a6',
+  InProgress: '#d99b1c',
+  Done: '#73a89a',
+};
+
+export const TOOTH_STATUS_ORDER: ToothStatus[] = ['Planned', 'InProgress', 'Done'];
+
+/**
+ * How a tooth is painted. The colour follows the plan's state, not the treatment type: a finished filling and a
+ * finished crown read the same on the chart, and the type is named in the tooth's own list.
+ */
+export function toothPaint(status: ToothStatus): { fill: string; stroke: string; dash: string | null } {
+  const color = STATUS_COLORS[status];
+  switch (status) {
+    case 'Done':
+      return { fill: color, stroke: color, dash: null };
+    case 'InProgress':
+      return { fill: `${color}66`, stroke: color, dash: null };
+    default:
+      return { fill: `${color}1f`, stroke: color, dash: '4 3' };
+  }
+}
+
 /** The latest entry of each tooth: the entries arrive newest first. */
 export function currentByTooth(entries: ToothEntry[]): Map<number, ToothEntry> {
   const map = new Map<number, ToothEntry>();
@@ -77,6 +102,7 @@ export function currentByTooth(entries: ToothEntry[]): Map<number, ToothEntry> {
                 type="button"
                 class="tooth"
                 [class.selected]="selected() === n"
+                [class.dim]="dim(n)"
                 [class.mid]="isMid(set.teeth, n)"
                 [attr.aria-pressed]="selected() === n"
                 [attr.aria-label]="label(n)"
@@ -106,14 +132,20 @@ export function currentByTooth(entries: ToothEntry[]): Map<number, ToothEntry> {
         }
       </div>
 
+      <div class="plan-bar">
+        <mat-slide-toggle [checked]="plannedOnly()" (change)="plannedOnly.set($event.checked)">
+          {{ 'chart.plannedOnly' | translate }}
+        </mat-slide-toggle>
+        <span class="muted small">{{ 'chart.plannedCount' | translate: { count: plannedCount() } }}</span>
+      </div>
+
       <ul class="legend" aria-label="legend">
-        @for (c of conditions; track c) {
+        @for (st of statuses; track st) {
           <li>
-            <span class="swatch" [style.background]="colors[c]"></span>
-            {{ 'chart.conditions.' + c | translate }}
+            <span class="swatch" [style.background]="statusColors[st]"></span>
+            {{ 'chart.statuses.' + st | translate }}
           </li>
         }
-        <li><span class="swatch dashed"></span>{{ 'chart.statuses.Planned' | translate }}</li>
       </ul>
 
       @if (selected(); as tooth) {
@@ -269,6 +301,16 @@ export function currentByTooth(entries: ToothEntry[]): Map<number, ToothEntry> {
       letter-spacing: 1px;
       color: var(--mat-sys-on-surface-variant);
     }
+    .plan-bar {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 4px 12px;
+      margin-block-start: 12px;
+    }
+    .tooth.dim {
+      opacity: 0.32;
+    }
     .legend {
       display: flex;
       flex-wrap: wrap;
@@ -365,6 +407,8 @@ export class DentalChart {
   readonly memberId = input('');
 
   protected readonly conditions = TOOTH_CONDITIONS;
+  protected readonly statuses = TOOTH_STATUS_ORDER;
+  protected readonly statusColors = STATUS_COLORS;
   protected readonly colors = CONDITION_COLORS;
   protected readonly entries = signal<ToothEntry[]>([]);
   protected readonly selected = signal<number | null>(null);
@@ -420,18 +464,29 @@ export class DentalChart {
 
   protected fill(n: number): string {
     const e = this.current().get(n);
-    if (!e) return '#fdfdfb';
-    const color = CONDITION_COLORS[e.condition];
-    return e.status === 'Done' ? color : `${color}26`;
+    return e ? toothPaint(e.status).fill : '#fdfdfb';
   }
 
   protected stroke(n: number): string {
     const e = this.current().get(n);
-    return e ? CONDITION_COLORS[e.condition] : '#9aa0a6';
+    return e ? toothPaint(e.status).stroke : '#9aa0a6';
   }
 
   protected dash(n: number): string | null {
-    return this.current().get(n)?.status === 'Planned' ? '4 3' : null;
+    const e = this.current().get(n);
+    return e ? toothPaint(e.status).dash : null;
+  }
+
+  /** Teeth with planned work, so the desk can read what is still ahead without hunting for the dashed outlines. */
+  protected readonly plannedCount = computed(
+    () => [...this.current().values()].filter((e) => e.status === 'Planned').length,
+  );
+
+  protected readonly plannedOnly = signal(false);
+
+  protected dim(n: number): boolean {
+    if (!this.plannedOnly()) return false;
+    return this.current().get(n)?.status !== 'Planned';
   }
 
   protected label(n: number): string {

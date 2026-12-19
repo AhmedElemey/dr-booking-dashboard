@@ -183,6 +183,26 @@ describe('Shell navigation (phase 2)', () => {
     expect(l).not.toContain('/payroll');
   });
 
+  // Ahmed, Dec 20, 2026: the lab is the clinic's matrix, not the admin flag: a member the owner gave lab.view sees the
+  // page, and the item is gone when he was not given it.
+  it('shows the lab orders page to the member the matrix gives lab.view', () => {
+    const h = setupPage(Shell, { features: [...PHASE2_FEATURE_KEYS, 'labOrders'] });
+    TestBed_auth(h).user.set(user('ClinicStaff', false) as never);
+    (internals(h.fixture)['permissions'] as PermissionsService).keys.set(new Set(['lab.view']));
+
+    const l = (internals(h.fixture)['nav']() as { link: string }[]).map((i) => i.link);
+    expect(l).toContain('/lab-orders');
+  });
+
+  it('hides the lab orders page when the matrix does not give lab.view', () => {
+    const h = setupPage(Shell, { features: [...PHASE2_FEATURE_KEYS, 'labOrders'] });
+    TestBed_auth(h).user.set(user('ClinicStaff', true) as never);
+    (internals(h.fixture)['permissions'] as PermissionsService).keys.set(new Set(['patients.view']));
+
+    const l = (internals(h.fixture)['nav']() as { link: string }[]).map((i) => i.link);
+    expect(l).not.toContain('/lab-orders');
+  });
+
   it('turns a single page on with its own switch only', () => {
     const l = links('ClinicStaff', ['holidayCalendar']);
     expect(l).toContain('/holidays');

@@ -270,6 +270,11 @@ export interface Clinic {
   addressAr: string;
   addressEn: string;
   city: string;
+  /** The governorate the clinic sits in, as the platform's place list names it. */
+  region?: string;
+  /** The platform's place list: the governorate and city rows the clinic points at (item 13). */
+  governorateId?: string | null;
+  cityId?: string | null;
   latitude?: number | null;
   longitude?: number | null;
   phone: string;
@@ -282,6 +287,19 @@ export interface Clinic {
 }
 
 export type UpdateClinicRequest = Omit<Clinic, 'id' | 'timezone' | 'isActive'>;
+
+/** One city or markaz of the platform's place list, from `GET /places`. */
+export interface PlaceCity {
+  id: string;
+  name: string;
+}
+
+/** One governorate with its cities, named in the language the caller asked for. */
+export interface PlaceGovernorate {
+  id: string;
+  name: string;
+  cities: PlaceCity[];
+}
 export type CreateClinicRequest = Omit<UpdateClinicRequest, 'showPrices'> & { timezone?: string };
 
 export interface AdminFeatureValue {

@@ -472,6 +472,7 @@
     "addressAr": "Address (Arabic)",
     "addressEn": "Address (English)",
     "city": "City",
+    "governorate": "Governorate",
     "phone": "Phone",
     "latitude": "Latitude",
     "longitude": "Longitude",

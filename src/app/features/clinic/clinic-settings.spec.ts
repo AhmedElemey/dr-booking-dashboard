@@ -14,10 +14,20 @@ const clinic = {
   showPrices: true,
 };
 
+/** The platform's place list, as `GET /places` answers it: the clinic's own place is Cairo, in Cairo. */
+const places = [
+  {
+    id: 'g1',
+    name: 'Cairo',
+    cities: [{ id: 'c1', name: 'Cairo' }],
+  },
+];
+
 async function open(publicPrices: boolean) {
   const h = setupPage(ClinicSettings, { role: 'ClinicStaff' });
   h.features.features.update((f) => ({ ...f, publicPrices }));
   h.fixture.detectChanges();
+  answer(h.backend, 'GET', '/places', places);
   answer(h.backend, 'GET', '/dashboard/clinic', clinic);
   await h.settle();
   await h.settle();
@@ -43,6 +53,7 @@ describe('ClinicSettings price switch', () => {
   it('is editable for a doctor who owns the clinic', async () => {
     const h = setupPage(ClinicSettings, { role: 'Doctor', isClinicAdmin: true });
     h.fixture.detectChanges();
+    answer(h.backend, 'GET', '/places', places);
     answer(h.backend, 'GET', '/dashboard/clinic', clinic);
     await h.settle();
     await h.settle();
@@ -56,6 +67,7 @@ describe('ClinicSettings price switch', () => {
   it('is disabled, with a note, for a doctor', async () => {
     const h = setupPage(ClinicSettings, { role: 'Doctor' });
     h.fixture.detectChanges();
+    answer(h.backend, 'GET', '/places', places);
     answer(h.backend, 'GET', '/dashboard/clinic', clinic);
     await h.settle();
     await h.settle();

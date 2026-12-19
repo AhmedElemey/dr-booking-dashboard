@@ -1158,6 +1158,10 @@ export function phase2Routes(backend: MockBackend): [string, RegExp, Handler][] 
       ({ params, role }) => {
         const record = recordOrThrow(params[0], role);
         if (!record.attachmentUrl) throw new ApiError(404, 'NOT_FOUND');
+        // A voice note plays: the mock answers with a few bytes of WebM so the player has a real audio type.
+        if (record.kind === 'VoiceNote') {
+          return new Blob([new Uint8Array([0x1a, 0x45, 0xdf, 0xa3])], { type: 'audio/webm' });
+        }
         return new Blob(
           [
             '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" fill="#0b6e6e"/></svg>',

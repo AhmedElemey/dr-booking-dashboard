@@ -118,6 +118,27 @@ describe('Treatment plans', () => {
     expect(lines[1]).toContain('2,500');
   });
 
+  it('lets the desk read the plans but not write one', async () => {
+    const h = setupPage(TreatmentPlans, {
+      features: ['dentalPlans'],
+      role: 'ClinicStaff',
+      isClinicAdmin: false,
+    });
+    h.fixture.componentRef.setInput('userId', 'patient-1');
+    h.fixture.detectChanges();
+    answer(h.backend, 'GET', '/dashboard/patients/patient-1/treatment-plans', [summary()]);
+    answer(h.backend, 'GET', '/dashboard/procedures', []);
+    answer(h.backend, 'GET', '/dashboard/patients/patient-1/chart', { entries: [] });
+    await h.settle();
+
+    // No "new plan" for the desk, and the plan it opens offers no status change.
+    expect(texts(h.el, '.page-title button')).toHaveLength(0);
+    (h.el.querySelector('tbody tr td button') as HTMLButtonElement).click();
+    answer(h.backend, 'GET', '/dashboard/treatment-plans/plan-1', plan());
+    await h.settle();
+    expect(texts(h.el, '.plan-actions button')).toHaveLength(0);
+  });
+
   it('offers the next step the plan allows and hides the ones it does not', async () => {
     const h = await open([summary({ status: 'Active' })]);
     const row = h.el.querySelector('tbody tr td button') as HTMLButtonElement;

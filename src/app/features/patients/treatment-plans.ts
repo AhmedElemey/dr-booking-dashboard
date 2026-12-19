@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, effect, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
 import { MatButton, MatIconButton } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatIcon } from '@angular/material/icon';
@@ -17,6 +17,7 @@ import {
 } from '../../core/api/phase2.models';
 import { PlansApi } from '../../core/api/plans.api';
 import { ProceduresApi } from '../../core/api/procedures.api';
+import { AuthService } from '../../core/auth/auth.service';
 import { ToastService } from '../../core/http/toast.service';
 import { LanguageService } from '../../core/i18n/language.service';
 import { localized } from '../../core/i18n/localized';
@@ -37,9 +38,11 @@ import { PlanDialog, PlanDialogResult } from './plan-dialog';
     <section class="panel box" aria-labelledby="plans-h">
       <div class="page-title">
         <h2 id="plans-h">{{ 'plans.title' | translate }}</h2>
-        <button mat-flat-button type="button" (click)="openNew()">
-          <mat-icon>add</mat-icon>{{ 'plans.add' | translate }}
-        </button>
+        @if (canPlan()) {
+          <button mat-flat-button type="button" (click)="openNew()">
+            <mat-icon>add</mat-icon>{{ 'plans.add' | translate }}
+          </button>
+        }
       </div>
 
       @if (loading()) {
@@ -72,7 +75,7 @@ import { PlanDialog, PlanDialogResult } from './plan-dialog';
                 <td>{{ 'plans.status.' + p.status | translate }}</td>
                 <td class="ltr-text">{{ egp(p.totalEgp) }} {{ 'common.egp' | translate }}</td>
                 <td class="actions-cell">
-                  @if (p.status === 'Draft') {
+                  @if (p.status === 'Draft' && canPlan()) {
                     <button mat-icon-button type="button" (click)="remove(p)" [attr.aria-label]="'plans.delete' | translate">
                       <mat-icon>delete</mat-icon>
                     </button>
@@ -128,7 +131,8 @@ import { PlanDialog, PlanDialogResult } from './plan-dialog';
             </div>
           }
 
-          <div class="plan-actions">
+          @if (canPlan()) {
+            <div class="plan-actions">
             @if (plan.status === 'Draft') {
               <button mat-stroked-button type="button" (click)="setStatus('Active')">{{ 'plans.activate' | translate }}</button>
             }
@@ -138,7 +142,8 @@ import { PlanDialog, PlanDialogResult } from './plan-dialog';
             @if (plan.status === 'Draft' || plan.status === 'Active') {
               <button mat-stroked-button type="button" (click)="setStatus('Cancelled')">{{ 'plans.cancel' | translate }}</button>
             }
-          </div>
+            </div>
+          }
         </div>
       }
     </section>
@@ -212,6 +217,10 @@ export class TreatmentPlans {
   private readonly dialog = inject(MatDialog);
   private readonly toast = inject(ToastService);
   private readonly lang = inject(LanguageService);
+  private readonly auth = inject(AuthService);
+
+  /** Writing a plan is the doctor's or the admin's work; the desk reads plans and records the money (Ahmed, Dec 19, 2026). */
+  protected readonly canPlan = computed(() => this.auth.role() === 'Doctor' || this.auth.isClinicAdmin() === true);
 
   protected readonly egp = egp;
   protected readonly plans = signal<PlanSummary[]>([]);

@@ -1,14 +1,31 @@
 {
   "$schema": "./clinic.config.schema.json",
   "slug": "drbooking",
-  "name": { "ar": "دكتور بوكينج", "en": "Dr-booking" },
-  "tagline": { "ar": "احجز موعدك مع طبيبك في دقيقة", "en": "Book your appointment with your doctor in a minute" },
-  "colors": { "primary": "#0F766E", "accent": "#0F766E" },
+  "name": {
+    "ar": "دكتور بوكينج",
+    "en": "Dr-booking"
+  },
+  "tagline": {
+    "ar": "احجز موعدك مع طبيبك في دقيقة",
+    "en": "Book your appointment with your doctor in a minute"
+  },
+  "colors": {
+    "primary": "#0F766E",
+    "accent": "#0F766E"
+  },
   "logo": "branding/logo.svg",
   "supportPhone": "+201000000000",
-  "website": { "domain": "drbooking.example" },
-  "mobile": { "androidApplicationId": "com.drbooking.app", "iosBundleId": "com.drbooking.app" },
-  "console": { "url": "", "clinicId": "" },
+  "website": {
+    "domain": "drbooking.example"
+  },
+  "mobile": {
+    "androidApplicationId": "com.drbooking.app",
+    "iosBundleId": "com.drbooking.app"
+  },
+  "console": {
+    "url": "",
+    "clinicId": ""
+  },
   "features": {
     "mobileApp": true,
     "website": true,
@@ -34,6 +51,7 @@
     "liveQueue": false,
     "teamManagement": false,
     "clinicFinance": false,
-    "publicPrices": true
+    "publicPrices": true,
+    "inventory": false
   }
 }

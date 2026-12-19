@@ -54,7 +54,8 @@
     "attendance": "Attendance",
     "expenses": "Expenses",
     "advances": "Advances",
-    "payroll": "Payroll"
+    "payroll": "Payroll",
+    "inventory": "Inventory"
   },
   "roles": {
     "Patient": "Patient",
@@ -1364,5 +1365,40 @@
     "lastPage": "Last page",
     "nextPage": "Next page",
     "previousPage": "Previous page"
+  },
+  "inventory": {
+    "title": "Inventory",
+    "intro": "What the clinic keeps on the shelf: the quantity, the low-stock threshold and what was used.",
+    "search": "Search by name",
+    "lowOnly": "Running low",
+    "empty": "No items yet.",
+    "col": {
+      "name": "Item",
+      "unit": "Unit",
+      "quantity": "Quantity",
+      "min": "Threshold",
+      "state": "State"
+    },
+    "low": "Running low",
+    "ok": "In stock",
+    "addTitle": "New item",
+    "opening": "On the shelf now",
+    "moveTitle": "Stock movement",
+    "kind": "Movement",
+    "note": "Note",
+    "move": "Record it",
+    "kindOf": {
+      "In": "Received",
+      "Out": "Used",
+      "Adjustment": "Counted"
+    },
+    "purchaseTitle": "Buy materials",
+    "purchaseHint": "A purchase adds the stock and records one expense in the materials category.",
+    "cost": "Cost (EGP)",
+    "supplier": "Supplier",
+    "purchase": "Record the purchase",
+    "added": "Item added.",
+    "moved": "Movement recorded.",
+    "purchased": "Purchase and expense recorded."
   }
 }

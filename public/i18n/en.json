@@ -54,7 +54,8 @@
     "attendance": "Attendance",
     "expenses": "Expenses",
     "advances": "Advances",
-    "payroll": "Payroll"
+    "payroll": "Payroll",
+    "labOrders": "Lab orders"
   },
   "roles": {
     "Patient": "Patient",
@@ -1344,5 +1345,38 @@
     "lastPage": "Last page",
     "nextPage": "Next page",
     "previousPage": "Previous page"
+  },
+  "labOrders": {
+    "title": "Lab orders",
+    "intro": "The work the clinic sends to a dental lab: what it is, the tooth, the lab, when it is due, its state and cost.",
+    "status": "State",
+    "empty": "No orders yet.",
+    "col": {
+      "patient": "Patient",
+      "work": "Work",
+      "tooth": "Tooth",
+      "lab": "Lab",
+      "due": "Due",
+      "cost": "Cost"
+    },
+    "addTitle": "New order",
+    "searchPatient": "Find the patient",
+    "recordCost": "Record the cost",
+    "added": "Order added.",
+    "moved": "The order moved.",
+    "costRecorded": "The cost is in the expenses.",
+    "state": {
+      "Draft": "Draft",
+      "Sent": "Sent",
+      "Received": "Received",
+      "Fitted": "Fitted",
+      "Cancelled": "Cancelled"
+    },
+    "to": {
+      "Sent": "Send to the lab",
+      "Received": "Back from the lab",
+      "Fitted": "Fitted",
+      "Cancelled": "Cancel"
+    }
   }
 }

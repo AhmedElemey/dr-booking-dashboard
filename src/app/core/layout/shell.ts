@@ -221,6 +221,14 @@ export class Shell implements OnInit {
         clinicAdminOnly: true,
       },
       {
+        labelKey: 'nav.labOrders',
+        icon: 'science',
+        group: 'money',
+        link: '/lab-orders',
+        roles: CLINIC_ROLES,
+        feature: 'labOrders',
+      },
+      {
         labelKey: 'nav.expenses',
         icon: 'receipt_long',
         group: 'money',

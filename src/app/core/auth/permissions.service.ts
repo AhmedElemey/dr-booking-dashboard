@@ -24,7 +24,11 @@ export type PermissionKey =
   | 'team.view'
   | 'team.edit'
   | 'procedures.view'
-  | 'procedures.edit';
+  | 'procedures.edit'
+  | 'lab.view'
+  | 'lab.edit'
+  | 'inventory.view'
+  | 'inventory.edit';
 
 /**
  * What this member may do in this clinic, as the server answers it (`GET /dashboard/permissions/me`). The screen asks;

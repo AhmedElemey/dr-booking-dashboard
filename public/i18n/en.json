@@ -1472,7 +1472,9 @@
       "expenses": "Expenses",
       "reports": "Reports",
       "team": "Team",
-      "procedures": "Procedure prices"
+      "procedures": "Procedure prices",
+      "lab": "Lab orders",
+      "inventory": "Stock"
     },
     "off": {
       "title": "The feature is off",

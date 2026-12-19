@@ -11,11 +11,12 @@ import { MatButton } from '@angular/material/button';
 import { MatError, MatFormField, MatHint, MatLabel } from '@angular/material/form-field';
 import { MatIcon } from '@angular/material/icon';
 import { MatInput } from '@angular/material/input';
+import { MatOption, MatSelect } from '@angular/material/select';
 import { MatSlideToggle } from '@angular/material/slide-toggle';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 
 import { ClinicApi } from '../../core/api/clinic.api';
-import { Clinic } from '../../core/api/models';
+import { Clinic, PlaceCity, PlaceGovernorate } from '../../core/api/models';
 import { AuthService } from '../../core/auth/auth.service';
 import { FeaturesService } from '../../core/config/features.service';
 import { ToastService } from '../../core/http/toast.service';
@@ -32,6 +33,8 @@ import { ClinicTime } from '../../core/time/clinic-time.service';
     MatHint,
     MatError,
     MatInput,
+    MatOption,
+    MatSelect,
     MatIcon,
     MatSlideToggle,
     TranslatePipe,
@@ -71,10 +74,27 @@ import { ClinicTime } from '../../core/time/clinic-time.service';
             <mat-label>{{ 'clinic.addressEn' | translate }}</mat-label>
             <input matInput formControlName="addressEn" dir="ltr" />
           </mat-form-field>
+          <!-- The place comes from the platform's own list, governorate then city, both required (item 13): the clinic
+               sits in a row the console and the patient search both know. -->
+          <mat-form-field appearance="outline">
+            <mat-label>{{ 'clinic.governorate' | translate }}</mat-label>
+            <mat-select formControlName="governorateId">
+              @for (governorate of governorates(); track governorate.id) {
+                <mat-option [value]="governorate.id">{{ governorate.name }}</mat-option>
+              }
+            </mat-select>
+            @if (form.controls.governorateId.hasError('required')) {
+              <mat-error>{{ 'validation.required' | translate }}</mat-error>
+            }
+          </mat-form-field>
           <mat-form-field appearance="outline">
             <mat-label>{{ 'clinic.city' | translate }}</mat-label>
-            <input matInput formControlName="city" />
-            @if (form.controls.city.hasError('required')) {
+            <mat-select formControlName="cityId" [disabled]="!form.controls.governorateId.value || !canEdit()">
+              @for (city of cities(); track city.id) {
+                <mat-option [value]="city.id">{{ city.name }}</mat-option>
+              }
+            </mat-select>
+            @if (form.controls.cityId.hasError('required')) {
               <mat-error>{{ 'validation.required' | translate }}</mat-error>
             }
           </mat-form-field>
@@ -166,6 +186,14 @@ export class ClinicSettings {
   protected readonly saving = signal(false);
   protected readonly timezone = signal('Africa/Cairo');
 
+  /** The platform's place list, and whether it could be loaded at all. */
+  private readonly places = signal<PlaceGovernorate[]>([]);
+  protected readonly governorates = computed(() => this.places());
+  protected readonly placesFailed = signal(false);
+
+  /** The clinic this screen loaded, so the place selects can open on it once the list arrives. */
+  private clinic?: Clinic;
+
   /** A friendly name for the clinic timezone; unknown zones show their IANA name. */
   protected timezoneLabel(): string {
     const key = `timezoneNames.${this.timezone()}`;
@@ -178,7 +206,8 @@ export class ClinicSettings {
     nameEn: ['', Validators.required],
     addressAr: [''],
     addressEn: [''],
-    city: ['', Validators.required],
+    governorateId: ['', Validators.required],
+    cityId: ['', Validators.required],
     phone: ['', Validators.required],
     showPrices: [true],
     latitude: [null as number | null, [Validators.min(-90), Validators.max(90)]],
@@ -193,22 +222,56 @@ export class ClinicSettings {
       if (this.pricesAllowed()) control.enable({ emitEvent: false });
       else control.disable({ emitEvent: false });
     });
+    // A different governorate drops a city that does not belong to it.
+    this.form.controls.governorateId.valueChanges.subscribe(() => {
+      if (!this.cities().some((city) => city.id === this.form.controls.cityId.value)) {
+        this.form.controls.cityId.setValue('');
+      }
+    });
+    this.api.places().subscribe({
+      next: (places) => {
+        this.places.set(places);
+        this.preselectPlace();
+      },
+      // Without the list the two selects stay empty and the form cannot be saved: the API's message says why.
+      error: () => this.placesFailed.set(true),
+    });
     this.api.get().subscribe((clinic) => this.apply(clinic));
   }
 
+  /** The cities of the governorate the owner picked. */
+  protected cities(): PlaceCity[] {
+    return this.governorates().find((one) => one.id === this.form.controls.governorateId.value)?.cities ?? [];
+  }
+
+  /** Opens on the place the clinic already sits in, matched by name for a clinic placed before the list existed. */
+  private preselectPlace(): void {
+    const clinic = this.clinic;
+    if (!clinic) return;
+    const governorate =
+      this.governorates().find((one) => one.id === clinic.governorateId) ??
+      this.governorates().find((one) => one.name === clinic.region);
+    const city = governorate?.cities.find((one) => one.id === clinic.cityId) ??
+      governorate?.cities.find((one) => one.name === clinic.city);
+    this.form.patchValue({ governorateId: governorate?.id ?? '', cityId: city?.id ?? '' }, { emitEvent: false });
+  }
+
   private apply(clinic: Clinic): void {
+    this.clinic = clinic;
     this.timezone.set(clinic.timezone);
     this.form.reset({
       nameAr: clinic.nameAr,
       nameEn: clinic.nameEn,
       addressAr: clinic.addressAr ?? '',
       addressEn: clinic.addressEn ?? '',
-      city: clinic.city,
+      governorateId: clinic.governorateId ?? '',
+      cityId: clinic.cityId ?? '',
       phone: clinic.phone,
       showPrices: clinic.showPrices,
       latitude: clinic.latitude ?? null,
       longitude: clinic.longitude ?? null,
     });
+    this.preselectPlace();
     // reset() hands every control back its value, and a doctor may only read this screen: without
     // this the prices switch came back looking live for a role that cannot save it (D-02).
     if (!this.canEdit()) this.form.disable();
@@ -227,7 +290,10 @@ export class ClinicSettings {
         nameEn: v.nameEn!.trim(),
         addressAr: v.addressAr!.trim(),
         addressEn: v.addressEn!.trim(),
-        city: v.city!.trim(),
+        // The ids are what the server stores; the city's English name travels with them for the display copy.
+        governorateId: v.governorateId || null,
+        cityId: v.cityId || null,
+        city: this.cities().find((city) => city.id === v.cityId)?.name ?? this.clinic?.city ?? '',
         phone: v.phone!.trim(),
         showPrices: v.showPrices ?? true,
         latitude: v.latitude === null || v.latitude === ('' as unknown) ? null : Number(v.latitude),

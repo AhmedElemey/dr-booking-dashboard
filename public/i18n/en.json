@@ -858,7 +858,9 @@
       "B": "Buccal",
       "L": "Lingual",
       "I": "Incisal"
-    }
+    },
+    "plannedOnly": "Planned work only",
+    "plannedCount": "{{count}} teeth with planned work"
   },
   "reviews": {
     "title": "Reviews",

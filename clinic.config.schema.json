@@ -193,6 +193,10 @@
         },
         "clinicFinance": {
           "type": "boolean"
+        },
+        "customPermissions": {
+          "type": "boolean",
+          "description": "Clinic owner can set per-role and per-member permissions"
         }
       }
     }

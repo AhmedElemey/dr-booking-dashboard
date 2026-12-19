@@ -40,6 +40,7 @@ export const BRAND = {
     "liveQueue": false,
     "teamManagement": false,
     "clinicFinance": false,
-    "publicPrices": true
+    "publicPrices": true,
+    "customPermissions": false
   }
 } as const;

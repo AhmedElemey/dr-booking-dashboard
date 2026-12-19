@@ -137,6 +137,19 @@ describe('Shell navigation (phase 2)', () => {
     expect(l).not.toContain('/doctors');
   });
 
+  // customPermissions: the matrix is the owner's screen, and it is off until the clinic turns the switch on.
+  it('offers the permissions screen to the clinic admin with its switch on', () => {
+    expect(links('ClinicStaff', ['customPermissions'], true)).toContain('/permissions');
+  });
+
+  it('keeps the permissions screen away from reception', () => {
+    expect(links('ClinicStaff', ['customPermissions'], false)).not.toContain('/permissions');
+  });
+
+  it('keeps the permissions screen hidden while the switch is off', () => {
+    expect(links('ClinicStaff', [], true)).not.toContain('/permissions');
+  });
+
   it('turns a single page on with its own switch only', () => {
     const l = links('ClinicStaff', ['holidayCalendar']);
     expect(l).toContain('/holidays');

@@ -163,6 +163,12 @@ export const routes: Routes = [
         loadComponent: () => import('./features/team/team').then((m) => m.Team),
       },
       {
+        path: 'permissions',
+        canActivate: [roleGuard, clinicAdminGuard, featureGuard('customPermissions')],
+        data: { roles: STAFF },
+        loadComponent: () => import('./features/permissions/permissions').then((m) => m.Permissions),
+      },
+      {
         path: 'attendance',
         canActivate: [roleGuard, clinicAdminGuard, featureGuard('teamManagement')],
         data: { roles: STAFF },

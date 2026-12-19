@@ -13,8 +13,11 @@ import { TranslatePipe } from '@ngx-translate/core';
 
 import { ToastService } from '../../core/http/toast.service';
 
-/** What the API accepts for a voice note, and the ceiling on one recording. */
-export const VOICE_TYPES = ['audio/webm', 'audio/mp4', 'audio/mpeg', 'audio/ogg', 'audio/wav'];
+/**
+ * What the API accepts for a voice note (it sniffs the container, so the browser's codec suffix is dropped), and the
+ * ceiling on one recording.
+ */
+export const VOICE_TYPES = ['audio/webm', 'audio/mp4', 'audio/mpeg', 'audio/ogg'];
 export const MAX_VOICE_BYTES = 10 * 1024 * 1024;
 /** Two minutes: a note dictated at the chair, not a lecture, and it keeps the file far below the API's limit. */
 export const MAX_VOICE_SECONDS = 120;

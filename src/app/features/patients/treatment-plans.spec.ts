@@ -118,6 +118,57 @@ describe('Treatment plans', () => {
     expect(lines[1]).toContain('2,500');
   });
 
+  it('shows the schedule with what is paid and what is left, and records a payment', async () => {
+    const h = setupPage(TreatmentPlans, {
+      features: ['dentalPlans', 'dentalInstallments'],
+      role: 'Doctor',
+      doctorId: 'doc-1',
+    });
+    h.fixture.componentRef.setInput('userId', 'patient-1');
+    h.fixture.detectChanges();
+    answer(h.backend, 'GET', '/dashboard/patients/patient-1/treatment-plans', [summary()]);
+    answer(h.backend, 'GET', '/dashboard/procedures', []);
+    answer(h.backend, 'GET', '/dashboard/patients/patient-1/chart', { entries: [] });
+    await h.settle();
+
+    (h.el.querySelector('tbody tr td button') as HTMLButtonElement).click();
+    answer(h.backend, 'GET', '/dashboard/treatment-plans/plan-1', plan());
+    answer(h.backend, 'GET', '/dashboard/treatment-plans/plan-1/installments', {
+      planId: 'plan-1',
+      totalEgp: 3550,
+      scheduledEgp: 3550,
+      paidEgp: 400,
+      remainingEgp: 3150,
+      installments: [
+        { id: 'inst-1', sortOrder: 0, amountEgp: 1183.33, dueOn: '2027-01-10', note: null, paidEgp: 400, remainingEgp: 783.33, payments: [{ id: 'pay-1', amountEgp: 400, method: 'Cash', paidOn: '2027-01-10', note: null, recordedByUserId: 'u-1', createdAt: '2027-01-10T10:00:00Z' }] },
+        { id: 'inst-2', sortOrder: 1, amountEgp: 1183.33, dueOn: '2027-02-09', note: null, paidEgp: 0, remainingEgp: 1183.33, payments: [] },
+      ],
+    });
+    await h.settle();
+
+    const rows = texts(h.el, '.money tbody tr');
+    expect(rows[0]).toContain('2027-01-10');
+    expect(rows[0]).toContain('400');
+    expect(rows[0]).toContain('783.33');
+    expect(rows[1]).toContain('Record payment');
+    expect(texts(h.el, '.money p.muted').join(' ')).toContain('3,150');
+
+    const moneyRows = [...h.el.querySelectorAll('.money tbody tr')];
+    const pay = [...moneyRows[1].querySelectorAll('button')].find((b) =>
+      b.textContent!.includes('Record payment'),
+    ) as HTMLButtonElement;
+    pay.click();
+    await h.settle();
+    const save = [...h.el.querySelectorAll('.inline-form button')].find((b) =>
+      b.textContent!.includes('Save'),
+    ) as HTMLButtonElement;
+    save.click();
+    const req = h.backend.expectOne((r) => r.method === 'POST' && r.url.endsWith('/installments/inst-2/payments'));
+    expect(req.request.body).toEqual({ amountEgp: 1183.33, method: 'Cash' });
+    req.flush({ planId: 'plan-1', totalEgp: 3550, scheduledEgp: 3550, paidEgp: 1583.33, remainingEgp: 1966.67, installments: [] });
+    await h.settle();
+  });
+
   it('offers the next step the plan allows and hides the ones it does not', async () => {
     const h = await open([summary({ status: 'Active' })]);
     const row = h.el.querySelector('tbody tr td button') as HTMLButtonElement;

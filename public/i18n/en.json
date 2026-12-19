@@ -1405,6 +1405,24 @@
     "quantity": "Count",
     "addLine": "Add treatment",
     "addStage": "Add stage",
-    "priceFromList": "The price comes from the clinic's price list when the line is added."
+    "priceFromList": "The price comes from the clinic's price list when the line is added.",
+    "money": "Installments",
+    "scheduled": "Scheduled",
+    "paid": "Paid",
+    "remaining": "Remaining",
+    "noInstallments": "No installments on this plan yet.",
+    "dueOn": "Due",
+    "amount": "Amount",
+    "method": "How it was paid",
+    "methods": {
+      "Cash": "Cash",
+      "Online": "InstaPay / wallet"
+    },
+    "recordPayment": "Record payment",
+    "undoPayment": "Undo the last payment",
+    "save": "Save",
+    "splitCount": "Installments",
+    "firstDueOn": "First due date",
+    "split": "Split what is left"
   }
 }

@@ -497,7 +497,14 @@
     "showPrices": "Show prices on the website and app",
     "pricesReadOnly": "Only clinic staff can change whether prices show.",
     "pricesLocked": "This feature is locked by the platform. Prices stay hidden until the platform enables public prices for this clinic.",
-    "saved": "Clinic saved"
+    "saved": "Clinic saved",
+    "dentalTitle": "Dental parts",
+    "dentalHint": "Open or close the dental parts for your clinic. The platform can still close them for everyone.",
+    "dental": {
+      "dentalChart": "Dental chart",
+      "dentalPlans": "Treatment plan",
+      "dentalInstallments": "Installments"
+    }
   },
   "admin": {
     "clinics": "Clinics",

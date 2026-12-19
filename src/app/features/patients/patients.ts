@@ -4,12 +4,19 @@ import { MatButton, MatIconButton } from '@angular/material/button';
 import { MatFormField, MatLabel } from '@angular/material/form-field';
 import { MatIcon } from '@angular/material/icon';
 import { MatInput } from '@angular/material/input';
+import { MatOption } from '@angular/material/core';
 import { MatProgressBar } from '@angular/material/progress-bar';
+import { MatSelect } from '@angular/material/select';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 
+import { DoctorsApi } from '../../core/api/doctors.api';
+import { Doctor } from '../../core/api/models';
 import { PatientsApi } from '../../core/api/patients.api';
 import { PageResult, PatientRow } from '../../core/api/phase2.models';
+import { AuthService } from '../../core/auth/auth.service';
+import { LanguageService } from '../../core/i18n/language.service';
+import { localized } from '../../core/i18n/localized';
 import { ClinicTime } from '../../core/time/clinic-time.service';
 import { PhonePipe } from '../../shared/phone.pipe';
 
@@ -26,7 +33,9 @@ import { PhonePipe } from '../../shared/phone.pipe';
     MatLabel,
     MatInput,
     MatIcon,
+    MatOption,
     MatProgressBar,
+    MatSelect,
     TranslatePipe,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -49,6 +58,17 @@ import { PhonePipe } from '../../shared/phone.pipe';
           />
           <mat-icon matSuffix aria-hidden="true">search</mat-icon>
         </mat-form-field>
+        @if (showDoctorFilter()) {
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>{{ 'agenda.doctor' | translate }}</mat-label>
+            <mat-select [value]="doctorId()" (selectionChange)="pickDoctor($event.value)">
+              <mat-option value="">{{ 'common.all' | translate }}</mat-option>
+              @for (d of doctors(); track d.id) {
+                <mat-option [value]="d.id">{{ doctorName(d) }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+        }
         <button mat-flat-button type="submit">{{ 'patients.searchAction' | translate }}</button>
       </form>
 
@@ -166,11 +186,17 @@ import { PhonePipe } from '../../shared/phone.pipe';
 })
 export class Patients {
   private readonly api = inject(PatientsApi);
+  private readonly doctorsApi = inject(DoctorsApi);
+  private readonly auth = inject(AuthService);
+  private readonly languages = inject(LanguageService);
   protected readonly clinicTime = inject(ClinicTime);
 
   protected readonly draft = signal('');
   protected readonly search = signal('');
   protected readonly page = signal(1);
+  // The doctor filter is for the people who see the whole clinic: a doctor's own list is already his patients.
+  protected readonly doctors = signal<Doctor[]>([]);
+  protected readonly doctorId = signal('');
   protected readonly result = signal<PageResult<PatientRow>>({
     items: [],
     totalCount: 0,
@@ -180,11 +206,16 @@ export class Patients {
   protected readonly loading = signal(false);
 
   constructor() {
+    // A doctor's list is already his patients, so only the people who see the whole clinic load the filter.
+    if (this.auth.user()?.role !== 'Doctor') {
+      this.doctorsApi.list().subscribe((d) => this.doctors.set(d));
+    }
     effect(() => {
       const search = this.search();
       const page = this.page();
+      const doctorId = this.doctorId();
       this.loading.set(true);
-      this.api.list(search, page).subscribe({
+      this.api.list(search, page, doctorId || null).subscribe({
         next: (result) => {
           this.result.set(result);
           this.loading.set(false);
@@ -197,6 +228,19 @@ export class Patients {
   protected submit(): void {
     this.page.set(1);
     this.search.set(this.draft().trim());
+  }
+
+  protected showDoctorFilter(): boolean {
+    return this.auth.user()?.role !== 'Doctor' && this.doctors().length > 1;
+  }
+
+  protected pickDoctor(id: string): void {
+    this.page.set(1);
+    this.doctorId.set(id ?? '');
+  }
+
+  protected doctorName(d: Doctor): string {
+    return localized(this.languages.language(), d.nameAr, d.nameEn);
   }
 
   protected hasPages(): boolean {

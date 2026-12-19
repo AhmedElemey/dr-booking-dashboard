@@ -3,12 +3,19 @@ import { MatButton, MatIconButton } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatIcon } from '@angular/material/icon';
 import { MatProgressBar } from '@angular/material/progress-bar';
+import { MatFormField, MatLabel } from '@angular/material/form-field';
+import { MatInput } from '@angular/material/input';
+import { MatOption, MatSelect } from '@angular/material/select';
 import { TranslatePipe } from '@ngx-translate/core';
 import { filter } from 'rxjs';
 
 import { PatientsApi } from '../../core/api/patients.api';
+import { PlanInstallmentsApi } from '../../core/api/plan-installments.api';
 import {
   ClinicProcedure,
+  PlanMoney,
+  PlanPayment,
+  PlanPaymentMethod,
   PlanStage,
   PlanSummary,
   ToothEntry,
@@ -18,6 +25,7 @@ import {
 import { PlansApi } from '../../core/api/plans.api';
 import { ProceduresApi } from '../../core/api/procedures.api';
 import { AuthService } from '../../core/auth/auth.service';
+import { FeaturesService } from '../../core/config/features.service';
 import { ToastService } from '../../core/http/toast.service';
 import { LanguageService } from '../../core/i18n/language.service';
 import { localized } from '../../core/i18n/localized';
@@ -32,7 +40,7 @@ import { PlanDialog, PlanDialogResult } from './plan-dialog';
  */
 @Component({
   selector: 'app-treatment-plans',
-  imports: [MatButton, MatIconButton, MatIcon, MatProgressBar, TranslatePipe],
+  imports: [MatButton, MatIconButton, MatIcon, MatProgressBar, MatFormField, MatLabel, MatInput, MatSelect, MatOption, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="panel box" aria-labelledby="plans-h">
@@ -131,6 +139,103 @@ import { PlanDialog, PlanDialogResult } from './plan-dialog';
             </div>
           }
 
+          @if (installmentsOn()) {
+            <div class="money">
+              <h4>{{ 'plans.money' | translate }}</h4>
+              @if (money(); as m) {
+                <p class="muted ltr-text">
+                  {{ 'plans.scheduled' | translate }}: {{ egp(m.scheduledEgp) }} ·
+                  {{ 'plans.paid' | translate }}: {{ egp(m.paidEgp) }} ·
+                  {{ 'plans.remaining' | translate }}: {{ egp(m.remainingEgp) }}
+                  {{ 'common.egp' | translate }}
+                </p>
+
+                @if (m.installments.length === 0) {
+                  <p class="muted">{{ 'plans.noInstallments' | translate }}</p>
+                } @else {
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>{{ 'plans.dueOn' | translate }}</th>
+                        <th>{{ 'plans.amount' | translate }}</th>
+                        <th>{{ 'plans.paid' | translate }}</th>
+                        <th>{{ 'plans.remaining' | translate }}</th>
+                        <th></th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      @for (i of m.installments; track i.id) {
+                        <tr>
+                          <td class="ltr-text">{{ i.dueOn }}</td>
+                          <td class="ltr-text">{{ egp(i.amountEgp) }}</td>
+                          <td class="ltr-text">{{ egp(i.paidEgp) }}</td>
+                          <td class="ltr-text">{{ egp(i.remainingEgp) }}</td>
+                          <td class="actions-cell">
+                            @for (p of i.payments; track p.id) {
+                              @if (p.status === 'Recorded' && canCancel()) {
+                                <button
+                                  mat-icon-button
+                                  type="button"
+                                  (click)="cancelPayment(i.id, p)"
+                                  [attr.aria-label]="'plans.cancelPayment' | translate"
+                                >
+                                  <mat-icon>undo</mat-icon>
+                                </button>
+                              }
+                            }
+                            @if (i.remainingEgp > 0) {
+                              <button mat-button type="button" (click)="startPayment(i)">
+                                {{ 'plans.recordPayment' | translate }}
+                              </button>
+                            }
+                          </td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                }
+
+                @if (paying(); as p) {
+                  <div class="inline-form">
+                    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                      <mat-label>{{ 'plans.amount' | translate }}</mat-label>
+                      <input matInput type="number" min="1" [value]="payAmount()" (input)="payAmount.set(number($event))" />
+                    </mat-form-field>
+                    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                      <mat-label>{{ 'plans.method' | translate }}</mat-label>
+                      <mat-select [value]="payMethod()" (selectionChange)="payMethod.set($event.value)">
+                        <mat-option value="Cash">{{ 'plans.methods.Cash' | translate }}</mat-option>
+                        <mat-option value="InstaPay">{{ 'plans.methods.InstaPay' | translate }}</mat-option>
+                        <mat-option value="Wallet">{{ 'plans.methods.Wallet' | translate }}</mat-option>
+                      </mat-select>
+                    </mat-form-field>
+                    @if (payMethod() !== 'Cash') {
+                      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                        <mat-label>{{ 'plans.referenceNumber' | translate }}</mat-label>
+                        <input matInput maxlength="100" [value]="payReference()" (input)="payReference.set(value($event))" />
+                      </mat-form-field>
+                    }
+                    <button mat-flat-button type="button" (click)="recordPayment()">{{ 'plans.save' | translate }}</button>
+                    <button mat-button type="button" (click)="paying.set(null)">{{ 'common.cancel' | translate }}</button>
+                    <span class="muted small">{{ p.dueOn }} · {{ egp(p.remainingEgp) }}</span>
+                  </div>
+                }
+
+                <div class="inline-form">
+                  <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                    <mat-label>{{ 'plans.splitCount' | translate }}</mat-label>
+                    <input matInput type="number" min="1" max="60" [value]="splitCount()" (input)="splitCount.set(number($event))" />
+                  </mat-form-field>
+                  <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                    <mat-label>{{ 'plans.firstDueOn' | translate }}</mat-label>
+                    <input matInput type="date" [value]="firstDueOn()" (input)="firstDueOn.set(value($event))" />
+                  </mat-form-field>
+                  <button mat-stroked-button type="button" (click)="split()">{{ 'plans.split' | translate }}</button>
+                </div>
+              }
+            </div>
+          }
+
           @if (canPlan()) {
             <div class="plan-actions">
             @if (plan.status === 'Draft') {
@@ -205,6 +310,24 @@ import { PlanDialog, PlanDialogResult } from './plan-dialog';
     .small {
       font-size: 0.85em;
     }
+    .money {
+      margin-top: 16px;
+      border-top: 1px solid var(--mat-sys-outline-variant);
+      padding-top: 12px;
+    }
+    .money h4 {
+      margin: 0 0 8px;
+    }
+    .inline-form {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+    .inline-form mat-form-field {
+      width: 140px;
+    }
   `,
 })
 export class TreatmentPlans {
@@ -212,21 +335,32 @@ export class TreatmentPlans {
   readonly memberId = input<string | null>(null);
 
   private readonly plansApi = inject(PlansApi);
+  private readonly moneyApi = inject(PlanInstallmentsApi);
+  private readonly features = inject(FeaturesService);
+  private readonly auth = inject(AuthService);
   private readonly proceduresApi = inject(ProceduresApi);
   private readonly patientsApi = inject(PatientsApi);
   private readonly dialog = inject(MatDialog);
   private readonly toast = inject(ToastService);
   private readonly lang = inject(LanguageService);
-  private readonly auth = inject(AuthService);
-
-  /** Writing a plan is the doctor's or the admin's work; the desk reads plans and records the money (Ahmed, Dec 19, 2026). */
-  protected readonly canPlan = computed(() => this.auth.role() === 'Doctor' || this.auth.isClinicAdmin() === true);
 
   protected readonly egp = egp;
   protected readonly plans = signal<PlanSummary[]>([]);
   protected readonly detail = signal<TreatmentPlan | null>(null);
   protected readonly loading = signal(false);
   protected readonly procedures = signal<ClinicProcedure[]>([]);
+  protected readonly money = signal<PlanMoney | null>(null);
+  protected readonly paying = signal<{ id: string; dueOn: string; remainingEgp: number } | null>(null);
+  protected readonly payAmount = signal(0);
+  protected readonly payMethod = signal<PlanPaymentMethod>('Cash');
+  protected readonly payReference = signal('');
+  protected readonly splitCount = signal(3);
+  protected readonly firstDueOn = signal(new Date().toISOString().slice(0, 10));
+  protected readonly installmentsOn = computed(() => this.features.features().dentalInstallments === true);
+  /** Writing a plan is the doctor's or the admin's work; the desk reads plans and records the money (Ahmed, Dec 19, 2026). */
+  protected readonly canPlan = computed(() => this.auth.role() === 'Doctor' || this.auth.isClinicAdmin() === true);
+  /** Only the clinic admin cancels a recorded payment (Ahmed, Dec 19, 2026). */
+  protected readonly canCancel = computed(() => this.auth.isClinicAdmin() === true);
   protected readonly teeth = signal<number[]>([]);
 
   protected readonly name = (ar: string, en: string) => localized(this.lang.language(), ar, en);
@@ -236,6 +370,7 @@ export class TreatmentPlans {
       const userId = this.userId();
       const memberId = this.memberId();
       this.detail.set(null);
+      this.money.set(null);
       this.load(userId, memberId);
     });
   }
@@ -255,13 +390,93 @@ export class TreatmentPlans {
         this.plansApi.create(this.userId(), { ...result, familyMemberId: this.memberId() }).subscribe((plan) => {
           this.toast.success('plans.saved');
           this.detail.set(plan);
+          this.loadMoney(plan.id);
           this.load(this.userId(), this.memberId());
         });
       });
   }
 
   protected open(plan: PlanSummary): void {
-    this.plansApi.get(plan.id).subscribe((full) => this.detail.set(full));
+    this.plansApi.get(plan.id).subscribe((full) => {
+      this.detail.set(full);
+      this.loadMoney(full.id);
+    });
+  }
+
+  /** The plan's money, only when the clinic turned installments on. */
+  protected loadMoney(planId: string): void {
+    if (!this.installmentsOn()) {
+      this.money.set(null);
+      return;
+    }
+    this.moneyApi.get(planId).subscribe((m) => this.money.set(m));
+  }
+
+  protected split(): void {
+    const plan = this.detail();
+    if (!plan) return;
+    this.moneyApi
+      .split(plan.id, { count: Number(this.splitCount()) || 1, firstDueOn: this.firstDueOn() })
+      .subscribe((m) => {
+        this.toast.success('plans.saved');
+        this.money.set(m);
+      });
+  }
+
+  protected startPayment(installment: { id: string; dueOn: string; remainingEgp: number }): void {
+    this.paying.set(installment);
+    this.payAmount.set(installment.remainingEgp);
+    this.payMethod.set('Cash');
+    this.payReference.set('');
+  }
+
+  protected recordPayment(): void {
+    const plan = this.detail();
+    const installment = this.paying();
+    if (!plan || !installment) return;
+    this.moneyApi
+      .pay(plan.id, installment.id, {
+        amountEgp: Number(this.payAmount()),
+        method: this.payMethod(),
+        referenceNumber: this.payMethod() === 'Cash' ? null : this.payReference().trim() || null,
+      })
+      .subscribe((m) => {
+        this.toast.success('plans.saved');
+        this.money.set(m);
+        this.paying.set(null);
+      });
+  }
+
+  /** Cancelling is the clinic admin's call, and it asks for a reason: the row stays, marked cancelled. */
+  protected cancelPayment(installmentId: string, payment: PlanPayment): void {
+    const plan = this.detail();
+    if (!plan) return;
+    this.dialog
+      .open(ConfirmDialog, {
+        data: {
+          titleKey: 'plans.cancelPaymentTitle',
+          messageKey: 'plans.cancelPaymentBody',
+          messageParams: { amount: egp(payment.amountEgp) },
+          destructive: true,
+          reason: { labelKey: 'plans.cancelReason', required: true, maxLength: 500 },
+        },
+      })
+      .afterClosed()
+      .pipe(filter((reason): reason is string => typeof reason === 'string' && reason.trim().length > 0))
+      .subscribe((reason) => {
+        this.moneyApi.cancelPayment(plan.id, installmentId, payment.id, reason.trim()).subscribe((m) => {
+          this.toast.success('plans.saved');
+          this.money.set(m);
+        });
+      });
+  }
+
+  protected value(event: Event): string {
+    return (event.target as HTMLInputElement | HTMLSelectElement).value;
+  }
+
+  protected number(event: Event): number {
+    return Number((event.target as HTMLInputElement).value);
   }
 
   protected setStatus(status: TreatmentPlanStatus): void {

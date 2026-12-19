@@ -790,7 +790,8 @@
       "Prescription": "Prescription",
       "Attachment": "Attachment",
       "Consent": "Consent",
-      "Xray": "X-ray"
+      "Xray": "X-ray",
+      "VoiceNote": "Voice note"
     },
     "visible": "Visible to patient",
     "private": "Clinic only",
@@ -830,6 +831,23 @@
       "failed": "The x-ray did not upload. Try again.",
       "invalid": "The file must be a JPG, PNG or PDF, no larger than 10 MB.",
       "dicom": "DICOM files (.dcm) are not supported. Convert it to a JPG or a PDF first."
+    },
+    "voice": {
+      "label": "The voice note",
+      "start": "Start recording",
+      "stop": "Stop",
+      "pick": "Or pick an audio file",
+      "clear": "Clear the recording",
+      "limit": "Up to {{max}}",
+      "kept": "The current note stays; record a new one to replace it",
+      "defaultTitle": "Voice note",
+      "needsClip": "Record a note or pick an audio file before saving.",
+      "invalid": "The file must be audio, no larger than 10 MB.",
+      "empty": "That recording came out empty. Try again.",
+      "unsupported": "This browser cannot record audio. Pick an audio file instead.",
+      "blocked": "The browser refused the microphone. Allow it in the browser settings, or pick an audio file.",
+      "play": "Play the note",
+      "loading": "Loading…"
     },
     "access": {
       "title": "Record access log",

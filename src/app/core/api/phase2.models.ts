@@ -193,7 +193,9 @@ export type RecordKind =
   | 'Attachment'
   | 'Consent'
   /** A photo or scan of an x-ray: JPG, PNG or PDF only, no DICOM (item 6). */
-  | 'Xray';
+  | 'Xray'
+  /** A recorded voice note on the visit or the patient record (item 4). */
+  | 'VoiceNote';
 
 export interface RecordEntry {
   id: string;

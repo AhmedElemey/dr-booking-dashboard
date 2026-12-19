@@ -116,7 +116,9 @@
         "liveQueue",
         "teamManagement",
         "publicPrices",
-        "clinicFinance"
+        "clinicFinance",
+        "dentalPlans",
+        "dentalInstallments"
       ],
       "properties": {
         "mobileApp": {
@@ -190,6 +192,14 @@
         },
         "publicPrices": {
           "type": "boolean"
+        },
+        "dentalPlans": {
+          "type": "boolean",
+          "description": "The owner builds a staged treatment plan from the dental chart (item 10)."
+        },
+        "dentalInstallments": {
+          "type": "boolean",
+          "description": "A plan is paid in installments, recorded at the desk (item 10)."
         },
         "clinicFinance": {
           "type": "boolean"

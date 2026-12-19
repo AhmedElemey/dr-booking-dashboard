@@ -41,6 +41,8 @@ export const BRAND = {
     "teamManagement": false,
     "clinicFinance": false,
     "publicPrices": true,
-    "customPermissions": false
+    "customPermissions": false,
+    "dentalPlans": false,
+    "dentalInstallments": false
   }
 } as const;

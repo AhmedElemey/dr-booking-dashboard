@@ -1488,5 +1488,44 @@
     "emptyMembers": "No members in this clinic yet.",
     "saved": "Saved",
     "memberLabel": "Member"
+
+  },
+  "plans": {
+    "title": "Treatment plan",
+    "add": "New plan",
+    "addTitle": "New treatment plan",
+    "plan": "Plan",
+    "statusLabel": "Status",
+    "status": {
+      "Draft": "Draft",
+      "Active": "Active",
+      "Completed": "Completed",
+      "Cancelled": "Cancelled"
+    },
+    "total": "Total",
+    "stageCount": "{{count}} stages, {{items}} lines",
+    "delete": "Delete draft",
+    "deleteTitle": "Delete the plan",
+    "deleteBody": "A draft is thrown away for good. A plan already under way is cancelled, not deleted.",
+    "deleted": "Plan deleted.",
+    "saved": "Plan saved.",
+    "doctor": "Doctor",
+    "removeStage": "Remove stage",
+    "removeLine": "Remove line",
+    "wholeMouth": "Whole mouth",
+    "stageEmpty": "No lines in this stage yet.",
+    "activate": "Start the plan",
+    "complete": "Plan completed",
+    "cancel": "Cancel the plan",
+    "planTitle": "Plan name",
+    "note": "Notes",
+    "stageTitle": "Stage name",
+    "treatment": "Treatment",
+    "tooth": "Tooth",
+    "quantity": "Count",
+    "addLine": "Add treatment",
+    "addStage": "Add stage",
+    "priceFromList": "The price comes from the clinic's price list when the line is added."
+
   }
 }

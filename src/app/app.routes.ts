@@ -172,7 +172,8 @@ export const routes: Routes = [
       },
       {
         path: 'team',
-        canActivate: [roleGuard, clinicAdminGuard, featureGuard('teamManagement'), permissionGuard('team.view')],
+        // Ahmed, Dec 19, 2026: the matrix decides this page, not the admin flag, so the owner can hand it to a member.
+        canActivate: [roleGuard, featureGuard('teamManagement'), permissionGuard('team.view')],
         data: { roles: STAFF },
         loadComponent: () => import('./features/team/team').then((m) => m.Team),
       },
@@ -187,25 +188,29 @@ export const routes: Routes = [
       },
       {
         path: 'attendance',
-        canActivate: [roleGuard, clinicAdminGuard, featureGuard('teamManagement'), permissionGuard('team.view')],
+        // Ahmed, Dec 19, 2026: the matrix decides this page, not the admin flag, so the owner can hand it to a member.
+        canActivate: [roleGuard, featureGuard('teamManagement'), permissionGuard('team.view')],
         data: { roles: STAFF },
         loadComponent: () => import('./features/attendance/attendance').then((m) => m.Attendance),
       },
       {
         path: 'expenses',
-        canActivate: [roleGuard, clinicAdminGuard, featureGuard('clinicFinance'), permissionGuard('expenses.view')],
+        // Ahmed, Dec 19, 2026: the matrix decides this page, not the admin flag, so the owner can hand it to a member.
+        canActivate: [roleGuard, featureGuard('clinicFinance'), permissionGuard('expenses.view')],
         data: { roles: STAFF },
         loadComponent: () => import('./features/expenses/expenses').then((m) => m.Expenses),
       },
       {
         path: 'advances',
-        canActivate: [roleGuard, clinicAdminGuard, featureGuard('teamManagement'), permissionGuard('team.view')],
+        // Ahmed, Dec 19, 2026: the matrix decides this page, not the admin flag, so the owner can hand it to a member.
+        canActivate: [roleGuard, featureGuard('teamManagement'), permissionGuard('team.view')],
         data: { roles: STAFF },
         loadComponent: () => import('./features/advances/advances').then((m) => m.Advances),
       },
       {
         path: 'payroll',
-        canActivate: [roleGuard, clinicAdminGuard, featureGuard('teamManagement'), permissionGuard('team.view')],
+        // Ahmed, Dec 19, 2026: the matrix decides this page, not the admin flag, so the owner can hand it to a member.
+        canActivate: [roleGuard, featureGuard('teamManagement'), permissionGuard('team.view')],
         data: { roles: STAFF },
         loadComponent: () => import('./features/payroll/payroll').then((m) => m.Payroll),
       },

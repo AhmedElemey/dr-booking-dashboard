@@ -168,6 +168,21 @@ describe('Shell navigation (phase 2)', () => {
     expect(l).not.toContain('/procedures');
   });
 
+  // Ahmed, Dec 19, 2026: the owner can hand a page to a member, so the admin flag no longer decides team, expenses,
+  // advances or payroll. The matrix does, and a member holding expenses.view sees the expenses page.
+  it('shows the expenses page to a staff member the owner gave expenses.view', () => {
+    const h = setupPage(Shell, { features: [...PHASE2_FEATURE_KEYS, 'clinicFinance'] });
+    TestBed_auth(h).user.set(user('ClinicStaff', false) as never);
+    (internals(h.fixture)['permissions'] as PermissionsService).keys.set(new Set(['expenses.view']));
+
+    const l = (internals(h.fixture)['nav']() as { link: string }[]).map((i) => i.link);
+    expect(l).toContain('/expenses');
+    // The pages he was not given stay away, admin or not.
+    expect(l).not.toContain('/team');
+    expect(l).not.toContain('/advances');
+    expect(l).not.toContain('/payroll');
+  });
+
   it('turns a single page on with its own switch only', () => {
     const l = links('ClinicStaff', ['holidayCalendar']);
     expect(l).toContain('/holidays');

@@ -235,7 +235,6 @@ export class Shell implements OnInit {
         permission: 'expenses.view',
         roles: CLINIC_ROLES,
         feature: 'clinicFinance',
-        clinicAdminOnly: true,
       },
       {
         labelKey: 'nav.advances',
@@ -245,7 +244,6 @@ export class Shell implements OnInit {
         permission: 'team.view',
         roles: CLINIC_ROLES,
         feature: 'teamManagement',
-        clinicAdminOnly: true,
       },
       {
         labelKey: 'nav.payroll',
@@ -255,7 +253,6 @@ export class Shell implements OnInit {
         permission: 'team.view',
         roles: CLINIC_ROLES,
         feature: 'teamManagement',
-        clinicAdminOnly: true,
       },
       {
         labelKey: 'nav.recall',
@@ -283,7 +280,6 @@ export class Shell implements OnInit {
         permission: 'team.view',
         roles: CLINIC_ROLES,
         feature: 'teamManagement',
-        clinicAdminOnly: true,
       },
       {
         labelKey: 'nav.permissions',

@@ -1525,7 +1525,30 @@
     "quantity": "العدد",
     "addLine": "إضافة إجراء",
     "addStage": "إضافة مرحلة",
-    "priceFromList": "السعر بيتاخد من قائمة أسعار العيادة وقت إضافة البند."
-
+    "priceFromList": "السعر بيتاخد من قائمة أسعار العيادة وقت إضافة البند.",
+    "money": "الأقساط",
+    "scheduled": "المقسّم",
+    "paid": "المدفوع",
+    "remaining": "المتبقي",
+    "noInstallments": "لسه مفيش أقساط على الخطة دي.",
+    "dueOn": "الاستحقاق",
+    "amount": "المبلغ",
+    "method": "طريقة الدفع",
+    "methods": {
+      "Cash": "كاش",
+      "InstaPay": "إنستاباي",
+      "Wallet": "محفظة"
+    },
+    "recordPayment": "تسجيل دفعة",
+    "undoPayment": "تراجع عن آخر دفعة",
+    "save": "حفظ",
+    "splitCount": "عدد الأقساط",
+    "firstDueOn": "أول استحقاق",
+    "split": "قسّط الباقي",
+    "referenceNumber": "رقم التحويل (اختياري)",
+    "cancelPayment": "إلغاء الدفعة",
+    "cancelPaymentTitle": "إلغاء دفعة",
+    "cancelPaymentBody": "الدفعة هتفضل في السجل ومتعلّمة إنها ملغية، ومش هتتحسب ضمن المدفوع.",
+    "cancelReason": "سبب الإلغاء"
   }
 }

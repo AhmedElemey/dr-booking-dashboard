@@ -613,3 +613,54 @@ export interface PlanUpdateRequest {
   note?: string | null;
   status?: TreatmentPlanStatus | null;
 }
+
+/** How the clinic took plan money: cash, InstaPay or a wallet. Nothing is collected online. */
+export type PlanPaymentMethod = 'Cash' | 'InstaPay' | 'Wallet';
+
+/** A recorded payment keeps its row: a mistake is cancelled with a reason, never erased. */
+export type PlanPaymentStatus = 'Recorded' | 'Cancelled';
+
+/** Money the clinic took against one installment of a plan. */
+export interface PlanPayment {
+  id: string;
+  amountEgp: number;
+  method: PlanPaymentMethod;
+  referenceNumber: string | null;
+  paidOn: string;
+  note: string | null;
+  status: PlanPaymentStatus;
+  recordedByUserId: string;
+  createdAt: string;
+  cancelledAt: string | null;
+  cancelledByUserId: string | null;
+  cancelReason: string | null;
+}
+
+export interface PlanInstallment {
+  id: string;
+  sortOrder: number;
+  amountEgp: number;
+  dueOn: string;
+  note: string | null;
+  paidEgp: number;
+  remainingEgp: number;
+  payments: PlanPayment[];
+}
+
+/** A plan's money: what it totals, what the schedule asks for, what is paid and what is left. */
+export interface PlanMoney {
+  planId: string;
+  totalEgp: number;
+  scheduledEgp: number;
+  paidEgp: number;
+  remainingEgp: number;
+  installments: PlanInstallment[];
+}
+
+export interface PlanPaymentRequest {
+  amountEgp: number;
+  method?: PlanPaymentMethod;
+  referenceNumber?: string | null;
+  paidOn?: string | null;
+  note?: string | null;
+}

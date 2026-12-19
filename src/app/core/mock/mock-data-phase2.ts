@@ -110,6 +110,9 @@ export interface Phase2State {
   extras: Record<string, MockApptExtra>;
   attendanceSchedules: MockWorkSchedule[];
   attendanceEntries: MockAttendanceEntry[];
+  /** customPermissions: the rows the clinic's owner set per role, and per member (`null` means he follows his role). */
+  permissionRoles: Record<string, Record<string, boolean>>;
+  permissionMembers: Record<string, Record<string, boolean | null>>;
 }
 
 /** When one person is expected at the clinic: `HH:mm` times and the bit mask of working days. */
@@ -1102,5 +1105,11 @@ export function seedPhase2(input: SeedInput): Phase2State {
     sends,
     messages: messages.sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
     extras,
+    permissionRoles: {},
+    // A lived-in demo: the owner narrowed one person's refunds and gave the other doctor the reports he asks for.
+    permissionMembers: {
+      'u-doc2': { 'payments.refund': true, 'reports.revenue': true },
+      'u-staff2': { 'expenses.view': false },
+    },
   };
 }

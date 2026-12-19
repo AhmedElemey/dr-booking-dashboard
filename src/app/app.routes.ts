@@ -163,8 +163,11 @@ export const routes: Routes = [
         loadComponent: () => import('./features/team/team').then((m) => m.Team),
       },
       {
+        // Not featureGuard'd on purpose: the switch takes the page out of the menu, and the page itself still opens so
+        // the owner can set the matrix up before the switch is on. The server records the rows and applies them when
+        // it is on, which is what the notice at the top of the page says.
         path: 'permissions',
-        canActivate: [roleGuard, clinicAdminGuard, featureGuard('customPermissions')],
+        canActivate: [roleGuard, clinicAdminGuard],
         data: { roles: STAFF },
         loadComponent: () => import('./features/permissions/permissions').then((m) => m.Permissions),
       },

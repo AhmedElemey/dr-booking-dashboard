@@ -243,6 +243,31 @@ export interface ToothEntryRequest {
   status: ToothStatus;
   note: string | null;
   familyMemberId?: string | null;
+  /** The priced treatment this entry is, when the doctor picked one from the clinic's price list. */
+  procedureId?: string | null;
+}
+
+/**
+ * One treatment on the clinic's price list (item 3). The clinic prices it once for all its doctors; the tooth entry
+ * keeps the price it was recorded with, so a later change never rewrites an old visit.
+ */
+export interface ClinicProcedure {
+  id: string;
+  nameAr: string;
+  nameEn: string;
+  priceEgp: number;
+  /** False when the clinic stopped offering it: the row stays so old visits keep their name. */
+  isActive: boolean;
+  sortOrder: number;
+}
+
+/** What the clinic sends for one treatment; every field is optional on update and keeps its stored value. */
+export interface ClinicProcedureRequest {
+  nameAr?: string | null;
+  nameEn?: string | null;
+  priceEgp?: number | null;
+  isActive?: boolean | null;
+  sortOrder?: number | null;
 }
 
 export interface PatientAppointment {

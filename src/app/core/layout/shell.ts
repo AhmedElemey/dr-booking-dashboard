@@ -284,6 +284,13 @@ export class Shell implements OnInit {
         clinicAdminOnly: true,
       },
       {
+        labelKey: 'nav.procedures',
+        icon: 'price_list',
+        group: 'settings',
+        link: '/procedures',
+        roles: STAFF_ROLES,
+      },
+      {
         labelKey: 'nav.clinic',
         icon: 'apartment',
         group: 'settings',

@@ -187,6 +187,12 @@ export const routes: Routes = [
         loadComponent: () => import('./features/payroll/payroll').then((m) => m.Payroll),
       },
       {
+        path: 'procedures',
+        ...staffOnly,
+        loadComponent: () =>
+          import('./features/procedures/procedures').then((m) => m.Procedures),
+      },
+      {
         path: 'clinic',
         ...staffOnly,
         loadComponent: () =>

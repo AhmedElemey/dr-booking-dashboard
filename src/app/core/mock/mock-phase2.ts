@@ -3,6 +3,7 @@ import { DateTime } from 'luxon';
 import { DashboardAppointment, DayName } from '../api/models';
 import {
   BookingsReport,
+  ClinicProcedure,
   Coupon,
   CouponRequest,
   DashboardPayment,
@@ -357,6 +358,32 @@ export function phase2Routes(backend: MockBackend): [string, RegExp, Handler][] 
       throw new ApiError(403, 'FORBIDDEN');
     }
     return entry;
+  };
+
+  // ---- procedures (item 3) ----
+
+  /** The demo's clinic-staff account is the clinic admin; the doctor reads the price list and writes nothing. */
+  const clinicAdminOnly = (role: Ctx['role']) => {
+    if (role !== 'staff') throw new ApiError(403, 'FORBIDDEN');
+  };
+
+  const procedureFields = (body: Record<string, unknown>, creating: boolean) => {
+    const errors: Record<string, string[]> = {};
+    const nameAr = typeof body['nameAr'] === 'string' ? body['nameAr'].trim() : '';
+    const nameEn = typeof body['nameEn'] === 'string' ? body['nameEn'].trim() : '';
+    const price =
+      body['priceEgp'] === null || body['priceEgp'] === undefined ? null : Number(body['priceEgp']);
+    if (creating && !nameAr) errors['nameAr'] = ['nameAr is required.'];
+    if (creating && !nameEn) errors['nameEn'] = ['nameEn is required.'];
+    if (nameAr.length > 100) errors['nameAr'] = ['nameAr is too long.'];
+    if (nameEn.length > 100) errors['nameEn'] = ['nameEn is too long.'];
+    if (price === null) {
+      if (creating) errors['priceEgp'] = ['priceEgp is required.'];
+    } else if (!(price >= 0 && price <= 1_000_000)) {
+      errors['priceEgp'] = ['The price must be between 0 and 1,000,000 EGP.'];
+    }
+    if (Object.keys(errors).length) throw validationError(errors);
+    return { nameAr: nameAr || null, nameEn: nameEn || null, price };
   };
 
   // ---- role rules and template validation (as the real API enforces them) ----
@@ -1184,6 +1211,52 @@ export function phase2Routes(backend: MockBackend): [string, RegExp, Handler][] 
         assertNotLocked(record);
         p2().records = p2().records.filter((r) => r.id !== record.id);
         return null;
+      },
+    ],
+
+    // ---- procedures: the clinic's price list (item 3) ----
+    [
+      'GET',
+      /^\/dashboard\/procedures$/,
+      () =>
+        [...p2().procedures].sort(
+          (a, b) => a.sortOrder - b.sortOrder || a.nameAr.localeCompare(b.nameAr),
+        ),
+    ],
+    [
+      'POST',
+      /^\/dashboard\/procedures$/,
+      ({ body, role }) => {
+        clinicAdminOnly(role);
+        const fields = procedureFields(body, true);
+        const procedure: ClinicProcedure = {
+          id: backend.id('proc'),
+          nameAr: fields.nameAr!,
+          nameEn: fields.nameEn!,
+          priceEgp: fields.price!,
+          isActive: body['isActive'] !== false,
+          sortOrder: Number(body['sortOrder'] ?? 0),
+        };
+        p2().procedures.push(procedure);
+        return procedure;
+      },
+    ],
+    [
+      'PUT',
+      /^\/dashboard\/procedures\/([^/]+)$/,
+      ({ params, body, role }) => {
+        clinicAdminOnly(role);
+        const procedure = p2().procedures.find((p) => p.id === params[0]);
+        if (!procedure) throw new ApiError(404, 'NOT_FOUND');
+        const fields = procedureFields(body, false);
+        if (fields.nameAr) procedure.nameAr = fields.nameAr;
+        if (fields.nameEn) procedure.nameEn = fields.nameEn;
+        if (fields.price !== null) procedure.priceEgp = fields.price;
+        if (typeof body['isActive'] === 'boolean') procedure.isActive = body['isActive'];
+        if (body['sortOrder'] !== undefined && body['sortOrder'] !== null) {
+          procedure.sortOrder = Number(body['sortOrder']);
+        }
+        return procedure;
       },
     ],
 

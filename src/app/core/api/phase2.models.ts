@@ -526,3 +526,87 @@ export interface DashboardQueueEntry {
   appointment: DashboardAppointment;
   position: number;
 }
+
+/** Where a treatment plan stands. A draft is still being written; an active plan is what the patient agreed to. */
+export type TreatmentPlanStatus = 'Draft' | 'Active' | 'Completed' | 'Cancelled';
+
+/** One line of a plan: a treatment from the clinic's price list, on a tooth or on the mouth as a whole. */
+export interface PlanItem {
+  id: string;
+  stageId: string;
+  procedureId: string;
+  nameAr: string;
+  nameEn: string;
+  /** What one of this treatment cost when the line was written: a later price change never re-prices a quote. */
+  priceEgp: number;
+  quantity: number;
+  lineTotalEgp: number;
+  tooth: number | null;
+  surfaces: string | null;
+  note: string | null;
+}
+
+export interface PlanStage {
+  id: string;
+  title: string;
+  note: string | null;
+  sortOrder: number;
+  subtotalEgp: number;
+  items: PlanItem[];
+}
+
+export interface TreatmentPlan {
+  id: string;
+  patientUserId: string;
+  familyMemberId: string | null;
+  doctorId: string | null;
+  doctorName: string | null;
+  title: string;
+  note: string | null;
+  status: TreatmentPlanStatus;
+  totalEgp: number;
+  stages: PlanStage[];
+  createdByUserId: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** One plan as the patient's list reads it, without its stages. */
+export interface PlanSummary {
+  id: string;
+  title: string;
+  status: TreatmentPlanStatus;
+  totalEgp: number;
+  stageCount: number;
+  itemCount: number;
+  createdAt: string;
+}
+
+export interface PlanItemRequest {
+  procedureId: string;
+  quantity?: number | null;
+  tooth?: number | null;
+  surfaces?: string | null;
+  note?: string | null;
+}
+
+export interface PlanStageRequest {
+  title: string;
+  note?: string | null;
+  sortOrder?: number | null;
+  items?: PlanItemRequest[];
+}
+
+export interface PlanRequest {
+  title: string;
+  note?: string | null;
+  familyMemberId?: string | null;
+  doctorId?: string | null;
+  stages?: PlanStageRequest[];
+}
+
+export interface PlanUpdateRequest {
+  title?: string | null;
+  note?: string | null;
+  status?: TreatmentPlanStatus | null;
+}

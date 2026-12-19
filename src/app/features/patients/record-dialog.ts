@@ -8,12 +8,14 @@ import { MatInput } from '@angular/material/input';
 import { MatOption, MatSelect } from '@angular/material/select';
 import { MatSlideToggle } from '@angular/material/slide-toggle';
 import { TranslatePipe } from '@ngx-translate/core';
+import { TranslateService } from '@ngx-translate/core';
 import { Observable, catchError, of, switchMap, throwError } from 'rxjs';
 
 import { PatientsApi } from '../../core/api/patients.api';
 import { PatientAppointment, RecordEntry, RecordKind } from '../../core/api/phase2.models';
 import { ToastService } from '../../core/http/toast.service';
 import { ClinicTime } from '../../core/time/clinic-time.service';
+import { VoiceRecorder } from './voice-recorder';
 
 export const RECORD_KINDS: RecordKind[] = [
   'Note',
@@ -21,6 +23,8 @@ export const RECORD_KINDS: RecordKind[] = [
   'Prescription',
   'Attachment',
   'Consent',
+  'VoiceNote',
+  'Xray',
 ];
 export const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024;
 export const ATTACHMENT_TYPES = ['application/pdf', 'image/jpeg', 'image/png'];
@@ -48,6 +52,7 @@ export interface RecordDialogData {
     MatSlideToggle,
     MatIcon,
     TranslatePipe,
+    VoiceRecorder,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -60,7 +65,7 @@ export interface RecordDialogData {
           <div class="form-grid">
             <mat-form-field appearance="outline">
               <mat-label>{{ 'records.kind' | translate }}</mat-label>
-              <mat-select formControlName="kind">
+              <mat-select formControlName="kind" (selectionChange)="onKind($event.value)">
                 @for (k of kinds; track k) {
                   <mat-option [value]="k">{{ 'records.kinds.' + k | translate }}</mat-option>
                 }
@@ -88,26 +93,36 @@ export interface RecordDialogData {
             </mat-form-field>
           </div>
 
-          <div class="attach">
-            <input
-              #file
-              type="file"
-              hidden
-              accept="application/pdf,image/jpeg,image/png"
-              (change)="onFile($event)"
-            />
-            <button mat-stroked-button type="button" (click)="file.click()">
-              <mat-icon>attach_file</mat-icon>{{ 'records.attach' | translate }}
-            </button>
-            <span class="muted" aria-live="polite">
-              {{
-                pickedFile()?.name ||
-                  (data.entry?.attachmentUrl
-                    ? ('records.hasAttachment' | translate)
-                    : ('records.attachHint' | translate))
-              }}
-            </span>
-          </div>
+          @if (isVoice()) {
+            <div class="voice">
+              <span class="voice-label">{{ 'records.voice.label' | translate }}</span>
+              <app-voice-recorder (clipRecorded)="clip.set($event)" />
+              @if (data.entry?.attachmentUrl && !clip()) {
+                <span class="muted small">{{ 'records.voice.kept' | translate }}</span>
+              }
+            </div>
+          } @else {
+            <div class="attach">
+              <input
+                #file
+                type="file"
+                hidden
+                accept="application/pdf,image/jpeg,image/png"
+                (change)="onFile($event)"
+              />
+              <button mat-stroked-button type="button" (click)="file.click()">
+                <mat-icon>attach_file</mat-icon>{{ 'records.attach' | translate }}
+              </button>
+              <span class="muted" aria-live="polite">
+                {{
+                  pickedFile()?.name ||
+                    (data.entry?.attachmentUrl
+                      ? ('records.hasAttachment' | translate)
+                      : ('records.attachHint' | translate))
+                }}
+              </span>
+            </div>
+          }
 
           <mat-slide-toggle formControlName="visibleToPatient">
             {{ 'records.visibleToPatient' | translate }}
@@ -135,6 +150,17 @@ export interface RecordDialogData {
       margin: 4px 0 0;
       font-size: 12px;
     }
+    .voice {
+      display: grid;
+      gap: 8px;
+      margin-block: 4px 16px;
+    }
+    .voice-label {
+      font: var(--mat-sys-label-large);
+    }
+    .small {
+      font-size: 12px;
+    }
   `,
 })
 export class RecordDialog {
@@ -144,10 +170,14 @@ export class RecordDialog {
   private readonly fb = inject(FormBuilder);
   private readonly toast = inject(ToastService);
   private readonly clinicTime = inject(ClinicTime);
+  private readonly translate = inject(TranslateService);
 
   protected readonly kinds = RECORD_KINDS;
   protected readonly saving = signal(false);
   protected readonly pickedFile = signal<File | null>(null);
+  /** The recording the doctor just made, if any: it is uploaded after the entry exists. */
+  protected readonly clip = signal<File | null>(null);
+  protected readonly isVoice = signal(this.data.entry?.kind === 'VoiceNote');
 
   protected readonly form = this.fb.nonNullable.group({
     kind: [this.data.entry?.kind ?? ('Note' as RecordKind)],
@@ -159,6 +189,14 @@ export class RecordDialog {
 
   protected appointmentLabel(a: PatientAppointment): string {
     return `${this.clinicTime.date(a.startsAt)} - ${a.doctor.name}`;
+  }
+
+  /** A voice note carries audio, not a PDF, so the file picker gives way to the recorder. */
+  protected onKind(kind: RecordKind): void {
+    this.isVoice.set(kind === 'VoiceNote');
+    if (kind === 'VoiceNote' && !this.form.controls.title.value.trim()) {
+      this.form.controls.title.setValue(this.translate.instant('records.voice.defaultTitle'));
+    }
   }
 
   protected onFile(event: Event): void {
@@ -185,6 +223,11 @@ export class RecordDialog {
       this.toast.failure('records.consentNeedsFile');
       return;
     }
+    const clip = v.kind === 'VoiceNote' ? this.clip() : null;
+    if (v.kind === 'VoiceNote' && !clip && !this.data.entry?.attachmentUrl) {
+      this.toast.failure('records.voice.needsClip');
+      return;
+    }
     const body = {
       kind: v.kind,
       title: v.title.trim(),
@@ -193,7 +236,7 @@ export class RecordDialog {
       appointmentId: v.appointmentId || null,
       familyMemberId: this.data.familyMemberId,
     };
-    const file = this.pickedFile();
+    const file = clip ?? this.pickedFile();
     this.saving.set(true);
     const saved$: Observable<RecordEntry> = this.data.entry
       ? this.api.updateRecord(this.data.entry.id, body)

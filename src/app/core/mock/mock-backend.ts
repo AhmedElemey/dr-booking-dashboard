@@ -24,6 +24,7 @@ import { dateRange, dayOfWeekNumber, localToUtcIso, minutesOfDay } from '../time
 import { ApiError, Ctx, DOCTOR_ID, Handler, WithHeaders } from './mock-core';
 import { CLINIC_ID, MOCK_TZ, MockAppointment, MockState, createMockState } from './mock-data';
 import { phase2Routes } from './mock-phase2';
+import { permissionsRoutes } from './mock-permissions';
 
 /**
  * Fake API for the demo build. It follows the spec's contract closely enough for the dashboard
@@ -39,7 +40,28 @@ export class MockBackend {
   private seq = 100;
 
   private adminFlagsEntry(clinicId: string) {
-    return (this.state.adminFlags[clinicId] ??= { overrides: {}, deposit: null });
+    // The demo build keeps the platform admin's overrides across a reload, so a switch he turned off stays off.
+    if (!this.state.adminFlags[clinicId]) {
+      this.state.adminFlags[clinicId] = { overrides: this.storedOverrides(), deposit: null };
+    }
+    return this.state.adminFlags[clinicId];
+  }
+
+  private storedOverrides(): Record<string, boolean> {
+    try {
+      const raw = localStorage.getItem('drbooking.mockFeatureOverrides');
+      return raw ? (JSON.parse(raw) as Record<string, boolean>) : {};
+    } catch {
+      return {};
+    }
+  }
+
+  private storeOverrides(overrides: Record<string, boolean>): void {
+    try {
+      localStorage.setItem('drbooking.mockFeatureOverrides', JSON.stringify(overrides));
+    } catch {
+      // The demo works without storage too: the overrides then last for the page's lifetime.
+    }
   }
 
   private adminFeatures(clinicId: string) {
@@ -52,6 +74,7 @@ export class MockBackend {
       ...Object.fromEntries(PHASE2_FEATURE_KEYS.map((key) => [key, true])),
       manualReview: true,
       publicPrices: true,
+      customPermissions: true,
     };
     const features: Record<string, { effective: boolean; hasOverride: boolean }> = {};
     for (const key of Object.keys(defaults)) {
@@ -700,6 +723,7 @@ export class MockBackend {
         features: {
           ...BRAND.features,
           ...Object.fromEntries(PHASE2_FEATURE_KEYS.map((key) => [key, true])),
+          customPermissions: this.storedOverrides()['customPermissions'] ?? true,
         },
         source: 'defaults',
         updatedAt: new Date().toISOString(),
@@ -776,6 +800,7 @@ export class MockBackend {
             }
           }
         }
+        this.storeOverrides(entry.overrides);
         if (body['clearDepositAmountEgp']) {
           entry.deposit = null;
         } else if (body['depositAmountEgp'] !== undefined) {
@@ -829,6 +854,7 @@ export class MockBackend {
   ];
 
   private readonly phase2 = phase2Routes(this);
+  private readonly permissions = permissionsRoutes(this);
 
   private finish(
     id: string,
@@ -920,7 +946,7 @@ export class MockBackend {
 
     try {
       if (!isPublic && !auth) throw new ApiError(401, 'UNAUTHORIZED');
-      const route = [...this.routes, ...this.phase2].find(
+      const route = [...this.routes, ...this.phase2, ...this.permissions].find(
         ([method, pattern]) => method === req.method && pattern.test(path),
       );
       if (!route) throw new ApiError(404, 'NOT_FOUND');

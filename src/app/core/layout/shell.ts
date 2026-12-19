@@ -275,6 +275,15 @@ export class Shell implements OnInit {
         clinicAdminOnly: true,
       },
       {
+        labelKey: 'nav.permissions',
+        icon: 'admin_panel_settings',
+        group: 'settings',
+        link: '/permissions',
+        roles: CLINIC_ROLES,
+        feature: 'customPermissions',
+        clinicAdminOnly: true,
+      },
+      {
         labelKey: 'nav.attendance',
         icon: 'schedule',
         group: 'settings',

@@ -55,7 +55,8 @@
     "attendance": "Attendance",
     "expenses": "Expenses",
     "advances": "Advances",
-    "payroll": "Payroll"
+    "payroll": "Payroll",
+    "permissions": "Permissions"
   },
   "roles": {
     "Patient": "Patient",
@@ -1439,5 +1440,49 @@
     "lastPage": "Last page",
     "nextPage": "Next page",
     "previousPage": "Previous page"
+  },
+  "permissions": {
+    "title": "Team permissions",
+    "intro": "Set what each role and each member sees and edits. Today's rules are the default, and the server is the one that checks, not the screen.",
+    "role": "Role",
+    "member": {
+      "none": "No member"
+    },
+    "roles": {
+      "Doctor": "Doctors",
+      "ClinicStaff": "Reception"
+    },
+    "col": {
+      "permission": "Permission",
+      "role": "Role",
+      "member": "Member"
+    },
+    "state": {
+      "inherit": "Follows the role",
+      "allow": "Allowed",
+      "deny": "Refused"
+    },
+    "groups": {
+      "patients": "Patients",
+      "records": "Medical file",
+      "chart": "Dental chart",
+      "payments": "Payments",
+      "expenses": "Expenses",
+      "reports": "Reports",
+      "team": "Team",
+      "procedures": "Procedure prices"
+    },
+    "off": {
+      "title": "The feature is off",
+      "body": "Custom permissions are off for this clinic, so today's rules are what runs. A change here is recorded but does not apply until the feature is turned on."
+    },
+    "admin": {
+      "title": "The clinic's owner",
+      "body": "The owner holds every permission whatever this matrix says; nothing here takes it away.",
+      "always": "Every permission"
+    },
+    "emptyMembers": "No members in this clinic yet.",
+    "saved": "Saved",
+    "memberLabel": "Member"
   }
 }

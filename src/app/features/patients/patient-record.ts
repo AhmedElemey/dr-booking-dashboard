@@ -36,6 +36,7 @@ import { LanguageService } from '../../core/i18n/language.service';
 import { prescriptionHtml, printPrescription, recordSubjectName } from './prescription-print';
 import { ConsentDialog } from './consent-dialog';
 import { RecordDialog } from './record-dialog';
+import { XrayGallery } from './xray-gallery';
 
 const EXTENSIONS: Record<string, string> = {
   'application/pdf': 'pdf',
@@ -56,6 +57,7 @@ export const BLOOD_TYPES = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
 
 const KIND_ICONS: Record<string, string> = {
   Note: 'sticky_note_2',
+  Xray: 'radiology',
   Diagnosis: 'diagnosis',
   Prescription: 'medication',
   Attachment: 'attach_file',
@@ -91,6 +93,7 @@ const ACCESS_ICONS: Record<string, string> = {
     TranslatePipe,
     StatusChip,
     DentalChart,
+    XrayGallery,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -143,6 +146,12 @@ const ACCESS_ICONS: Record<string, string> = {
         @if (isDental()) {
           <app-dental-chart [userId]="id()" [memberId]="memberId()" />
         }
+        <app-xray-gallery
+          [userId]="id()"
+          [memberId]="memberId() || null"
+          [entries]="d.records"
+          (uploaded)="onXrayUploaded()"
+        />
         <div class="layout">
           <section class="panel box" aria-labelledby="medical-h">
             <h2 id="medical-h">{{ 'records.medicalInfo' | translate }}</h2>
@@ -604,6 +613,11 @@ export class PatientRecord {
 
   private reload(): void {
     this.load(this.id(), this.memberId());
+  }
+
+  /** An x-ray landed: the entry list and the gallery are the same record, so both reload together. */
+  protected onXrayUploaded(): void {
+    this.reload();
   }
 
   protected icon(entry: RecordEntry): string {

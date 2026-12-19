@@ -25,10 +25,10 @@ export const ACCESS_LOG_PAGE_SIZE = 20;
 export class PatientsApi {
   private readonly http = inject(HttpClient);
 
-  list(search: string, page = 1): Observable<PageResult<PatientRow>> {
+  list(search: string, page = 1, doctorId?: string | null): Observable<PageResult<PatientRow>> {
     return this.http
       .get<PatientRow[]>(apiUrl('/dashboard/patients'), {
-        params: paramsOf({ search: search.trim(), page }),
+        params: paramsOf({ search: search.trim(), page, doctorId: doctorId ?? '' }),
         observe: 'response',
       })
       .pipe(map((res) => toPageFromHeader(res.body, res.headers.get('X-Total-Count'), page)));

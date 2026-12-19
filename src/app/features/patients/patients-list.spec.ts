@@ -1,4 +1,4 @@
-import { answer, setupPage, texts } from '../../../testing/phase2';
+import { answer, flushDoctors, internals, setupPage, texts } from '../../../testing/phase2';
 import { PatientRow } from '../../core/api/phase2.models';
 import { Patients } from './patients';
 
@@ -46,6 +46,41 @@ describe('Patients list rows', () => {
     const cells = texts(h.el, 'tbody tr td');
     expect(cells[2]).toContain('10 Nov');
     expect(cells[2]).not.toContain('No completed visit');
+  });
+
+  // Item 2 of the clinic requests: a clinic with several doctors can read one doctor's patients.
+  it('narrows the list to the doctor picked and asks the API for that doctor', async () => {
+    const h = setupPage(Patients, { role: 'ClinicStaff', features: ['patientRecords'] });
+    h.fixture.detectChanges();
+    flushDoctors(h.backend, [
+      { id: 'd1', nameAr: 'د سارة', nameEn: 'Dr Sara' },
+      { id: 'd2', nameAr: 'د منى', nameEn: 'Dr Mona' },
+    ]);
+    answer(h.backend, 'GET', '/dashboard/patients', [row()]);
+    await h.settle();
+    await h.settle();
+
+    internals(h.fixture)['pickDoctor']('d1');
+    h.fixture.detectChanges();
+
+    const narrowed = h.backend.expectOne(
+      (r) => r.method === 'GET' && r.url.endsWith('/dashboard/patients') && r.params.get('doctorId') === 'd1',
+    );
+    narrowed.flush([row({ id: 'p2', fullName: 'منى فتحي' })]);
+    await h.settle();
+
+    expect(texts(h.el, 'tbody tr td')[0]).toContain('منى فتحي');
+  });
+
+  // A doctor's own list is already his patients, so the picker would only offer one answer.
+  it('hides the doctor filter from a doctor', async () => {
+    const h = setupPage(Patients, { role: 'Doctor', doctorId: 'd1', features: ['patientRecords'] });
+    h.fixture.detectChanges();
+    answer(h.backend, 'GET', '/dashboard/patients', [row()]);
+    await h.settle();
+    await h.settle();
+
+    expect(h.el.textContent).not.toContain('Doctor');
   });
 
   it('keeps a long name whole in the title while the cell cuts it to one line', async () => {

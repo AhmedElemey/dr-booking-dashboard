@@ -135,8 +135,12 @@ import { ClinicTime } from '../../core/time/clinic-time.service';
           @for (feature of dentalFeatures(); track feature.key) {
             <div class="dental-row">
               <span>{{ labelOf(feature.key) | translate }}</span>
+              @if (feature.pinned) {
+                <span class="muted pinned">{{ 'clinic.dentalPinned' | translate }}</span>
+              }
               <mat-slide-toggle
                 [checked]="feature.enabled"
+                [disabled]="feature.pinned"
                 (change)="toggleDental(feature, $event.checked)"
               >
               </mat-slide-toggle>

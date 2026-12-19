@@ -44,6 +44,19 @@ describe('the dental switches in clinic settings', () => {
     await h.settle();
   });
 
+  it('shows a switch the platform set as read-only, with the reason', async () => {
+    const h = setupPage(ClinicSettings, { role: 'ClinicStaff', isClinicAdmin: true });
+    h.fixture.detectChanges();
+    answer(h.backend, 'GET', '/dashboard/clinic', clinic);
+    answer(h.backend, 'GET', '/dashboard/clinic/features', [{ key: 'dentalChart', enabled: false, pinned: true }]);
+    await h.settle();
+    await h.settle();
+
+    const toggle = h.el.querySelector('.dental-row mat-slide-toggle button') as HTMLButtonElement | null;
+    expect(toggle?.disabled).toBe(true);
+    expect(h.el.textContent).toContain(en.clinic.dentalPinned);
+  });
+
   it('keeps the dental switches away from reception', async () => {
     const h = setupPage(ClinicSettings, { role: 'ClinicStaff', isClinicAdmin: false });
     h.fixture.detectChanges();

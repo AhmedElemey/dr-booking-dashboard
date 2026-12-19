@@ -1,6 +1,7 @@
 import { internals, setupPage } from '../../../testing/phase2';
 import { PHASE2_FEATURE_KEYS } from '../config/brand';
 import { AuthService } from '../auth/auth.service';
+import { PermissionsService } from '../auth/permissions.service';
 import { Shell } from './shell';
 
 describe('Shell navigation (phase 2)', () => {
@@ -148,6 +149,23 @@ describe('Shell navigation (phase 2)', () => {
 
   it('keeps the permissions screen hidden while the switch is off', () => {
     expect(links('ClinicStaff', [], true)).not.toContain('/permissions');
+  });
+
+  // Ahmed, Dec 19, 2026: the menu reads the clinic's matrix before the customPermissions switch is ever turned on. The
+  // server answers with the role defaults until the owner changes them, so a clinic that never opens the screen sees
+  // exactly what it saw before.
+  it('hides the pages the clinic matrix refuses and keeps the rest', () => {
+    const h = setupPage(Shell, { features: [...PHASE2_FEATURE_KEYS, 'clinicFinance'] });
+    TestBed_auth(h).user.set(user('ClinicStaff', true) as never);
+    (internals(h.fixture)['permissions'] as PermissionsService).keys.set(new Set(['patients.view', 'reports.bookings']));
+
+    const l = (internals(h.fixture)['nav']() as { link: string }[]).map((i) => i.link);
+    expect(l).toContain('/patients');
+    expect(l).toContain('/reports');
+    expect(l).not.toContain('/payments');
+    expect(l).not.toContain('/expenses');
+    expect(l).not.toContain('/team');
+    expect(l).not.toContain('/procedures');
   });
 
   it('turns a single page on with its own switch only', () => {

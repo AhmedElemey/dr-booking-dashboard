@@ -15,6 +15,7 @@ import { LanguageToggle } from '../../shared/language-toggle';
 import { PhonePipe } from '../../shared/phone.pipe';
 import { Membership, Role } from '../api/models';
 import { AuthService } from '../auth/auth.service';
+import { PermissionKey, PermissionsService } from '../auth/permissions.service';
 import { FeatureKey } from '../config/brand';
 import { LanguageService } from '../i18n/language.service';
 import { localized } from '../i18n/localized';
@@ -36,6 +37,8 @@ interface NavItem {
   feature?: FeatureKey;
   /** Hidden for a clinic user who is not an admin. */
   clinicAdminOnly?: boolean;
+  /** Hidden when the clinic's matrix does not give this member the key (the server refuses the page's calls anyway). */
+  permission?: PermissionKey;
 }
 
 const STAFF_ROLES: Role[] = ['Doctor', 'ClinicStaff'];
@@ -69,6 +72,7 @@ export class Shell implements OnInit {
   private readonly clinicTime = inject(ClinicTime);
   protected readonly brand = inject(BrandService);
   protected readonly features = inject(FeaturesService);
+  private readonly permissions = inject(PermissionsService);
   protected readonly languages = inject(LanguageService);
 
   protected readonly narrow = toSignal(
@@ -160,6 +164,7 @@ export class Shell implements OnInit {
         icon: 'folder_shared',
         group: 'patients',
         link: '/patients',
+        permission: 'patients.view',
         roles: STAFF_ROLES,
         feature: 'patientRecords',
       },
@@ -168,6 +173,7 @@ export class Shell implements OnInit {
         icon: 'payments',
         group: 'money',
         link: '/payments',
+        permission: 'payments.view',
         roles: STAFF_ROLES,
       },
       {
@@ -183,6 +189,7 @@ export class Shell implements OnInit {
         icon: 'insights',
         group: 'growth',
         link: '/reports',
+        permission: 'reports.bookings',
         roles: STAFF_ROLES,
         feature: 'reports',
       },
@@ -225,6 +232,7 @@ export class Shell implements OnInit {
         icon: 'receipt_long',
         group: 'money',
         link: '/expenses',
+        permission: 'expenses.view',
         roles: CLINIC_ROLES,
         feature: 'clinicFinance',
         clinicAdminOnly: true,
@@ -234,6 +242,7 @@ export class Shell implements OnInit {
         icon: 'savings',
         group: 'money',
         link: '/advances',
+        permission: 'team.view',
         roles: CLINIC_ROLES,
         feature: 'teamManagement',
         clinicAdminOnly: true,
@@ -243,6 +252,7 @@ export class Shell implements OnInit {
         icon: 'account_balance_wallet',
         group: 'money',
         link: '/payroll',
+        permission: 'team.view',
         roles: CLINIC_ROLES,
         feature: 'teamManagement',
         clinicAdminOnly: true,
@@ -270,6 +280,7 @@ export class Shell implements OnInit {
         icon: 'groups',
         group: 'settings',
         link: '/team',
+        permission: 'team.view',
         roles: CLINIC_ROLES,
         feature: 'teamManagement',
         clinicAdminOnly: true,
@@ -288,6 +299,7 @@ export class Shell implements OnInit {
         icon: 'schedule',
         group: 'settings',
         link: '/attendance',
+        permission: 'team.view',
         roles: CLINIC_ROLES,
         feature: 'teamManagement',
         clinicAdminOnly: true,
@@ -297,6 +309,7 @@ export class Shell implements OnInit {
         icon: 'price_list',
         group: 'settings',
         link: '/procedures',
+        permission: 'procedures.view',
         roles: STAFF_ROLES,
       },
       {
@@ -323,7 +336,9 @@ export class Shell implements OnInit {
       (item) =>
         (item.roles.includes(user.role) || (isClinicAdmin && clinicMember(item))) &&
         (!item.feature || flags[item.feature]) &&
-        (!item.clinicAdminOnly || isClinicAdmin),
+        (!item.clinicAdminOnly || isClinicAdmin) &&
+        // The clinic's matrix, which the server answers with the role defaults until the owner changes them.
+        this.permissions.can(item.permission),
     );
   });
 
@@ -358,6 +373,8 @@ export class Shell implements OnInit {
   ngOnInit(): void {
     if (this.auth.role() !== 'PlatformAdmin') {
       this.clinicTime.load().subscribe();
+      // The menu and the guards both ask the matrix; reading it here means the menu is right on the first draw.
+      this.permissions.ensure().subscribe();
     }
   }
 

@@ -1,4 +1,4 @@
-import { Routes } from '@angular/router';
+import { CanActivateFn, Data, Routes } from '@angular/router';
 
 import { Role } from './core/api/models';
 import {
@@ -11,6 +11,7 @@ import {
   roleGuard,
 } from './core/auth/guards';
 import { featureGuard } from './core/config/feature.guard';
+import { permissionGuard } from './core/auth/permission.guard';
 import { FeatureKey } from './core/config/brand';
 import { Shell } from './core/layout/shell';
 
@@ -38,6 +39,19 @@ const staffFeature = (feature: FeatureKey) => ({
   canActivate: [roleGuard, featureGuard(feature)],
   data: { roles: STAFF },
 });
+/**
+ * The clinic's matrix on top of the route's own rule: a member the owner refused the key cannot open the page, deep link
+ * or not. It asks the server whatever the customPermissions switch says, so a clinic that never turns it on keeps the
+ * role defaults the server answers with.
+ */
+const withPermission = (
+  guard: { canActivate: CanActivateFn[]; data: Data },
+  permission: Parameters<typeof permissionGuard>[0],
+) => ({
+  canActivate: [...guard.canActivate, permissionGuard(permission)],
+  data: guard.data,
+});
+
 /** Clinic staff, platform admins, and a doctor who owns the clinic. */
 const adminFeature = (feature: FeatureKey) => ({
   canActivate: [roleGuard, clinicAccessGuard, featureGuard(feature)],
@@ -111,7 +125,7 @@ export const routes: Routes = [
       },
       {
         path: 'payments',
-        ...staffOnly,
+        ...withPermission(staffOnly, 'payments.view'),
         loadComponent: () => import('./features/payments/payments').then((m) => m.Payments),
       },
       {
@@ -122,7 +136,7 @@ export const routes: Routes = [
       },
       {
         path: 'patients',
-        ...staffFeature('patientRecords'),
+        ...withPermission(staffFeature('patientRecords'), 'patients.view'),
         loadComponent: () => import('./features/patients/patients').then((m) => m.Patients),
       },
       {
@@ -148,7 +162,7 @@ export const routes: Routes = [
       },
       {
         path: 'reports',
-        ...staffFeature('reports'),
+        ...withPermission(staffFeature('reports'), 'reports.bookings'),
         loadComponent: () => import('./features/reports/reports').then((m) => m.Reports),
       },
       {
@@ -158,7 +172,7 @@ export const routes: Routes = [
       },
       {
         path: 'team',
-        canActivate: [roleGuard, clinicAdminGuard, featureGuard('teamManagement')],
+        canActivate: [roleGuard, clinicAdminGuard, featureGuard('teamManagement'), permissionGuard('team.view')],
         data: { roles: STAFF },
         loadComponent: () => import('./features/team/team').then((m) => m.Team),
       },
@@ -173,31 +187,31 @@ export const routes: Routes = [
       },
       {
         path: 'attendance',
-        canActivate: [roleGuard, clinicAdminGuard, featureGuard('teamManagement')],
+        canActivate: [roleGuard, clinicAdminGuard, featureGuard('teamManagement'), permissionGuard('team.view')],
         data: { roles: STAFF },
         loadComponent: () => import('./features/attendance/attendance').then((m) => m.Attendance),
       },
       {
         path: 'expenses',
-        canActivate: [roleGuard, clinicAdminGuard, featureGuard('clinicFinance')],
+        canActivate: [roleGuard, clinicAdminGuard, featureGuard('clinicFinance'), permissionGuard('expenses.view')],
         data: { roles: STAFF },
         loadComponent: () => import('./features/expenses/expenses').then((m) => m.Expenses),
       },
       {
         path: 'advances',
-        canActivate: [roleGuard, clinicAdminGuard, featureGuard('teamManagement')],
+        canActivate: [roleGuard, clinicAdminGuard, featureGuard('teamManagement'), permissionGuard('team.view')],
         data: { roles: STAFF },
         loadComponent: () => import('./features/advances/advances').then((m) => m.Advances),
       },
       {
         path: 'payroll',
-        canActivate: [roleGuard, clinicAdminGuard, featureGuard('teamManagement')],
+        canActivate: [roleGuard, clinicAdminGuard, featureGuard('teamManagement'), permissionGuard('team.view')],
         data: { roles: STAFF },
         loadComponent: () => import('./features/payroll/payroll').then((m) => m.Payroll),
       },
       {
         path: 'procedures',
-        ...staffOnly,
+        ...withPermission(staffOnly, 'procedures.view'),
         loadComponent: () =>
           import('./features/procedures/procedures').then((m) => m.Procedures),
       },

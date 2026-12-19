@@ -1,19 +1,24 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
-import { MatFormField, MatLabel } from '@angular/material/form-field';
+import { MatFormField, MatHint, MatLabel } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { MatOption, MatSelect } from '@angular/material/select';
-import { TranslatePipe } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 
 import { PatientsApi } from '../../core/api/patients.api';
+import { ProceduresApi } from '../../core/api/procedures.api';
 import {
+  ClinicProcedure,
   TOOTH_CONDITIONS,
   ToothEntry,
   ToothEntryRequest,
   ToothStatus,
 } from '../../core/api/phase2.models';
+import { LanguageService } from '../../core/i18n/language.service';
+import { localized } from '../../core/i18n/localized';
+import { egp } from '../../core/util/format';
 
 export const TOOTH_STATUSES: ToothStatus[] = ['Planned', 'InProgress', 'Done'];
 export const SURFACES = ['M', 'O', 'D', 'B', 'L', 'I'];
@@ -34,6 +39,7 @@ export interface ToothDialogData {
     MatButton,
     MatFormField,
     MatLabel,
+    MatHint,
     MatInput,
     MatSelect,
     MatOption,
@@ -65,6 +71,18 @@ export interface ToothDialogData {
               </mat-select>
             </mat-form-field>
           </div>
+          <mat-form-field appearance="outline" class="procedure">
+            <mat-label>{{ 'chart.procedure' | translate }}</mat-label>
+            <mat-select formControlName="procedureId" (selectionChange)="pickedId.set($event.value)">
+              <mat-option value="">{{ 'chart.noProcedure' | translate }}</mat-option>
+              @for (p of procedures(); track p.id) {
+                <mat-option [value]="p.id">{{ name(p) }} · {{ price(p) }}</mat-option>
+              }
+            </mat-select>
+            @if (priceLabel(); as label) {
+              <mat-hint>{{ label }}</mat-hint>
+            }
+          </mat-form-field>
           <fieldset class="surfaces">
             <legend>{{ 'chart.surfaces' | translate }}</legend>
             <div class="surface-row" dir="ltr">
@@ -136,13 +154,25 @@ export interface ToothDialogData {
       margin: 6px 0 0;
       font-size: 12px;
     }
+    .procedure {
+      inline-size: 100%;
+      margin-block-end: 12px;
+    }
   `,
 })
 export class ToothDialog {
   protected readonly data = inject<ToothDialogData>(MAT_DIALOG_DATA);
   private readonly ref = inject<MatDialogRef<ToothDialog, boolean>>(MatDialogRef);
   private readonly api = inject(PatientsApi);
+  private readonly proceduresApi = inject(ProceduresApi);
+  private readonly languages = inject(LanguageService);
+  private readonly translate = inject(TranslateService);
   private readonly fb = inject(FormBuilder);
+
+  /** The clinic's own price list: only what it still offers is offered on a tooth. */
+  protected readonly procedures = signal<ClinicProcedure[]>([]);
+  /** The line the doctor has picked in the dialog; the price label follows it. */
+  protected readonly pickedId = signal(this.data.entry?.procedureId ?? '');
 
   protected readonly conditions = TOOTH_CONDITIONS;
   protected readonly statuses = TOOTH_STATUSES;
@@ -154,7 +184,38 @@ export class ToothDialog {
     condition: [this.data.entry?.condition ?? TOOTH_CONDITIONS[0]],
     status: [this.data.entry?.status ?? ('Planned' as ToothStatus)],
     note: [this.data.entry?.note ?? ''],
+    procedureId: [this.data.entry?.procedureId ?? ''],
   });
+
+  /**
+   * The price the entry will carry. An entry already written keeps the price it was written with, even if the clinic
+   * has moved the list since; a new pick shows today's price.
+   */
+  protected readonly priceLabel = computed(() => {
+    const id = this.pickedId();
+    if (!id) return '';
+    const stored = this.data.entry?.procedureId === id ? this.data.entry?.priceEgp : null;
+    const amount = stored ?? this.procedures().find((p) => p.id === id)?.priceEgp;
+    return amount === undefined || amount === null
+      ? ''
+      : this.translate.instant('chart.priceHint', { amount: egp(amount) });
+  });
+
+  constructor() {
+    this.proceduresApi.list().subscribe({
+      next: (rows) => this.procedures.set(rows.filter((p) => p.isActive)),
+      // A list that will not load leaves the picker empty; the finding can still be written.
+      error: () => this.procedures.set([]),
+    });
+  }
+
+  protected name(p: ClinicProcedure): string {
+    return localized(this.languages.language(), p.nameAr, p.nameEn);
+  }
+
+  protected price(p: ClinicProcedure): string {
+    return this.translate.instant('chart.priceHint', { amount: egp(p.priceEgp) });
+  }
 
   protected toggle(surface: string): void {
     this.surfaces.update((list) =>
@@ -172,6 +233,7 @@ export class ToothDialog {
       status: v.status,
       note: v.note.trim() || null,
       familyMemberId: this.data.familyMemberId,
+      procedureId: v.procedureId || null,
     };
     this.saving.set(true);
     const call = this.data.entry

@@ -239,6 +239,12 @@ export interface ToothEntry {
   doctorId?: string | null;
   authorUserId?: string;
   authorName?: string | null;
+  /** The price-list line this work is billed as, when the doctor picked one. */
+  procedureId?: string | null;
+  /** The treatment's name in the reader's language, as the server resolved it. */
+  procedureName?: string | null;
+  /** What the treatment cost when the entry was written: a snapshot, not today's list price. */
+  priceEgp?: number | null;
   createdAt: string;
   updatedAt?: string;
 }

@@ -54,7 +54,8 @@
     "attendance": "Attendance",
     "expenses": "Expenses",
     "advances": "Advances",
-    "payroll": "Payroll"
+    "payroll": "Payroll",
+    "inventory": "Inventory"
   },
   "roles": {
     "Patient": "Patient",
@@ -638,11 +639,14 @@
       "date": "Date",
       "patient": "Patient",
       "method": "Method",
-      "amount": "Amount"
+      "amount": "Amount",
+      "phone": "Phone"
     },
     "method": {
       "Online": "Online",
-      "Cash": "Cash"
+      "Cash": "Cash",
+      "InstaPay": "InstaPay",
+      "Wallet": "Wallet"
     },
     "status": {
       "Pending": "Pending",
@@ -654,7 +658,24 @@
     "refund": "Refund",
     "refundTitle": "Refund payment",
     "refundMessage": "Refund {{amount}} EGP to {{name}}? This cannot be undone.",
-    "refunded": "The refund was requested."
+    "refunded": "The refund was requested.",
+    "view": {
+      "payments": "Payments",
+      "owing": "Owes money"
+    },
+    "balances": {
+      "total": "Total",
+      "paid": "Paid",
+      "remaining": "Remaining",
+      "empty": "Nobody owes the clinic.",
+      "search": "Search by name or phone",
+      "onlyOwing": "Only the patients who owe"
+    },
+    "markPaidTitle": "Record a payment",
+    "correctTitle": "Correct the method",
+    "correct": "Correct",
+    "transactionRef": "Transfer number (optional)",
+    "corrected": "The method was corrected."
   },
   "insurance": {
     "title": "Insurance providers",
@@ -1344,5 +1365,40 @@
     "lastPage": "Last page",
     "nextPage": "Next page",
     "previousPage": "Previous page"
+  },
+  "inventory": {
+    "title": "Inventory",
+    "intro": "What the clinic keeps on the shelf: the quantity, the low-stock threshold and what was used.",
+    "search": "Search by name",
+    "lowOnly": "Running low",
+    "empty": "No items yet.",
+    "col": {
+      "name": "Item",
+      "unit": "Unit",
+      "quantity": "Quantity",
+      "min": "Threshold",
+      "state": "State"
+    },
+    "low": "Running low",
+    "ok": "In stock",
+    "addTitle": "New item",
+    "opening": "On the shelf now",
+    "moveTitle": "Stock movement",
+    "kind": "Movement",
+    "note": "Note",
+    "move": "Record it",
+    "kindOf": {
+      "In": "Received",
+      "Out": "Used",
+      "Adjustment": "Counted"
+    },
+    "purchaseTitle": "Buy materials",
+    "purchaseHint": "A purchase adds the stock and records one expense in the materials category.",
+    "cost": "Cost (EGP)",
+    "supplier": "Supplier",
+    "purchase": "Record the purchase",
+    "added": "Item added.",
+    "moved": "Movement recorded.",
+    "purchased": "Purchase and expense recorded."
   }
 }

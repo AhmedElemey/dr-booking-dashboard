@@ -9,7 +9,9 @@ import {
 import { FormsModule } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
+import { MatCheckbox } from '@angular/material/checkbox';
 import { MatFormField, MatLabel } from '@angular/material/form-field';
+import { MatInput } from '@angular/material/input';
 import { MatIcon } from '@angular/material/icon';
 import { MatProgressBar } from '@angular/material/progress-bar';
 import { MatOption, MatSelect } from '@angular/material/select';
@@ -20,7 +22,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { DoctorsApi } from '../../core/api/doctors.api';
 import { Doctor } from '../../core/api/models';
 import { PaymentsApi } from '../../core/api/payments.api';
-import { DashboardPayment, PaymentRecordStatus } from '../../core/api/phase2.models';
+import { DashboardPayment, PatientBalance, PaymentRecordStatus } from '../../core/api/phase2.models';
 import { ToastService } from '../../core/http/toast.service';
 import { LanguageService } from '../../core/i18n/language.service';
 import { localized } from '../../core/i18n/localized';
@@ -29,6 +31,7 @@ import { ClinicTime } from '../../core/time/clinic-time.service';
 import { egp } from '../../core/util/format';
 import { ConfirmDialog, ConfirmDialogData } from '../../shared/confirm-dialog';
 import { DateField } from '../../shared/date-field';
+import { MarkPaidDialog, MarkPaidDialogData, MarkPaidDialogResult } from '../../shared/mark-paid-dialog';
 
 const STATUSES: PaymentRecordStatus[] = ['Pending', 'Paid', 'Failed', 'Refunded', 'Cancelled'];
 
@@ -39,7 +42,9 @@ const STATUSES: PaymentRecordStatus[] = ['Pending', 'Paid', 'Failed', 'Refunded'
     DateField,
     FormsModule,
     MatButton,
+    MatCheckbox,
     MatFormField,
+    MatInput,
     MatLabel,
     MatSelect,
     MatOption,
@@ -52,8 +57,28 @@ const STATUSES: PaymentRecordStatus[] = ['Pending', 'Paid', 'Failed', 'Refunded'
     <div class="page">
       <div class="page-title">
         <h1>{{ 'payments.title' | translate }}</h1>
+        <span class="grow"></span>
+        <div class="views">
+          <button
+            mat-stroked-button
+            type="button"
+            [class.active]="view() === 'payments'"
+            (click)="view.set('payments')"
+          >
+            {{ 'payments.view.payments' | translate }}
+          </button>
+          <button
+            mat-stroked-button
+            type="button"
+            [class.active]="view() === 'balances'"
+            (click)="view.set('balances')"
+          >
+            {{ 'payments.view.owing' | translate }}
+          </button>
+        </div>
       </div>
 
+      @if (view() === 'payments') {
       <div class="filters">
         <app-date-field
           [label]="'payments.from' | translate"
@@ -137,6 +162,9 @@ const STATUSES: PaymentRecordStatus[] = ['Pending', 'Paid', 'Failed', 'Refunded'
                     </td>
                     <td [attr.data-label]="'payments.col.method' | translate">
                       {{ 'payments.method.' + p.method | translate }}
+                      @if (p.transactionRef) {
+                        <span class="ltr-text muted">{{ p.transactionRef }}</span>
+                      }
                     </td>
                     <td class="num" [attr.data-label]="'payments.col.amount' | translate">
                       {{ amount(p.amountEgp) }} {{ 'common.egp' | translate }}
@@ -148,6 +176,14 @@ const STATUSES: PaymentRecordStatus[] = ['Pending', 'Paid', 'Failed', 'Refunded'
                     </td>
                     <td class="end">
                       @if (p.status === 'Paid' && canRefund()) {
+                        <button
+                          mat-stroked-button
+                          type="button"
+                          [disabled]="busyId() === p.id"
+                          (click)="correctMethod(p)"
+                        >
+                          <mat-icon>edit</mat-icon>{{ 'payments.correct' | translate }}
+                        </button>
                         <button
                           mat-stroked-button
                           type="button"
@@ -166,6 +202,62 @@ const STATUSES: PaymentRecordStatus[] = ['Pending', 'Paid', 'Failed', 'Refunded'
           </div>
         }
       </section>
+      } @else {
+        <div class="filters">
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>{{ 'payments.balances.search' | translate }}</mat-label>
+            <input matInput [ngModel]="search()" (ngModelChange)="search.set($event)" />
+          </mat-form-field>
+          <mat-checkbox [ngModel]="onlyOwing()" (ngModelChange)="onlyOwing.set($event)">
+            {{ 'payments.balances.onlyOwing' | translate }}
+          </mat-checkbox>
+          <span class="grow"></span>
+        </div>
+
+        <section class="panel">
+          @if (loadingBalances()) {
+            <mat-progress-bar mode="indeterminate" />
+          }
+          @if (balances().length === 0 && !loadingBalances()) {
+            <p class="empty-state">{{ 'payments.balances.empty' | translate }}</p>
+          } @else {
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th scope="col">{{ 'payments.col.patient' | translate }}</th>
+                    <th scope="col">{{ 'payments.col.phone' | translate }}</th>
+                    <th scope="col">{{ 'payments.balances.total' | translate }}</th>
+                    <th scope="col">{{ 'payments.balances.paid' | translate }}</th>
+                    <th scope="col">{{ 'payments.balances.remaining' | translate }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (b of balances(); track b.userId) {
+                    <tr>
+                      <td [attr.data-label]="'payments.col.patient' | translate">
+                        <span dir="auto">{{ b.fullName || '-' }}</span>
+                      </td>
+                      <td [attr.data-label]="'payments.col.phone' | translate">
+                        <span class="ltr-text">{{ b.phone }}</span>
+                      </td>
+                      <td class="num" [attr.data-label]="'payments.balances.total' | translate">
+                        {{ amount(b.totalEgp) }}
+                      </td>
+                      <td class="num" [attr.data-label]="'payments.balances.paid' | translate">
+                        {{ amount(b.paidEgp) }}
+                      </td>
+                      <td class="num" [attr.data-label]="'payments.balances.remaining' | translate">
+                        <strong>{{ amount(b.remainingEgp) }}</strong>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </section>
+      }
     </div>
   `,
   styles: `
@@ -174,6 +266,13 @@ const STATUSES: PaymentRecordStatus[] = ['Pending', 'Paid', 'Failed', 'Refunded'
     }
     .total {
       margin: 0;
+    }
+    .views {
+      display: flex;
+      gap: 8px;
+    }
+    .views .active {
+      --mat-button-outlined-label-text-color: #0e9f9a;
     }
     .danger-outline {
       --mat-button-outlined-label-text-color: #b3261e;
@@ -201,6 +300,11 @@ export class Payments {
   protected readonly status = signal<PaymentRecordStatus | ''>('');
   protected readonly doctorId = signal('');
   protected readonly payments = signal<DashboardPayment[]>([]);
+  protected readonly view = signal<'payments' | 'balances'>('payments');
+  protected readonly balances = signal<PatientBalance[]>([]);
+  protected readonly onlyOwing = signal(true);
+  protected readonly search = signal('');
+  protected readonly loadingBalances = signal(false);
   protected readonly loading = signal(false);
   protected readonly busyId = signal<string | null>(null);
 
@@ -223,6 +327,48 @@ export class Payments {
       };
       if (query.from && query.to) this.load(query);
     });
+    effect(() => {
+      const query = { search: this.search(), onlyOwing: this.onlyOwing() };
+      if (this.view() === 'balances') this.loadBalances(query);
+    });
+  }
+
+  private loadBalances(query = { search: this.search(), onlyOwing: this.onlyOwing() }): void {
+    this.loadingBalances.set(true);
+    this.api.balances(query).subscribe({
+      next: (rows) => {
+        this.balances.set(rows);
+        this.loadingBalances.set(false);
+      },
+      error: () => this.loadingBalances.set(false),
+    });
+  }
+
+  /** Correcting which way a recorded payment came in is the clinic admin's call, and it is audited. */
+  protected correctMethod(payment: DashboardPayment): void {
+    this.dialog
+      .open<MarkPaidDialog, MarkPaidDialogData, MarkPaidDialogResult | null>(MarkPaidDialog, {
+        data: { correct: true, method: payment.method, transactionRef: payment.transactionRef },
+      })
+      .afterClosed()
+      .pipe(
+        filter((answer): answer is MarkPaidDialogResult => answer !== null && answer !== undefined),
+        switchMap((answer) => {
+          this.busyId.set(payment.id);
+          return this.api.changeMethod(payment.id, answer);
+        }),
+      )
+      .subscribe({
+        next: () => {
+          this.busyId.set(null);
+          this.toast.success('payments.corrected');
+          this.load();
+        },
+        error: () => {
+          this.busyId.set(null);
+          this.load();
+        },
+      });
   }
 
   private load(

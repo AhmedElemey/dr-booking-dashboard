@@ -5,7 +5,7 @@ import { Observable, map } from 'rxjs';
 import { apiUrl } from '../config/api-url';
 import { toPage, paramsOf } from './paging';
 import { DashboardAppointment } from './models';
-import { DashboardPayment, MaybePaged, PageResult, PaymentsQuery } from './phase2.models';
+import { DashboardPayment, MaybePaged, PageResult, PatientBalance, PaymentMethod, PaymentsQuery } from './phase2.models';
 
 /** Cash payments at the desk: `/dashboard/payments`, mark-paid and refund. The online checkout is the patient's own. */
 @Injectable({ providedIn: 'root' })
@@ -20,12 +20,30 @@ export class PaymentsApi {
       .pipe(map((raw) => toPage(raw)));
   }
 
-  /** Cash payment recorded at the desk. */
-  markPaid(appointmentId: string): Observable<DashboardAppointment> {
+  /** Money recorded at the desk: cash when nothing is sent, else the method and the transfer number it came with. */
+  markPaid(
+    appointmentId: string,
+    body: { method?: PaymentMethod; transactionRef?: string } = {},
+  ): Observable<DashboardAppointment> {
     return this.http.post<DashboardAppointment>(
       apiUrl(`/dashboard/appointments/${appointmentId}/mark-paid`),
-      {},
+      body,
     );
+  }
+
+  /** Correct which way a recorded payment came in. Clinic admin only; the API keeps an audit row. */
+  changeMethod(
+    paymentId: string,
+    body: { method: PaymentMethod; transactionRef?: string; reason?: string },
+  ): Observable<DashboardPayment> {
+    return this.http.post<DashboardPayment>(apiUrl(`/dashboard/payments/${paymentId}/method`), body);
+  }
+
+  /** What each patient owes, biggest debt first. */
+  balances(query: { search?: string; onlyOwing?: boolean } = {}): Observable<PatientBalance[]> {
+    return this.http.get<PatientBalance[]>(apiUrl('/dashboard/patients/balances'), {
+      params: paramsOf({ ...query }),
+    });
   }
 
   /** Cash refunds are logged with the person and the reason the desk gives (his rule), so the reason is required. */

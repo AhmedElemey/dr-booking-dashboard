@@ -116,7 +116,8 @@
         "liveQueue",
         "teamManagement",
         "publicPrices",
-        "clinicFinance"
+        "clinicFinance",
+        "labOrders"
       ],
       "properties": {
         "mobileApp": {
@@ -192,6 +193,9 @@
           "type": "boolean"
         },
         "clinicFinance": {
+          "type": "boolean"
+        },
+        "labOrders": {
           "type": "boolean"
         }
       }

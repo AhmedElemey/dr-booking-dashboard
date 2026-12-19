@@ -1145,6 +1145,28 @@ export function phase2Routes(backend: MockBackend): [string, RegExp, Handler][] 
         return saved;
       },
     ],
+    // The record's own access log: the page asks for it on every patient a clinic admin opens, and the real API
+    // answers it, so the mock answers it too instead of showing a "not found" toast in the demo.
+    [
+      'GET',
+      /^\/dashboard\/patients\/([^/]+)\/access-log$/,
+      ({ params, query, role }) => {
+        const patient = patientOrThrow(params[0], role);
+        const rows = p2()
+          .records.filter((r) => r.patientId === patient.id)
+          .slice(0, 6)
+          .map((r, i) => ({
+            id: `acc-${r.id}`,
+            actorName: r.authorName ?? 'منى فتحي',
+            action: i === 0 ? 'Viewed' : 'Created',
+            resource: r.kind === 'Xray' ? 'Attachment' : 'Entry',
+            createdAt: r.createdAt,
+          }));
+        return new WithHeaders(backend.page(rows, query).items, {
+          'X-Total-Count': String(rows.length),
+        });
+      },
+    ],
     [
       'POST',
       /^\/dashboard\/patients\/([^/]+)\/records$/,

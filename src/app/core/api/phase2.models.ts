@@ -172,7 +172,14 @@ export interface MedicalInfo {
   updatedAt?: string | null;
 }
 
-export type RecordKind = 'Note' | 'Diagnosis' | 'Prescription' | 'Attachment' | 'Consent';
+export type RecordKind =
+  | 'Note'
+  | 'Diagnosis'
+  | 'Prescription'
+  | 'Attachment'
+  | 'Consent'
+  /** A photo or scan of an x-ray: JPG, PNG or PDF only, no DICOM (item 6). */
+  | 'Xray';
 
 export interface RecordEntry {
   id: string;

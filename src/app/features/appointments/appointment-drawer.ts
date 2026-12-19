@@ -40,6 +40,7 @@ import { Drawer } from '../../shared/drawer';
 import { SlotPicker } from '../../shared/slot-picker';
 import { StatusChip } from '../../shared/status-chip';
 import { PhonePipe } from '../../shared/phone.pipe';
+import { MarkPaidDialog, MarkPaidDialogData, MarkPaidDialogResult } from '../../shared/mark-paid-dialog';
 import { availableActions } from './appointment-actions';
 
 /** Only https links are opened (the host link comes from the API; defence in depth). */
@@ -477,20 +478,29 @@ export class AppointmentDrawer implements OnInit {
   protected markPaid(): void {
     const appointment = this.appointment();
     if (!appointment) return;
-    this.busy.set(true);
-    // The API answers with the updated appointment, so the drawer can use it directly.
-    this.paymentsApi.markPaid(appointment.id).subscribe({
-      next: (updated) => {
-        this.busy.set(false);
-        this.toast.success('drawer.paidMarked');
-        this.appointment.set(updated);
-        this.changed.emit();
-      },
-      error: () => {
-        this.busy.set(false);
-        this.refetch();
-      },
-    });
+    // How the money came in is the desk's answer, not a guess: cash, InstaPay or wallet, with the transfer number if any.
+    this.dialog
+      .open<MarkPaidDialog, MarkPaidDialogData, MarkPaidDialogResult | null>(MarkPaidDialog, { data: {} })
+      .afterClosed()
+      .pipe(
+        filter((answer): answer is MarkPaidDialogResult => !!answer && typeof answer === 'object'),
+        switchMap((answer) => {
+          this.busy.set(true);
+          return this.paymentsApi.markPaid(appointment.id, answer);
+        }),
+      )
+      .subscribe({
+        next: (updated) => {
+          this.busy.set(false);
+          this.toast.success('drawer.paidMarked');
+          this.appointment.set(updated);
+          this.changed.emit();
+        },
+        error: () => {
+          this.busy.set(false);
+          this.refetch();
+        },
+      });
   }
 
   /** A cash refund is logged with the person and the reason, so the reason is asked for and required. */

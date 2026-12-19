@@ -653,11 +653,14 @@
       "date": "التاريخ",
       "patient": "المريض",
       "method": "الطريقة",
-      "amount": "المبلغ"
+      "amount": "المبلغ",
+      "phone": "الموبايل"
     },
     "method": {
       "Online": "إلكتروني",
-      "Cash": "نقدًا"
+      "Cash": "نقدًا",
+      "InstaPay": "إنستاباي",
+      "Wallet": "محفظة"
     },
     "status": {
       "Pending": "قيد الانتظار",
@@ -669,7 +672,24 @@
     "refund": "استرداد",
     "refundTitle": "استرداد مبلغ",
     "refundMessage": "هل تريد استرداد {{amount}} جنيه إلى {{name}}؟ لا يمكن التراجع عن ذلك.",
-    "refunded": "تم طلب الاسترداد."
+    "refunded": "تم طلب الاسترداد.",
+    "view": {
+      "payments": "المدفوعات",
+      "owing": "عليهم فلوس"
+    },
+    "balances": {
+      "total": "الإجمالي",
+      "paid": "المدفوع",
+      "remaining": "المتبقي",
+      "empty": "مفيش حد عليه فلوس.",
+      "search": "بحث بالاسم أو الموبايل",
+      "onlyOwing": "عليهم فلوس بس"
+    },
+    "markPaidTitle": "تسجيل دفعة",
+    "correctTitle": "تصحيح طريقة الدفع",
+    "correct": "تصحيح الطريقة",
+    "transactionRef": "رقم العملية (اختياري)",
+    "corrected": "تم تصحيح طريقة الدفع."
   },
   "insurance": {
     "title": "شركات التأمين",

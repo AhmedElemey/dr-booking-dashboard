@@ -106,7 +106,7 @@ export interface WaitingListQuery {
 // ---- payments ----
 
 export type PaymentRecordStatus = 'Pending' | 'Paid' | 'Failed' | 'Refunded' | 'Cancelled';
-export type PaymentMethod = 'Online' | 'Cash';
+export type PaymentMethod = 'Online' | 'Cash' | 'InstaPay' | 'Wallet';
 
 export interface DashboardPayment {
   id: string;
@@ -122,6 +122,20 @@ export interface DashboardPayment {
   patient?: { id: string; fullName: string | null; phone?: string } | null;
   doctor?: { id: string; name: string } | null;
   startsAt?: string | null;
+  /** The transfer number the desk typed for an InstaPay or wallet payment. */
+  transactionRef?: string | null;
+  /** Who took the money at the desk. */
+  recordedByUserId?: string | null;
+}
+
+/** What one patient owes: everything the visits charge, what was paid, and the difference. */
+export interface PatientBalance {
+  userId: string;
+  fullName: string;
+  phone: string;
+  totalEgp: number;
+  paidEgp: number;
+  remainingEgp: number;
 }
 
 export interface PaymentsQuery {

@@ -653,11 +653,14 @@
       "date": "Date",
       "patient": "Patient",
       "method": "Method",
-      "amount": "Amount"
+      "amount": "Amount",
+      "phone": "Phone"
     },
     "method": {
       "Online": "Online",
-      "Cash": "Cash"
+      "Cash": "Cash",
+      "InstaPay": "InstaPay",
+      "Wallet": "Wallet"
     },
     "status": {
       "Pending": "Pending",
@@ -669,7 +672,24 @@
     "refund": "Refund",
     "refundTitle": "Refund payment",
     "refundMessage": "Refund {{amount}} EGP to {{name}}? This cannot be undone.",
-    "refunded": "The refund was requested."
+    "refunded": "The refund was requested.",
+    "view": {
+      "payments": "Payments",
+      "owing": "Owes money"
+    },
+    "balances": {
+      "total": "Total",
+      "paid": "Paid",
+      "remaining": "Remaining",
+      "empty": "Nobody owes the clinic.",
+      "search": "Search by name or phone",
+      "onlyOwing": "Only the patients who owe"
+    },
+    "markPaidTitle": "Record a payment",
+    "correctTitle": "Correct the method",
+    "correct": "Correct",
+    "transactionRef": "Transfer number (optional)",
+    "corrected": "The method was corrected."
   },
   "insurance": {
     "title": "Insurance providers",

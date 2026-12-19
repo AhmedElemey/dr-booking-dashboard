@@ -172,7 +172,14 @@ export interface MedicalInfo {
   updatedAt?: string | null;
 }
 
-export type RecordKind = 'Note' | 'Diagnosis' | 'Prescription' | 'Attachment' | 'Consent';
+export type RecordKind =
+  | 'Note'
+  | 'Diagnosis'
+  | 'Prescription'
+  | 'Attachment'
+  | 'Consent'
+  /** A recorded voice note on the visit or the patient record (item 4). */
+  | 'VoiceNote';
 
 export interface RecordEntry {
   id: string;

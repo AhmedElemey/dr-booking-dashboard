@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   computed,
   effect,
   inject,
@@ -56,6 +57,7 @@ export const BLOOD_TYPES = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
 
 const KIND_ICONS: Record<string, string> = {
   Note: 'sticky_note_2',
+  VoiceNote: 'mic',
   Diagnosis: 'diagnosis',
   Prescription: 'medication',
   Attachment: 'attach_file',
@@ -266,7 +268,22 @@ const ACCESS_ICONS: Record<string, string> = {
                   @if (r.body) {
                     <p class="body" dir="auto">{{ r.body }}</p>
                   }
-                  @if (r.attachmentUrl) {
+                  @if (r.attachmentUrl && r.kind === 'VoiceNote') {
+                    @if (voices()[r.id]) {
+                      <audio class="voice" controls [src]="voices()[r.id]"></audio>
+                    } @else {
+                      <button
+                        mat-button
+                        type="button"
+                        class="attachment"
+                        [disabled]="voiceLoading() === r.id"
+                        (click)="playVoice(r)"
+                      >
+                        <mat-icon aria-hidden="true">play_circle</mat-icon
+                        >{{ 'records.voice.play' | translate }}
+                      </button>
+                    }
+                  } @else if (r.attachmentUrl) {
                     <button
                       mat-button
                       type="button"
@@ -482,6 +499,11 @@ const ACCESS_ICONS: Record<string, string> = {
       margin: 6px 0;
       white-space: pre-wrap;
     }
+    .voice {
+      display: block;
+      inline-size: min(320px, 100%);
+      margin-block-end: 4px;
+    }
     .attachment,
     .print {
       display: inline-flex;
@@ -501,6 +523,7 @@ export class PatientRecord {
   private readonly translate = inject(TranslateService);
   private readonly language = inject(LanguageService);
   private readonly clinicApi = inject(ClinicApi);
+  private readonly destroyRef = inject(DestroyRef);
 
   /** Route parameter `:id` (the patient's user id). */
   readonly id = input.required<string>();
@@ -512,6 +535,9 @@ export class PatientRecord {
   /** '' = the account holder; otherwise a family member id. */
   protected readonly memberId = signal('');
   protected readonly downloadingId = signal<string | null>(null);
+  /** A voice note's audio, fetched with the bearer token and played from a local object URL. */
+  protected readonly voices = signal<Record<string, string>>({});
+  protected readonly voiceLoading = signal<string | null>(null);
   /** Clinic names for the printed prescription; loaded once so printing stays synchronous. */
   private readonly clinicNames = signal<{ ar: string; en: string } | null>(null);
   /** The chart is a dental feature: it shows only in a clinic whose doctors work in a dental branch. */
@@ -533,6 +559,7 @@ export class PatientRecord {
   });
 
   constructor() {
+    this.destroyRef.onDestroy(() => this.revokeVoices());
     this.clinicApi
       .get()
       .pipe(
@@ -642,10 +669,29 @@ export class PatientRecord {
     });
   }
 
+  /** The note is behind the API's authorization too, so it is fetched as a blob and played locally. */
+  protected playVoice(entry: RecordEntry): void {
+    if (!entry.attachmentUrl || this.voiceLoading()) return;
+    this.voiceLoading.set(entry.id);
+    this.api.fetchAttachment(entry.attachmentUrl).subscribe({
+      next: (blob) => {
+        const url = URL.createObjectURL(blob);
+        this.voices.update((map) => ({ ...map, [entry.id]: url }));
+        this.voiceLoading.set(null);
+      },
+      error: () => this.voiceLoading.set(null),
+    });
+  }
+
   /** The name on printed documents: the family member the record is about, else the account holder. */
   protected subjectName(familyMemberId: string | null): string {
     const d = this.detail();
     return recordSubjectName(d?.patient, d?.familyMembers ?? [], familyMemberId);
+  }
+
+  private revokeVoices(): void {
+    for (const url of Object.values(this.voices())) URL.revokeObjectURL(url);
+    this.voices.set({});
   }
 
   private clinicName(): string {

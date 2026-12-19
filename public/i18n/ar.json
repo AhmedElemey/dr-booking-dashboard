@@ -1369,5 +1369,42 @@
     "lastPage": "الصفحة الأخيرة",
     "nextPage": "الصفحة التالية",
     "previousPage": "الصفحة السابقة"
+  },
+  "plans": {
+    "title": "خطة العلاج",
+    "add": "خطة جديدة",
+    "addTitle": "خطة علاج جديدة",
+    "plan": "الخطة",
+    "statusLabel": "الحالة",
+    "status": {
+      "Draft": "مسودة",
+      "Active": "سارية",
+      "Completed": "خلصت",
+      "Cancelled": "ملغية"
+    },
+    "total": "الإجمالي",
+    "stageCount": "{{count}} مراحل، {{items}} بند",
+    "delete": "حذف المسودة",
+    "deleteTitle": "حذف الخطة",
+    "deleteBody": "المسودة هتتشال خالص. الخطة اللي بدأت تتعمل عليها بتتلغي مش بتتحذف.",
+    "deleted": "الخطة اتشالت.",
+    "saved": "الخطة اتحفظت.",
+    "doctor": "الدكتور",
+    "removeStage": "حذف المرحلة",
+    "removeLine": "حذف البند",
+    "wholeMouth": "كل الفم",
+    "stageEmpty": "مفيش بنود في المرحلة دي.",
+    "activate": "ابدأ الخطة",
+    "complete": "الخطة خلصت",
+    "cancel": "إلغاء الخطة",
+    "planTitle": "اسم الخطة",
+    "note": "ملاحظات",
+    "stageTitle": "اسم المرحلة",
+    "treatment": "الإجراء",
+    "tooth": "السن",
+    "quantity": "العدد",
+    "addLine": "إضافة إجراء",
+    "addStage": "إضافة مرحلة",
+    "priceFromList": "السعر بيتاخد من قائمة أسعار العيادة وقت إضافة البند."
   }
 }

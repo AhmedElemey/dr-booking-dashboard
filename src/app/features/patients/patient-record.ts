@@ -25,6 +25,7 @@ import { PatientsApi } from '../../core/api/patients.api';
 import { PatientDetail, RecordAccessRow, RecordEntry } from '../../core/api/phase2.models';
 import { AuthService } from '../../core/auth/auth.service';
 import { BRAND } from '../../core/config/brand';
+import { FeaturesService } from '../../core/config/features.service';
 import { ToastService } from '../../core/http/toast.service';
 import { saveBlob } from '../../core/util/download';
 import { ClinicTime } from '../../core/time/clinic-time.service';
@@ -32,6 +33,7 @@ import { ConfirmDialog } from '../../shared/confirm-dialog';
 import { PhonePipe } from '../../shared/phone.pipe';
 import { StatusChip } from '../../shared/status-chip';
 import { DentalChart } from './dental-chart';
+import { TreatmentPlans } from './treatment-plans';
 import { LanguageService } from '../../core/i18n/language.service';
 import { prescriptionHtml, printPrescription, recordSubjectName } from './prescription-print';
 import { ConsentDialog } from './consent-dialog';
@@ -91,6 +93,7 @@ const ACCESS_ICONS: Record<string, string> = {
     TranslatePipe,
     StatusChip,
     DentalChart,
+    TreatmentPlans,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -142,6 +145,9 @@ const ACCESS_ICONS: Record<string, string> = {
       @if (detail(); as d) {
         @if (isDental()) {
           <app-dental-chart [userId]="id()" [memberId]="memberId()" />
+          @if (plansEnabled()) {
+            <app-treatment-plans [userId]="id()" [memberId]="memberId()" />
+          }
         }
         <div class="layout">
           <section class="panel box" aria-labelledby="medical-h">
@@ -501,6 +507,7 @@ export class PatientRecord {
   private readonly translate = inject(TranslateService);
   private readonly language = inject(LanguageService);
   private readonly clinicApi = inject(ClinicApi);
+  private readonly features = inject(FeaturesService);
 
   /** Route parameter `:id` (the patient's user id). */
   readonly id = input.required<string>();
@@ -516,6 +523,8 @@ export class PatientRecord {
   private readonly clinicNames = signal<{ ar: string; en: string } | null>(null);
   /** The chart is a dental feature: it shows only in a clinic whose doctors work in a dental branch. */
   protected readonly isDental = signal(false);
+  /** item 10: the plan and its installments are a switch of the clinic's own, off by default. */
+  protected readonly plansEnabled = computed(() => this.features.features().dentalPlans === true);
   /** Writing the record is the doctor's work (backend #134); admin and reception read it and write nothing. */
   protected readonly canWrite = computed(() => this.auth.role() === 'Doctor');
   /** The access log is for a clinic admin only: the backend refuses everyone else. */

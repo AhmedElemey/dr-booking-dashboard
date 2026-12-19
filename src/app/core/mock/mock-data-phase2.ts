@@ -3,6 +3,7 @@ import { DateTime } from 'luxon';
 import { attachmentPath } from './mock-core';
 import { AppointmentStatus, AppointmentMode, InsuranceStatus, PaymentStatus } from '../api/models';
 import {
+  ClinicProcedure,
   Coupon,
   CouponRedemption,
   DashboardPayment,
@@ -101,6 +102,8 @@ export interface Phase2State {
   medical: Record<string, MedicalInfo>;
   records: MockRecord[];
   toothEntries: (ToothEntry & { patientId: string })[];
+  /** item 3: the clinic's own price list, one price per treatment for the whole clinic. */
+  procedures: ClinicProcedure[];
   reviews: (DashboardReview & { patientId: string })[];
   coupons: Coupon[];
   redemptions: (CouponRedemption & { couponId: string })[];
@@ -548,6 +551,16 @@ export function seedPhase2(input: SeedInput): Phase2State {
     tooth('tooth-5', 28, 'Missing', 'Done', null, 900),
     tooth('tooth-6', 26, 'Implant', 'Planned', null, 3),
     tooth('tooth-7', 46, 'Filling', 'Done', 'O', 400),
+  ];
+  const procedures: ClinicProcedure[] = [
+    { id: 'proc-1', nameAr: 'فحص وتشخيص', nameEn: 'Check-up', priceEgp: 150, isActive: true, sortOrder: 10 },
+    { id: 'proc-2', nameAr: 'حشو تجميلي', nameEn: 'Composite filling', priceEgp: 700, isActive: true, sortOrder: 20 },
+    { id: 'proc-3', nameAr: 'علاج عصب', nameEn: 'Root canal', priceEgp: 2500, isActive: true, sortOrder: 30 },
+    { id: 'proc-4', nameAr: 'خلع بسيط', nameEn: 'Simple extraction', priceEgp: 400, isActive: true, sortOrder: 40 },
+    { id: 'proc-5', nameAr: 'تاج زيركون', nameEn: 'Zirconia crown', priceEgp: 4500, isActive: true, sortOrder: 50 },
+    { id: 'proc-6', nameAr: 'تنظيف الجير', nameEn: 'Scaling and polishing', priceEgp: 500, isActive: true, sortOrder: 60 },
+    { id: 'proc-7', nameAr: 'زرعة سن', nameEn: 'Dental implant', priceEgp: 12000, isActive: true, sortOrder: 70 },
+    { id: 'proc-8', nameAr: 'تقويم متحرك', nameEn: 'Removable braces', priceEgp: 6000, isActive: false, sortOrder: 80 },
   ];
   const records: MockRecord[] = [
     rec({
@@ -1095,6 +1108,7 @@ export function seedPhase2(input: SeedInput): Phase2State {
     medical,
     records,
     toothEntries,
+    procedures,
     reviews,
     coupons,
     redemptions,

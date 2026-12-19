@@ -34,6 +34,7 @@
     "slots": "Slots",
     "doctors": "Doctors",
     "myProfile": "My profile",
+    "procedures": "Price list",
     "clinic": "Clinic",
     "adminClinics": "Clinics",
     "account": "Account",
@@ -822,6 +823,30 @@
         "Consent": "a consent"
       }
     }
+  },
+  "procedures": {
+    "title": "Price list",
+    "introAdmin": "One price per treatment for the whole clinic, so every doctor quotes the same number. Every change is written to the clinic's audit trail.",
+    "introDoctor": "These are the clinic's prices. A doctor reads them; only the clinic admin changes them.",
+    "add": "Add treatment",
+    "addTitle": "Add a treatment",
+    "editTitle": "Edit treatment",
+    "nameAr": "Arabic name",
+    "nameEn": "English name",
+    "price": "Price",
+    "priceInvalid": "The price must be between 0 and 1,000,000 EGP.",
+    "sortOrder": "Order",
+    "sortHint": "The smaller numbers are read first.",
+    "active": "On the list",
+    "activeHint": "A stopped treatment is not offered on a tooth any more, and old visits keep their own name and price.",
+    "treatment": "Treatment",
+    "onList": "Offered",
+    "stopped": "Stopped",
+    "search": "Find a treatment",
+    "count": "{{count}} treatments",
+    "noMatch": "No treatment by that name.",
+    "empty": "No prices yet. Add the first treatment.",
+    "saved": "The price list is saved."
   },
   "chart": {
     "title": "Dental chart",

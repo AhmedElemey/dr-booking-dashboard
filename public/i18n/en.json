@@ -307,7 +307,21 @@
     "refundQuestionMessage": "This visit was paid ({{amount}} EGP) and is now cancelled. Has the patient had the money back?",
     "refundQuestionYes": "Refunded",
     "refundQuestionNo": "Not yet",
-    "refundOutstanding": "Not refunded yet"
+    "refundOutstanding": "Not refunded yet",
+    "noShowTitle": "Record a no-show",
+    "noShowHint": "Pick the reason, and add details if you want. The reason shows in the patient file and the reports.",
+    "noShowReason": "Reason",
+    "noShowNote": "Details (optional)",
+    "noShowConfirmAction": "Record no-show",
+    "noShowWhy": "Why the patient did not turn up",
+    "noShowReasons": {
+      "Forgot": "Forgot the appointment",
+      "Emergency": "Emergency",
+      "Transport": "Transport problem",
+      "Cost": "Cost",
+      "RefusedTreatment": "Refused the treatment",
+      "Other": "Another reason"
+    }
   },
   "slotPicker": {
     "none": "No open slots in the next 14 days.",

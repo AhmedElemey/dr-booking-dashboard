@@ -203,6 +203,18 @@
         <dd>{{ a.patientNote }}</dd>
       }
 
+      @if (a.status === 'NoShow' && (a.noShowReason || a.noShowNote)) {
+        <dt><mat-icon>person_off</mat-icon>{{ 'drawer.noShowWhy' | translate }}</dt>
+        <dd>
+          @if (a.noShowReason) {
+            {{ 'drawer.noShowReasons.' + a.noShowReason | translate }}
+          }
+          @if (a.noShowNote) {
+            <div class="muted">{{ a.noShowNote }}</div>
+          }
+        </dd>
+      }
+
       @if (a.status === 'Cancelled') {
         <dt><mat-icon>cancel</mat-icon>{{ 'drawer.cancelledBy' | translate }}</dt>
         <dd>
@@ -257,6 +269,32 @@
               [disabled]="busy()"
             >
               {{ 'drawer.confirmReject' | translate }}
+            </button>
+          </div>
+        </section>
+      }
+      @case ('noShow') {
+        <section class="sub" aria-live="polite">
+          <h3>{{ 'drawer.noShowTitle' | translate }}</h3>
+          <p class="muted">{{ 'drawer.noShowHint' | translate }}</p>
+          <mat-form-field appearance="outline">
+            <mat-label>{{ 'drawer.noShowReason' | translate }}</mat-label>
+            <mat-select [(ngModel)]="noShowReason">
+              @for (r of noShowReasons; track r) {
+                <mat-option [value]="r">{{ 'drawer.noShowReasons.' + r | translate }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>{{ 'drawer.noShowNote' | translate }}</mat-label>
+            <textarea matInput rows="3" maxlength="500" [(ngModel)]="noShowNote"></textarea>
+          </mat-form-field>
+          <div class="row">
+            <button mat-button type="button" (click)="back()" [disabled]="busy()">
+              {{ 'common.back' | translate }}
+            </button>
+            <button mat-flat-button type="button" (click)="submitNoShow()" [disabled]="busy()">
+              {{ 'drawer.noShowConfirmAction' | translate }}
             </button>
           </div>
         </section>
@@ -367,7 +405,7 @@
                   mat-stroked-button
                   type="button"
                   [disabled]="busy()"
-                  (click)="confirmAndRun('noShow', 'drawer.noShow', 'drawer.noShowConfirm')"
+                  (click)="startNoShow()"
                 >
                   <mat-icon>person_off</mat-icon>{{ 'drawer.noShow' | translate }}
                 </button>

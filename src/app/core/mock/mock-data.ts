@@ -19,6 +19,9 @@ export interface MockAppointment {
   /** liveQueue: set while the patient is in the clinic. */
   checkedInAt: string | null;
   startedAt: string | null;
+  /** Why the desk closed the visit as a no-show: the picklist answer and its own words. */
+  noShowReason?: string | null;
+  noShowNote?: string | null;
 }
 
 export interface MockPatient {
@@ -351,6 +354,8 @@ export function createMockState(now: DateTime = DateTime.now()): MockState {
       patientNote: null,
       cancelledBy: null,
       cancelReason: null,
+      noShowReason: null,
+      noShowNote: null,
       checkedInAt: null,
       startedAt: null,
     });

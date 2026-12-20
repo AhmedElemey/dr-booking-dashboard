@@ -33,6 +33,16 @@
             >
               <mat-icon>upload</mat-icon>{{ 'doctors.uploadPhoto' | translate }}
             </button>
+            @if (doctor()?.photoUrl) {
+              <button
+                mat-stroked-button
+                type="button"
+                [disabled]="isReception()"
+                (click)="removePhoto()"
+              >
+                <mat-icon>delete</mat-icon>{{ 'doctors.removePhoto' | translate }}
+              </button>
+            }
             <p class="muted hint">{{ 'doctors.photoHint' | translate }}</p>
           </div>
           <span class="grow"></span>

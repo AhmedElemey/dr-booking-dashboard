@@ -58,6 +58,7 @@
     "payroll": "Payroll",
     "permissions": "Permissions",
 
+    "labOrders": "Lab orders",
     "inventory": "Inventory"
   },
   "roles": {
@@ -1560,6 +1561,39 @@
     "cancelPaymentTitle": "Cancel the payment",
     "cancelPaymentBody": "The payment stays in the record, marked cancelled, and stops counting as paid.",
     "cancelReason": "Why it is cancelled"
+  },
+  "labOrders": {
+    "title": "Lab orders",
+    "intro": "The work the clinic sends to a dental lab: what it is, the tooth, the lab, when it is due, its state and cost.",
+    "status": "State",
+    "empty": "No orders yet.",
+    "col": {
+      "patient": "Patient",
+      "work": "Work",
+      "tooth": "Tooth",
+      "lab": "Lab",
+      "due": "Due",
+      "cost": "Cost"
+    },
+    "addTitle": "New order",
+    "searchPatient": "Find the patient",
+    "recordCost": "Record the cost",
+    "added": "Order added.",
+    "moved": "The order moved.",
+    "costRecorded": "The cost is in the expenses.",
+    "state": {
+      "Draft": "Draft",
+      "Sent": "Sent",
+      "Received": "Received",
+      "Fitted": "Fitted",
+      "Cancelled": "Cancelled"
+    },
+    "to": {
+      "Sent": "Send to the lab",
+      "Received": "Back from the lab",
+      "Fitted": "Fitted",
+      "Cancelled": "Cancel"
+    }
   },
   "inventory": {
     "title": "Inventory",

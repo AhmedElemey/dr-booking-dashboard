@@ -194,6 +194,12 @@ export const routes: Routes = [
         loadComponent: () => import('./features/attendance/attendance').then((m) => m.Attendance),
       },
       {
+        path: 'lab-orders',
+        // Ahmed, Dec 20, 2026: the lab is the clinic's matrix, not the admin flag, so lab.view decides the page.
+        ...withPermission(clinicFeature('labOrders'), 'lab.view'),
+        loadComponent: () => import('./features/lab-orders/lab-orders').then((m) => m.LabOrders),
+      },
+      {
         path: 'inventory',
         // Ahmed, Dec 20, 2026: the shelf is the clinic's matrix, not the admin flag, so inventory.view decides it.
         ...withPermission(clinicFeature('inventory'), 'inventory.view'),

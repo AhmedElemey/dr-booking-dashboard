@@ -194,6 +194,12 @@ export const routes: Routes = [
         loadComponent: () => import('./features/attendance/attendance').then((m) => m.Attendance),
       },
       {
+        path: 'inventory',
+        // Ahmed, Dec 20, 2026: the shelf is the clinic's matrix, not the admin flag, so inventory.view decides it.
+        ...withPermission(clinicFeature('inventory'), 'inventory.view'),
+        loadComponent: () => import('./features/inventory/inventory').then((m) => m.Inventory),
+      },
+      {
         path: 'expenses',
         // Ahmed, Dec 19, 2026: the matrix decides this page, not the admin flag, so the owner can hand it to a member.
         canActivate: [roleGuard, featureGuard('clinicFinance'), permissionGuard('expenses.view')],

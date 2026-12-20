@@ -119,7 +119,8 @@
         "clinicFinance",
         "dentalPlans",
         "dentalInstallments",
-        "labOrders"
+        "labOrders",
+        "inventory"
       ],
       "properties": {
         "mobileApp": {
@@ -210,6 +211,9 @@
           "description": "Clinic owner can set per-role and per-member permissions"
         },
         "labOrders": {
+          "type": "boolean"
+        },
+        "inventory": {
           "type": "boolean"
         }
       }

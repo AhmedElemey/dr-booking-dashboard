@@ -44,6 +44,7 @@ export const BRAND = {
     "customPermissions": false,
     "dentalPlans": false,
     "dentalInstallments": false,
-    "labOrders": false
+    "labOrders": false,
+    "inventory": false
   }
 } as const;

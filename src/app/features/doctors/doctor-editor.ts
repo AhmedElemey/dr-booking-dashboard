@@ -273,6 +273,28 @@ export class DoctorEditor {
     });
   }
 
+  /** Removes the doctor's photo after a confirmation: the button is next to the upload and reception does not get it. */
+  protected removePhoto(): void {
+    this.dialog
+      .open(ConfirmDialog, {
+        data: {
+          titleKey: 'doctors.removePhotoTitle',
+          messageKey: 'doctors.removePhotoMessage',
+          confirmKey: 'doctors.removePhoto',
+          destructive: true,
+        },
+      })
+      .afterClosed()
+      .pipe(
+        filter((ok) => ok === true),
+        switchMap(() => this.api.deletePhoto(this.id())),
+      )
+      .subscribe(() => {
+        this.doctor.update((d) => (d ? { ...d, photoUrl: null } : d));
+        this.toast.success('doctors.photoRemoved');
+      });
+  }
+
   // ---- services ----
 
   private loadServices(doctorId: string): void {

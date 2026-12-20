@@ -55,6 +55,11 @@ export class DoctorsApi {
     return this.http.put<{ photoUrl: string }>(`${this.base(id)}/photo`, form);
   }
 
+  /** Removes the photo: the API clears the row and deletes the file from storage, and answers with null. */
+  deletePhoto(id: string): Observable<{ photoUrl: string | null }> {
+    return this.http.delete<{ photoUrl: string | null }>(`${this.base(id)}/photo`);
+  }
+
   specialties(): Observable<Specialty[]> {
     return this.http.get<Specialty[]>(apiUrl('/specialties'));
   }

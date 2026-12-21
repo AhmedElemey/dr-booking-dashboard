@@ -347,6 +347,8 @@
     "noShowNote": "Details (optional)",
     "noShowConfirmAction": "Record no-show",
     "noShowWhy": "Why the patient did not turn up",
+    "autoBlocked": "Blocked automatically",
+    "autoBlockedWhy": "The no-show rule reached the clinic limit, so the account was blocked from booking here automatically.",
     "noShowReasons": {
       "Forgot": "Forgot the appointment",
       "Emergency": "Emergency",

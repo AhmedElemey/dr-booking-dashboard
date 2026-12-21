@@ -11,6 +11,7 @@ import {
   CreateSlotRequest,
   DeleteSlotsResult,
   Doctor,
+  DoctorVerificationState,
   Service,
   ServiceRequest,
   Slot,
@@ -53,6 +54,24 @@ export class DoctorsApi {
     const form = new FormData();
     form.append('file', file);
     return this.http.put<{ photoUrl: string }>(`${this.base(id)}/photo`, form);
+  }
+
+  /** The doctor's papers as this clinic sees them, and whether the badge is right now. */
+  verification(id: string): Observable<DoctorVerificationState> {
+    return this.http.get<DoctorVerificationState>(`${this.base(id)}/verification`);
+  }
+
+  /** The syndicate number and a photo of the card: a submission that waits for the console. */
+  submitVerification(id: string, syndicateNumber: string, file: File): Observable<DoctorVerificationState> {
+    const form = new FormData();
+    form.append('syndicateNumber', syndicateNumber);
+    form.append('file', file);
+    return this.http.put<DoctorVerificationState>(`${this.base(id)}/verification`, form);
+  }
+
+  /** The card photo itself, fetched with the session: there is no public URL for it. */
+  verificationCard(id: string): Observable<Blob> {
+    return this.http.get(`${this.base(id)}/verification/card`, { responseType: 'blob' });
   }
 
   /** Removes the photo: the API clears the row and deletes the file from storage, and answers with null. */

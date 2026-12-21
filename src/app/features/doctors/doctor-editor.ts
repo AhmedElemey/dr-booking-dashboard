@@ -32,6 +32,7 @@ import { localized } from '../../core/i18n/localized';
 import { ToastService } from '../../core/http/toast.service';
 import { ConfirmDialog } from '../../shared/confirm-dialog';
 import { DoctorLeaves } from '../leaves/doctor-leaves';
+import { DoctorVerificationTab } from './doctor-verification-tab';
 import { ServiceDialog } from './service-dialog';
 
 export const MAX_PHOTO_BYTES = 2 * 1024 * 1024;
@@ -58,6 +59,7 @@ export const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
     MatTab,
     TranslatePipe,
     DoctorLeaves,
+    DoctorVerificationTab,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './doctor-editor.html',

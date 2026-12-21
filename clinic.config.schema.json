@@ -116,6 +116,7 @@
         "liveQueue",
         "teamManagement",
         "doctorLeave",
+        "doctorVerification",
         "publicPrices",
         "clinicFinance",
         "dentalPlans",
@@ -196,6 +197,9 @@
           "type": "boolean"
         },
         "teamManagement": {
+          "type": "boolean"
+        },
+        "doctorVerification": {
           "type": "boolean"
         },
         "doctorLeave": {

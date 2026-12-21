@@ -272,5 +272,11 @@
         <app-doctor-leaves [doctorId]="id()" />
       </mat-tab>
     }
+
+    @if (features.isOn('doctorVerification') && !isReception()) {
+      <mat-tab [label]="'verification.tab' | translate">
+        <app-doctor-verification-tab [doctorId]="id()" />
+      </mat-tab>
+    }
   </mat-tab-group>
 </div>

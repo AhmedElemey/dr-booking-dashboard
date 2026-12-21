@@ -1686,5 +1686,32 @@
     "added": "Item added.",
     "moved": "Movement recorded.",
     "purchased": "Purchase and expense recorded."
+  },
+  "verification": {
+    "tab": "Verification",
+    "intro": "The syndicate number and a photo of the card, sent by the doctor or the clinic admin. The platform reviews them, and the verified badge shows on the site and in the app while the doctor's data stays as it was approved.",
+    "verified": "Verified",
+    "needsReview": "The doctor's data changed after the approval, so the badge dropped. Send his papers again for a new review.",
+    "reason": "The platform refused this: {{reason}}",
+    "cardAlt": "The syndicate card photo",
+    "openCard": "Open the card",
+    "cardUnavailable": "The card could not be loaded.",
+    "syndicateNumber": "Syndicate number",
+    "syndicateHint": "As written on the card, up to 30 characters.",
+    "pickCard": "Choose the card photo",
+    "noFile": "No photo chosen",
+    "submit": "Send for review",
+    "submitHint": "jpeg, png or webp, up to 5 MB. One submission waits for the platform at a time.",
+    "notAnImage": "Only jpeg, png and webp images are accepted.",
+    "tooBig": "The card photo must be 5 MB or smaller.",
+    "numberRequired": "Enter the syndicate number first.",
+    "fileRequired": "Choose a photo of the card first.",
+    "submitted": "Sent: the platform reviews it, and you will see its answer here.",
+    "state": {
+      "none": "Not sent yet",
+      "pending": "Waiting for the platform",
+      "approved": "Approved",
+      "rejected": "Refused"
+    }
   }
 }

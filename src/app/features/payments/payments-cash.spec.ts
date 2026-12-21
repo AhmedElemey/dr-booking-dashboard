@@ -143,3 +143,53 @@ describe('cash payments with online payments off', () => {
     expect(texts(h.el, 'tbody button').join('|')).toContain(en.payments.refund);
   });
 });
+
+/**
+ * The payments list labelled a fully refunded row «مسترد جزئيًا 250 من 250» under a status chip that already said
+ * Refunded: it reads as if part of the money were still owed. The partial line belongs to a refund that left part
+ * of the payment behind, and nothing else.
+ */
+describe('the refund line under a payment', () => {
+  const payment = (over: Partial<Record<string, unknown>> = {}) => ({
+    id: 'pay1',
+    appointmentId: 'a1',
+    amountEgp: 250,
+    method: 'Cash',
+    status: 'Paid',
+    paidAt: '2026-11-14T08:00:00Z',
+    createdAt: '2026-11-14T08:00:00Z',
+    patient: { id: 'p1', fullName: 'Ahmed', phone: '+201001234567' },
+    doctor: { id: 'd1', name: 'Dr. Sara' },
+    ...over,
+  });
+
+  const open = async (lang: 'ar' | 'en', row: ReturnType<typeof payment>) => {
+    const h = setupPage(Payments, { role: 'ClinicStaff', isClinicAdmin: true, lang });
+    h.fixture.detectChanges();
+    h.backend.expectOne((r) => r.url.endsWith('/dashboard/doctors')).flush([]);
+    h.backend.expectOne((r) => r.url.endsWith('/dashboard/payments')).flush([row]);
+    await h.settle();
+    return h;
+  };
+
+  it('drops the partial line when the whole payment went back', async () => {
+    const h = await open('ar', payment({ status: 'Refunded', refundedEgp: 250, remainingEgp: 0 }));
+    expect(h.el.querySelector('.partial')).toBeNull();
+    expect(h.el.textContent).not.toContain('مسترد جزئيًا');
+    // The status alone says it: «مسترد», not a full-refund line dressed up as a partial one.
+    expect(texts(h.el, 'tbody tr')).toEqual([expect.stringContaining('مسترد')]);
+  });
+
+  it('drops the partial line in English too', async () => {
+    const h = await open('en', payment({ status: 'Refunded', refundedEgp: 250, remainingEgp: 0 }));
+    expect(h.el.querySelector('.partial')).toBeNull();
+    expect(h.el.textContent).not.toContain(en.payments.partiallyRefunded.split('{{')[0].trim());
+  });
+
+  it('keeps the partial line for a refund that left part of the payment', async () => {
+    const h = await open('ar', payment({ status: 'Paid', refundedEgp: 100, remainingEgp: 150 }));
+    expect(h.el.querySelector('.partial')?.textContent).toContain('مسترد جزئيًا');
+    expect(h.el.querySelector('.partial')?.textContent).toContain('100');
+    expect(h.el.querySelector('.partial')?.textContent).toContain('250');
+  });
+});

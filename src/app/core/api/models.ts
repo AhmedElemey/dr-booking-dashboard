@@ -353,3 +353,24 @@ export interface AdminUser {
 export interface OtpRequested {
   devOtp: string;
 }
+
+/** Where a doctor's verification stands, as his clinic sees it. `none` is a doctor who never sent his papers here. */
+export type DoctorVerificationStatus = 'none' | 'pending' | 'approved' | 'rejected';
+
+/**
+ * The doctor's papers as this clinic sees them: the last submission sent from here, the console's reason when it was
+ * refused, whether the badge is right now, and whether an approval no longer covers him because his data changed.
+ */
+export interface DoctorVerificationState {
+  doctorId: string;
+  doctorUserId: string;
+  status: DoctorVerificationStatus;
+  syndicateNumber: string | null;
+  cardFileName: string | null;
+  cardBytes: number | null;
+  submittedAt: string | null;
+  reviewedAt: string | null;
+  rejectReason: string | null;
+  verified: boolean;
+  needsReview: boolean;
+}

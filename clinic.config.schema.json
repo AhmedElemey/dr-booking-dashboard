@@ -115,6 +115,7 @@
         "reports",
         "liveQueue",
         "teamManagement",
+        "doctorVerification",
         "publicPrices",
         "clinicFinance",
         "dentalPlans",
@@ -190,6 +191,9 @@
           "type": "boolean"
         },
         "teamManagement": {
+          "type": "boolean"
+        },
+        "doctorVerification": {
           "type": "boolean"
         },
         "publicPrices": {

@@ -120,9 +120,10 @@
         "dentalPlans",
         "dentalInstallments",
         "labOrders",
-        "inventory"
-      ],
+        "inventory",
+        "clinicReports"],
       "properties": {
+        "clinicReports": { "type": "boolean" },
         "mobileApp": {
           "type": "boolean"
         },

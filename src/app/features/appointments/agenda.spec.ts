@@ -25,6 +25,45 @@ const row = (
 });
 
 describe('Agenda', () => {
+  it('marks a blocked patient on the row, with the shared chip', async () => {
+    TestBed.configureTestingModule({
+      imports: [Agenda],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideTestTranslations('en'),
+        provideFixedClock('2026-11-03T01:30:00'),
+      ],
+    });
+    const backend = TestBed.inject(HttpTestingController);
+    const fixture = TestBed.createComponent(Agenda);
+    fixture.detectChanges();
+    await new Promise((r) => setTimeout(r, 0));
+    fixture.detectChanges();
+
+    backend.expectOne(`${API_ROOT}/dashboard/doctors`).flush([]);
+    backend.expectOne(`${API_ROOT}/dashboard/appointments/deletion-notices`).flush([]);
+    const req = backend.expectOne((r) => r.url === `${API_ROOT}/dashboard/appointments`);
+    req.flush({
+      items: [
+        { ...row('1', '2026-11-03T07:00:00Z', 'Confirmed'), blocked: true },
+        row('2', '2026-11-03T07:30:00Z', 'Confirmed'),
+      ],
+      page: 1,
+      pageSize: 100,
+      totalCount: 2,
+    });
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const el = fixture.nativeElement as HTMLElement;
+    const chips = [...el.querySelectorAll('tbody tr .chip.bad')];
+    expect(chips).toHaveLength(1);
+    expect(chips[0].textContent).toContain('Blocked');
+    backend.verify();
+  });
+
   it('loads today in the clinic zone, lists rows with clinic-local times, and refetches on filter change', async () => {
     TestBed.configureTestingModule({
       imports: [Agenda],

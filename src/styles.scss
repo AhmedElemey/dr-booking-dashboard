@@ -360,6 +360,32 @@ html[lang='ar'] body {
   }
 }
 
+/* The blocked/no-show badge a list row carries: the agenda, the queue and the patient list mark a patient with it, and
+   it was defined inside two screens, so a row on any other screen drew the words unstyled (Ahmed, Dec 21, 2026). Only
+   the two marked variants are styled here: a bare .chip belongs to the leaves, the treatment plans, the feature dialog
+   and the status chip, and those keep exactly the look they had. */
+.chip.bad,
+.chip.warn {
+  display: inline-block;
+  padding-block: 2px;
+  padding-inline: 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  margin-inline-start: 8px;
+}
+
+.chip.bad {
+  background: #fde7e5;
+  color: #b3261e;
+}
+
+.chip.warn {
+  background: var(--ml-noshow-bg);
+  color: var(--ml-noshow);
+}
+
 .warning-box {
   display: flex;
   gap: 12px;

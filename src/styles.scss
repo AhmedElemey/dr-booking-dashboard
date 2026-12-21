@@ -360,6 +360,31 @@ html[lang='ar'] body {
   }
 }
 
+/* The small status badge a list row carries: the no-show chip, and now the block chip the agenda and the queue mark a
+   patient with. It was defined inside two screens, so a row on any other screen drew the words unstyled (Ahmed,
+   Dec 21, 2026); it lives here once and the screens that need their own size still narrow it in their own styles. */
+.chip {
+  display: inline-block;
+  padding-block: 2px;
+  padding-inline: 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  margin-inline-start: 8px;
+  background: var(--ml-cancelled-bg);
+  color: var(--ml-cancelled);
+
+  &.warn {
+    background: var(--ml-noshow-bg);
+    color: var(--ml-noshow);
+  }
+  &.bad {
+    background: #fde7e5;
+    color: #b3261e;
+  }
+}
+
 .warning-box {
   display: flex;
   gap: 12px;

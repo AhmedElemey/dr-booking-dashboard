@@ -266,5 +266,11 @@
         </section>
       </mat-tab>
     }
+
+    @if (canSeeLeaves()) {
+      <mat-tab [label]="'leaves.title' | translate">
+        <app-doctor-leaves [doctorId]="id()" />
+      </mat-tab>
+    }
   </mat-tab-group>
 </div>

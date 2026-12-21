@@ -40,6 +40,7 @@ export const BRAND = {
     "reports": false,
     "liveQueue": false,
     "teamManagement": false,
+    "doctorLeave": false,
     "clinicFinance": false,
     "publicPrices": true,
     "customPermissions": false,

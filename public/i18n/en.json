@@ -252,7 +252,8 @@
       "service": "Visit type",
       "status": "Status"
     },
-    "dismissNotices": "Dismiss"
+    "dismissNotices": "Dismiss",
+    "blocked": "Blocked"
   },
   "drawer": {
     "title": "Appointment",
@@ -791,7 +792,8 @@
     "noName": "No name",
     "noVisit": "No completed visit",
     "noShowAlert": "Missed {{count}} visits",
-    "noShowAlertHint": "At the clinic limit: {{count}} no-shows in the window."
+    "noShowAlertHint": "At the clinic limit: {{count}} no-shows in the window.",
+    "blocked": "Blocked"
   },
   "consent": {
     "new": "Consent form",

@@ -106,6 +106,8 @@ export interface DashboardAppointment {
   /** Why the desk closed the visit as a no-show: the picklist answer and its own words. */
   noShowReason?: NoShowReason | null;
   noShowNote?: string | null;
+  /** patientBlock: the clinic has this patient blocked right now and its block switch is on. The reason is the admin's. */
+  blocked?: boolean;
 }
 
 /** The desk's answer when a visit is closed as a no-show. The API stores the name; the labels are ours. */

@@ -111,6 +111,9 @@ import { PhonePipe } from '../../shared/phone.pipe';
                           >{{ 'patients.noShowAlert' | translate: { count: p.noShowInWindow ?? 0 } }}</span
                         >
                       }
+                      @if (p.blocked) {
+                        <span class="chip bad">{{ 'patients.blocked' | translate }}</span>
+                      }
                     </td>
                     <td [attr.data-label]="'agenda.col.phone' | translate">
                       <span class="ltr-text">{{ p.phone | phone }}</span>

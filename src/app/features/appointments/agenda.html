@@ -178,6 +178,9 @@
                   <span dir="auto">
                     {{ a.patient.fullName || ('patients.noName' | translate) }}
                   </span>
+                  @if (a.blocked) {
+                    <span class="chip bad">{{ 'agenda.blocked' | translate }}</span>
+                  }
                 </td>
                 <td [attr.data-label]="'agenda.col.phone' | translate">
                   <span class="ltr-text">{{ a.patient.phone | phone }}</span>

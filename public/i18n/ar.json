@@ -252,7 +252,8 @@
       "service": "نوع الزيارة",
       "status": "الحالة"
     },
-    "dismissNotices": "إخفاء التنبيه"
+    "dismissNotices": "إخفاء التنبيه",
+    "blocked": "محظور"
   },
   "drawer": {
     "title": "الموعد",
@@ -791,7 +792,8 @@
     "noName": "بدون اسم",
     "noVisit": "لا توجد زيارة مكتملة",
     "noShowAlert": "غاب {{count}} مرات",
-    "noShowAlertHint": "وصل لحد الغياب اللي العيادة حددته: {{count}} غياب في الفترة الأخيرة."
+    "noShowAlertHint": "وصل لحد الغياب اللي العيادة حددته: {{count}} غياب في الفترة الأخيرة.",
+    "blocked": "محظور"
   },
   "consent": {
     "new": "إقرار موافقة",

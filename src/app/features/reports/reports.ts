@@ -337,6 +337,13 @@ export class Reports {
         values: series.map((p) => p.collectedEgp),
         color: 'var(--ml-completed)',
       },
+      // What went back in each period, by the day of the refund (Ahmed, Dec 21, 2026), so a refund of an older visit
+      // reads in the period it was given back in.
+      {
+        name: this.t('reports.kpi.refundsEgp'),
+        values: series.map((p) => p.refundsEgp ?? 0),
+        color: 'var(--ml-cancelled)',
+      },
     ];
   });
   protected readonly revenueByDoctor = computed(() =>

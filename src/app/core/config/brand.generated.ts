@@ -49,6 +49,7 @@ export const BRAND = {
     "labOrders": false,
     "inventory": false,
     "noShowRule": false,
-    "patientBlock": false
+    "patientBlock": false,
+    "partialRefund": false
   }
 } as const;

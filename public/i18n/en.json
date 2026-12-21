@@ -746,7 +746,17 @@
     "correctTitle": "Correct the method",
     "correct": "Correct",
     "transactionRef": "Transfer number (optional)",
-    "corrected": "The method was corrected."
+    "corrected": "The method was corrected.",
+    "partialRefund": "Partial refund",
+    "partialRefundTitle": "Refund part of the payment",
+    "partialRefundPaid": "Paid for the visit",
+    "partialRefundBefore": "Already refunded",
+    "partialRefundRemaining": "Remaining",
+    "partialRefundAmount": "Amount to refund",
+    "partialRefundTooMuch": "The amount is more than what is left on this payment.",
+    "partialRefundAction": "Refund",
+    "partialRefunded": "The amount was refunded.",
+    "partiallyRefunded": "Partly refunded {{refunded}} of {{total}}"
   },
   "insurance": {
     "title": "Insurance providers",

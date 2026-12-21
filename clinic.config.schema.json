@@ -124,7 +124,8 @@
         "inventory",
         "clinicReports",
         "noShowRule",
-        "patientBlock"
+        "patientBlock",
+        "partialRefund"
       ],
       "properties": {
         "clinicReports": { "type": "boolean" },
@@ -225,6 +226,9 @@
           "type": "boolean"
         },
         "noShowRule": {
+          "type": "boolean"
+        },
+        "partialRefund": {
           "type": "boolean"
         },
         "patientBlock": {

@@ -107,6 +107,11 @@ export const routes: Routes = [
         loadComponent: () => import('./features/holidays/holidays').then((m) => m.Holidays),
       },
       {
+        path: 'doctor-leaves',
+        ...clinicAdminFeature('doctorLeave'),
+        loadComponent: () => import('./features/leaves/clinic-leaves').then((m) => m.ClinicLeaves),
+      },
+      {
         path: 'working-hours',
         ...clinicFeature('workingHoursTemplates'),
         loadComponent: () =>

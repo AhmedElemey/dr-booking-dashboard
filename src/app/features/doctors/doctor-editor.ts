@@ -31,6 +31,7 @@ import { LanguageService } from '../../core/i18n/language.service';
 import { localized } from '../../core/i18n/localized';
 import { ToastService } from '../../core/http/toast.service';
 import { ConfirmDialog } from '../../shared/confirm-dialog';
+import { DoctorLeaves } from '../leaves/doctor-leaves';
 import { ServiceDialog } from './service-dialog';
 
 export const MAX_PHOTO_BYTES = 2 * 1024 * 1024;
@@ -56,6 +57,7 @@ export const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
     MatTabGroup,
     MatTab,
     TranslatePipe,
+    DoctorLeaves,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './doctor-editor.html',
@@ -98,6 +100,13 @@ export class DoctorEditor {
   /** The clinic admin, as on every other admin-only screen. */
   protected readonly isClinicAdmin = computed(() => this.auth.user()?.isClinicAdmin === true);
   /** The doctor reads his own price list; the admin manages it; reception sees neither. */
+  /** doctorLeave: the admin manages every doctor's leaves, a doctor his own, and reception sees no tab. */
+  protected readonly canSeeLeaves = computed(
+    () =>
+      this.features.isOn('doctorLeave') &&
+      (this.isClinicAdmin() || this.auth.role() === 'Doctor'),
+  );
+
   protected readonly canSeeServices = computed(
     () => this.isClinicAdmin() || this.auth.role() === 'Doctor',
   );

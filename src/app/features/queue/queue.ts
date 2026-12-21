@@ -97,6 +97,9 @@ export const QUEUE_REFRESH_MS = 30_000;
                       <span class="name" dir="auto" [title]="e.appointment.patient.fullName || ''">{{
                         e.appointment.patient.fullName || '-'
                       }}</span>
+                      @if (e.appointment.blocked) {
+                        <span class="chip bad">{{ 'agenda.blocked' | translate }}</span>
+                      }
                       @if (e.appointment.familyMember; as m) {
                         <div class="muted small">
                           {{ 'waitingList.forMember' | translate: { name: m.fullName } }}

@@ -84,7 +84,11 @@ export class NewAppointment {
    * The phone already belongs to a patient. The API keeps that record and its name, so the desk
    * has to see whose number it is before saving instead of finding out on the confirmation.
    */
-  protected readonly existingPatient = signal<{ fullName: string | null; phone: string } | null>(null);
+  protected readonly existingPatient = signal<{
+    fullName: string | null;
+    phone: string;
+    noShowInWindow: number | null;
+  } | null>(null);
 
   protected readonly form = this.fb.nonNullable.group({
     doctorId: ['', Validators.required],
@@ -121,7 +125,15 @@ export class NewAppointment {
         const match = page.items.find((p) => normalizeEgyptPhone(p.phone) === normalized);
         // A record with no saved name has nothing to tell the desk, so the hint stays away.
         const name = match?.fullName?.trim();
-        this.existingPatient.set(name ? { fullName: name, phone: normalized } : null);
+        this.existingPatient.set(
+          name
+            ? {
+                fullName: name,
+                phone: normalized,
+                noShowInWindow: match?.noShowAlert ? (match.noShowInWindow ?? 0) : null,
+              }
+            : null,
+        );
       },
       error: () => this.existingPatient.set(null),
     });

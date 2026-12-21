@@ -73,3 +73,15 @@
   font-size: 13px;
   color: var(--mat-sys-on-surface-variant);
 }
+
+.no-show-alert {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  background: var(--ml-cancelled-bg, #fde7e7);
+  color: var(--ml-cancelled, #b3261e);
+}

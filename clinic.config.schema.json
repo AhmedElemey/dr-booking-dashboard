@@ -122,7 +122,10 @@
         "dentalInstallments",
         "labOrders",
         "inventory",
-        "clinicReports"],
+        "clinicReports",
+        "noShowRule",
+        "patientBlock"
+      ],
       "properties": {
         "clinicReports": { "type": "boolean" },
         "mobileApp": {
@@ -219,6 +222,12 @@
           "type": "boolean"
         },
         "inventory": {
+          "type": "boolean"
+        },
+        "noShowRule": {
+          "type": "boolean"
+        },
+        "patientBlock": {
           "type": "boolean"
         }
       }

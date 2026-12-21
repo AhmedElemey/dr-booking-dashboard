@@ -86,7 +86,6 @@
     "advances": "Advances",
     "payroll": "Payroll",
     "permissions": "Permissions",
-
     "labOrders": "Lab orders",
     "inventory": "Inventory"
   },
@@ -381,7 +380,8 @@
     "note": "Note (optional)",
     "submit": "Book appointment",
     "mode": "Visit mode",
-    "existingPatient": "This number already belongs to {{name}}. The booking uses that existing record, and the saved name stays."
+    "existingPatient": "This number already belongs to {{name}}. The booking uses that existing record, and the saved name stays.",
+    "noShowAlert": "This patient missed {{count}} visits recently."
   },
   "doctors": {
     "removeFromClinic": "Remove from clinic",
@@ -541,7 +541,18 @@
       "dentalChart": "Dental chart",
       "dentalPlans": "Treatment plan",
       "dentalInstallments": "Installments"
-    }
+    },
+    "noShowTitle": "No-show rule",
+    "noShowHint": "How many no-shows put a patient on the red list, and the window they are counted in.",
+    "noShowLimit": "No-shows",
+    "noShowLimitRange": "From 1 to 20.",
+    "noShowWindow": "Window (months)",
+    "noShowWindowRange": "From 1 to 24 months.",
+    "noShowAutoBlock": "Block automatically at the limit",
+    "noShowAutoBlockHint": "When the count reaches the limit, the account is blocked from booking at this clinic with a recorded reason. Lift it from the patient blocking screen.",
+    "noShowOverLimit": "Patients over the limit right now: {{count}}",
+    "noShowSaved": "The no-show rule was saved.",
+    "noShowAutoBlockNeedsBlock": "The automatic block needs the patient blocking switch on for this clinic: the block is what stops the booking. Ask the platform to open it first."
   },
   "admin": {
     "clinics": "Clinics",
@@ -766,7 +777,9 @@
     "noShows": "No-shows",
     "noShowCount": "{{count}} no-shows",
     "noName": "No name",
-    "noVisit": "No completed visit"
+    "noVisit": "No completed visit",
+    "noShowAlert": "Missed {{count}} visits",
+    "noShowAlertHint": "At the clinic limit: {{count}} no-shows in the window."
   },
   "consent": {
     "new": "Consent form",
@@ -1532,7 +1545,6 @@
     "emptyMembers": "No members in this clinic yet.",
     "saved": "Saved",
     "memberLabel": "Member"
-
   },
   "plans": {
     "title": "Treatment plan",

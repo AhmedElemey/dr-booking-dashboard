@@ -17,6 +17,7 @@ import { filter, switchMap } from 'rxjs';
 import { PatientsApi } from '../../core/api/patients.api';
 import { TOOTH_CONDITIONS, ToothCondition, ToothEntry, ToothStatus } from '../../core/api/phase2.models';
 import { AuthService } from '../../core/auth/auth.service';
+import { PermissionsService } from '../../core/auth/permissions.service';
 import { ToastService } from '../../core/http/toast.service';
 import { ClinicTime } from '../../core/time/clinic-time.service';
 import { ConfirmDialog } from '../../shared/confirm-dialog';
@@ -153,9 +154,11 @@ export function currentByTooth(entries: ToothEntry[]): Map<number, ToothEntry> {
         <div class="detail">
           <div class="detail-head">
             <h3>{{ 'chart.toothN' | translate: { tooth } }}</h3>
-            <button mat-flat-button type="button" (click)="open(tooth)">
-              <mat-icon>add</mat-icon>{{ 'chart.add' | translate }}
-            </button>
+            @if (canWrite()) {
+              <button mat-flat-button type="button" (click)="open(tooth)">
+                <mat-icon>add</mat-icon>{{ 'chart.add' | translate }}
+              </button>
+            }
           </div>
           @if (history().length === 0) {
             <p class="muted">{{ 'chart.noHistory' | translate }}</p>
@@ -409,6 +412,7 @@ export class DentalChart {
   private readonly dialog = inject(MatDialog);
   private readonly toast = inject(ToastService);
   private readonly auth = inject(AuthService);
+  private readonly permissions = inject(PermissionsService);
   protected readonly clinicTime = inject(ClinicTime);
 
   readonly userId = input.required<string>();
@@ -441,9 +445,17 @@ export class DentalChart {
         ]
       : sets;
   });
-  private readonly canEditAll = computed(() => this.auth.role() === 'ClinicStaff');
+  /**
+   * Writing the chart is `chart.edit`'s, not the seat's: the API hands that key to a doctor and to nobody else, so the
+   * add button, the pencil and the bin follow the permission and not the role (Ahmed, Dec 21, 2026).
+   */
+  protected readonly canWrite = computed(() => this.permissions.can('chart.edit'));
 
   constructor() {
+    // The shell asks for the member's keys too; ensure() shares the one request, so asking here costs nothing and the
+    // chart is never left guessing when it is opened on its own.
+    this.permissions.ensure().subscribe();
+
     effect(() => {
       this.userId();
       this.memberId();
@@ -507,8 +519,10 @@ export class DentalChart {
     this.selected.set(this.selected() === n ? null : n);
   }
 
+  /** `chart.edit`, and only on the entry this member wrote: the API refuses another doctor's entry as well as the
+   *  desk's, so the pencil and the bin stay off what it would refuse. */
   protected canEdit(e: ToothEntry): boolean {
-    return this.canEditAll() || e.authorUserId === this.auth.user()?.id;
+    return this.canWrite() && e.authorUserId === this.auth.user()?.id;
   }
 
   /** The price the entry was written with, not today's list price. */

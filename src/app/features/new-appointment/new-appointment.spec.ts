@@ -238,7 +238,11 @@ describe('NewAppointment', () => {
     backend.expectOne(`${API_ROOT}/dashboard/doctors/d1/services`).flush([]);
     await fixture.whenStable();
 
-    fixture.componentInstance['existingPatient'].set({ fullName: '', phone: '+201012345678' });
+    fixture.componentInstance['existingPatient'].set({
+      fullName: '',
+      phone: '+201012345678',
+      noShowInWindow: null,
+    });
     fixture.detectChanges();
 
     const hint = (fixture.nativeElement as HTMLElement).querySelector('.existing-patient')!;

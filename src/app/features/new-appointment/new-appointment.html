@@ -115,6 +115,12 @@
           <p class="muted existing-patient" role="status">
             {{ 'newAppointment.existingPatient' | translate: { name: known.fullName || isolatePhone(known.phone) } }}
           </p>
+          @if (known.noShowInWindow !== null) {
+            <p class="no-show-alert" role="status">
+              <mat-icon aria-hidden="true">warning</mat-icon>
+              {{ 'newAppointment.noShowAlert' | translate: { count: known.noShowInWindow } }}
+            </p>
+          }
         }
 
         <mat-form-field appearance="outline">

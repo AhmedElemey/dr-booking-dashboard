@@ -270,6 +270,9 @@
     @if (canSeeLeaves()) {
       <mat-tab [label]="'leaves.title' | translate">
         <app-doctor-leaves [doctorId]="id()" />
+      </mat-tab>
+    }
+
     @if (features.isOn('doctorVerification') && !isReception()) {
       <mat-tab [label]="'verification.tab' | translate">
         <app-doctor-verification-tab [doctorId]="id()" />

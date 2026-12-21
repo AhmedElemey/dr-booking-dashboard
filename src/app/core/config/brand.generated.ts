@@ -16,6 +16,7 @@ export const BRAND = {
   "logo": "/branding/logo.svg",
   "supportPhone": "+201000000000",
   "features": {
+    "clinicReports": false,
     "mobileApp": true,
     "website": true,
     "guestBrowsing": true,

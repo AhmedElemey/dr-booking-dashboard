@@ -719,7 +719,11 @@ export class MockBackend {
         const removable = inRange.filter((s) => s.status !== 'Reserved');
         const ids = new Set(removable.map((s) => s.id));
         this.state.slots = this.state.slots.filter((s) => !ids.has(s.id));
-        return { deleted: removable.length, skippedReserved: inRange.length - removable.length };
+        return {
+          deleted: removable.length,
+          skippedReserved: inRange.length - removable.length,
+          skippedWithVisit: 0,
+        };
       },
     ],
 

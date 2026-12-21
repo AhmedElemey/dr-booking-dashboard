@@ -172,6 +172,8 @@ export interface PatientRow {
   /** The clinic's no-show rule, sent only while its switch is on: the count inside the window and the red badge. */
   noShowInWindow?: number | null;
   noShowAlert?: boolean | null;
+  /** patientBlock: the clinic has this patient blocked right now, sent only while its block switch is on. */
+  blocked?: boolean | null;
 }
 
 /** One no-show the clinic's count is made of: the day of the visit, the doctor and the desk's reason. */

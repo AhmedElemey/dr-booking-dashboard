@@ -82,15 +82,18 @@
 
 .nav-group-title {
   padding-block: 12px 4px;
-  padding-inline: 28px;
+  // The list pads 12px, so 16px here lines the group title up with the item text inside the pill.
+  padding-inline: 16px;
   font: var(--mat-sys-label-medium);
   letter-spacing: 0.04em;
   color: var(--mat-sys-on-surface-variant);
 }
 
-// Inset the pill 12px from the drawer edge so it never touches the screen edge.
-.sidenav a[mat-list-item] {
-  margin-inline: 12px;
+// Inset the pill 12px from the drawer edge so it never touches the screen edge. The inset is the list's own
+// padding, not a margin on the item: a list item is a full-width flex row, so an inline margin on it made the
+// drawer's content 12px wider than the drawer itself, which put a horizontal scrollbar on every screen.
+.sidenav mat-nav-list {
+  padding-inline: 12px;
 }
 
 .active {

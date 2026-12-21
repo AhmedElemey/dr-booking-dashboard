@@ -118,6 +118,11 @@ const ACCESS_ICONS: Record<string, string> = {
           @if (detail(); as d) {
             <span class="phone ltr-text muted">{{ d.patient.phone | phone }}</span>
           }
+          @if (detail()?.noShowAlert) {
+            <span class="chip bad" [title]="noShowHint()">{{
+              'patients.noShowAlert' | translate: { count: detail()?.noShowInWindow ?? 0 }
+            }}</span>
+          }
           @if (detail()?.noShowCount; as noShows) {
             @if (noShows > 0) {
               <span class="chip warn">{{
@@ -414,6 +419,10 @@ const ACCESS_ICONS: Record<string, string> = {
       background: var(--ml-noshow-bg);
       color: var(--ml-noshow);
     }
+    .chip.bad {
+      background: var(--ml-cancelled-bg, #fde7e7);
+      color: var(--ml-cancelled, #b3261e);
+    }
     .layout {
       display: grid;
       grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
@@ -546,6 +555,13 @@ export class PatientRecord {
 
   protected readonly bloodTypes = BLOOD_TYPES;
   protected readonly detail = signal<PatientDetail | null>(null);
+
+  /** The no-shows the clinic's count is made of, one per line, as the badge's tooltip. */
+  protected noShowHint(): string {
+    return (this.detail()?.noShowsInWindow ?? [])
+      .map((one) => [one.date, one.doctorName, one.reason ?? ''].filter(Boolean).join(' - '))
+      .join('\n');
+  }
   protected readonly loading = signal(true);
   protected readonly savingMedical = signal(false);
   /** '' = the account holder; otherwise a family member id. */

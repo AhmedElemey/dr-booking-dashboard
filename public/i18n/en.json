@@ -1,4 +1,32 @@
 {
+  "leaves": {
+    "title": "Leave",
+    "intro": "The days the doctor is away from the clinic. His times cannot be booked on those days, and the bookings already made stay as they are until you cancel or move them from here.",
+    "clinicTitle": "Doctor leaves",
+    "clinicIntro": "Every doctor's leave for the coming period. A doctor is not bookable on his leave days, and the bookings inside one are listed here so you can cancel or move them.",
+    "add": "Add a leave",
+    "addAction": "Add",
+    "doctor": "Doctor",
+    "from": "From",
+    "to": "To",
+    "reason": "Reason (optional)",
+    "reasonHint": "The reason stays inside the clinic: the patient never reads it.",
+    "state": "State",
+    "active": "On",
+    "cancelled": "Cancelled",
+    "empty": "This doctor has no leave on record.",
+    "clinicEmpty": "No doctor leave in this period.",
+    "conflicts": "Affected bookings",
+    "conflictsTitle": "Bookings inside the leave: {{count}}",
+    "conflictsNote": "These bookings are untouched. Open one to cancel or move it, and the patient gets the usual message.",
+    "noConflicts": "No bookings inside this leave.",
+    "openBooking": "Open booking",
+    "cancel": "Cancel the leave",
+    "cancelTitle": "Cancel the leave",
+    "cancelMessage": "Cancel the leave that starts {{from}}? The row stays on record and the doctor's days can be booked again.",
+    "created": "The leave was added.",
+    "cancelledToast": "The leave was cancelled."
+  },
   "app": {
     "name": "{{brand}}",
     "title": "{{brand}} Dashboard",
@@ -46,6 +74,7 @@
     "reviews": "Reviews",
     "reports": "Reports",
     "holidays": "Holidays",
+    "doctorLeaves": "Doctor leaves",
     "workingHours": "Working hours",
     "insurance": "Insurance",
     "coupons": "Coupons",
@@ -351,7 +380,8 @@
     "note": "Note (optional)",
     "submit": "Book appointment",
     "mode": "Visit mode",
-    "existingPatient": "This number already belongs to {{name}}. The booking uses that existing record, and the saved name stays."
+    "existingPatient": "This number already belongs to {{name}}. The booking uses that existing record, and the saved name stays.",
+    "noShowAlert": "This patient missed {{count}} visits recently."
   },
   "doctors": {
     "removeFromClinic": "Remove from clinic",
@@ -511,7 +541,18 @@
       "dentalChart": "Dental chart",
       "dentalPlans": "Treatment plan",
       "dentalInstallments": "Installments"
-    }
+    },
+    "noShowTitle": "No-show rule",
+    "noShowHint": "How many no-shows put a patient on the red list, and the window they are counted in.",
+    "noShowLimit": "No-shows",
+    "noShowLimitRange": "From 1 to 20.",
+    "noShowWindow": "Window (months)",
+    "noShowWindowRange": "From 1 to 24 months.",
+    "noShowAutoBlock": "Block automatically at the limit",
+    "noShowAutoBlockHint": "When the count reaches the limit, the account is blocked from booking at this clinic with a recorded reason. Lift it from the patient blocking screen.",
+    "noShowOverLimit": "Patients over the limit right now: {{count}}",
+    "noShowSaved": "The no-show rule was saved.",
+    "noShowAutoBlockNeedsBlock": "The automatic block needs the patient blocking switch on for this clinic: the block is what stops the booking. Ask the platform to open it first."
   },
   "admin": {
     "clinics": "Clinics",
@@ -746,7 +787,9 @@
     "noShows": "No-shows",
     "noShowCount": "{{count}} no-shows",
     "noName": "No name",
-    "noVisit": "No completed visit"
+    "noVisit": "No completed visit",
+    "noShowAlert": "Missed {{count}} visits",
+    "noShowAlertHint": "At the clinic limit: {{count}} no-shows in the window."
   },
   "consent": {
     "new": "Consent form",

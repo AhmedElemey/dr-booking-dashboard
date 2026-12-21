@@ -27,6 +27,7 @@
     "clinicId": ""
   },
   "features": {
+    "clinicReports": false,
     "mobileApp": true,
     "website": true,
     "guestBrowsing": true,
@@ -50,6 +51,7 @@
     "reports": false,
     "liveQueue": false,
     "teamManagement": false,
+    "doctorLeave": false,
     "clinicFinance": false,
     "publicPrices": true,
     "customPermissions": false,
@@ -58,6 +60,8 @@
 
     "labOrders": false,
     "inventory": false,
+    "noShowRule": false,
+    "patientBlock": false,
     "partialRefund": false
   }
 }

@@ -26,6 +26,7 @@ import { DoctorsApi } from '../../core/api/doctors.api';
 import { InsuranceApi } from '../../core/api/insurance.api';
 import { DashboardAppointment, NO_SHOW_REASONS, NoShowReason, PaymentStatus, Slot } from '../../core/api/models';
 import { PaymentsApi } from '../../core/api/payments.api';
+import { PatientBlocksApi } from '../../core/api/patient-blocks.api';
 import { FeaturesService } from '../../core/config/features.service';
 import { egp } from '../../core/util/format';
 import { Rating } from '../../shared/rating';
@@ -87,6 +88,7 @@ export class AppointmentDrawer implements OnInit {
   private readonly translate = inject(TranslateService);
   private readonly paymentsApi = inject(PaymentsApi);
   private readonly insuranceApi = inject(InsuranceApi);
+  private readonly blocksApi = inject(PatientBlocksApi);
   private readonly auth = inject(AuthService);
   protected readonly features = inject(FeaturesService);
   protected readonly clinicTime = inject(ClinicTime);
@@ -111,6 +113,11 @@ export class AppointmentDrawer implements OnInit {
     if (!a || a.status !== 'Cancelled') return false;
     return a.paymentStatus === 'Paid' || a.paymentStatus === 'DepositPaid';
   });
+  /**
+   * The clinic's no-show rule blocked this account itself: the drawer says so on a no-show, so nobody looks for the
+   * block by hand. Only an automatic block reads here; a block the clinic placed is the patient file's business.
+   */
+  protected readonly autoBlocked = signal(false);
   protected readonly mode = signal<Mode>('view');
   protected cancelReason = '';
   protected rejectReason = '';
@@ -225,6 +232,7 @@ export class AppointmentDrawer implements OnInit {
       next: (appointment) => {
         this.appointment.set(appointment);
         this.loading.set(false);
+        this.readBlockState(appointment);
       },
       error: () => {
         this.loading.set(false);
@@ -450,7 +458,23 @@ export class AppointmentDrawer implements OnInit {
   private refetch(): void {
     this.api.get(this.appointmentId()).subscribe((fresh) => {
       this.appointment.set(fresh);
+      this.readBlockState(fresh);
       this.changed.emit();
+    });
+  }
+
+  /**
+   * Asks the clinic's patient blocks whether this visit's no-show blocked the account by itself. Nothing is asked
+   * unless the visit is a no-show and the clinic has patient blocking on: a clinic without it has no block to show,
+   * and a booking that is not a no-show cannot have earned one.
+   */
+  private readBlockState(appointment: DashboardAppointment): void {
+    this.autoBlocked.set(false);
+    if (appointment.status !== 'NoShow' || !this.features.isOn('patientBlock')) return;
+    this.blocksApi.state(appointment.patient.id).subscribe({
+      next: (state) => this.autoBlocked.set(state.blocked && state.source === 'AutoNoShow'),
+      // The switch can be off on the server, or the patient may not be this clinic's: either way there is no line.
+      error: () => this.autoBlocked.set(false),
     });
   }
 

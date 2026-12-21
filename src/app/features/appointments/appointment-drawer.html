@@ -215,6 +215,13 @@
         </dd>
       }
 
+      @if (a.status === 'NoShow' && autoBlocked()) {
+        <dt><mat-icon>block</mat-icon>{{ 'drawer.autoBlocked' | translate }}</dt>
+        <dd>
+          <span class="pill bad">{{ 'drawer.autoBlockedWhy' | translate }}</span>
+        </dd>
+      }
+
       @if (a.status === 'Cancelled') {
         <dt><mat-icon>cancel</mat-icon>{{ 'drawer.cancelledBy' | translate }}</dt>
         <dd>

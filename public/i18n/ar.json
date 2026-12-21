@@ -347,6 +347,8 @@
     "noShowNote": "تفاصيل إضافية (اختياري)",
     "noShowConfirmAction": "تسجيل عدم الحضور",
     "noShowWhy": "سبب عدم الحضور",
+    "autoBlocked": "اتعمل بلوك تلقائي",
+    "autoBlockedWhy": "قاعدة الغياب وصلت للحد، فالحساب اتحظر تلقائي من الحجز في العيادة.",
     "noShowReasons": {
       "Forgot": "نسي الموعد",
       "Emergency": "ظرف طارئ",

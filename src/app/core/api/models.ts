@@ -269,6 +269,8 @@ export interface ApplyTemplateRequest {
 export interface DeleteSlotsResult {
   deleted: number;
   skippedReserved: number;
+  /** Slots kept because a visit still points at them (backend #279): a slot with a visit is never deleted. */
+  skippedWithVisit: number;
 }
 
 // ---- Clinic & admin -------------------------------------------------------

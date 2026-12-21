@@ -57,6 +57,7 @@
     "dentalInstallments": false,
 
     "labOrders": false,
-    "inventory": false
+    "inventory": false,
+    "partialRefund": false
   }
 }

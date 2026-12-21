@@ -46,6 +46,20 @@ export class PaymentsApi {
     });
   }
 
+  /**
+   * Part of a desk payment going back: an amount up to what is left on the payment and what was paid for the visit, with
+   * the reason the clinic admin gives. The payment stays Paid until the parts add up to the whole.
+   */
+  partialRefund(
+    paymentId: string,
+    body: { amountEgp: number; reason: string; appointmentId?: string | null },
+  ): Observable<DashboardPayment | null> {
+    return this.http.post<DashboardPayment | null>(
+      apiUrl(`/dashboard/payments/${paymentId}/partial-refund`),
+      body,
+    );
+  }
+
   /** Cash refunds are logged with the person and the reason the desk gives (his rule), so the reason is required. */
   refund(paymentId: string, reason: string): Observable<DashboardPayment | null> {
     return this.http.post<DashboardPayment | null>(

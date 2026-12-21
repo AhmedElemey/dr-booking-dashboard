@@ -57,7 +57,6 @@
     "advances": "السلف",
     "payroll": "المراتب",
     "permissions": "أذونات الفريق",
-
     "labOrders": "طلبات المعمل",
     "inventory": "المخزون"
   },
@@ -706,7 +705,17 @@
     "correctTitle": "تصحيح طريقة الدفع",
     "correct": "تصحيح الطريقة",
     "transactionRef": "رقم العملية (اختياري)",
-    "corrected": "تم تصحيح طريقة الدفع."
+    "corrected": "تم تصحيح طريقة الدفع.",
+    "partialRefund": "استرداد جزئي",
+    "partialRefundTitle": "استرداد جزء من الدفعة",
+    "partialRefundPaid": "المدفوع للزيارة",
+    "partialRefundBefore": "المسترد قبل كده",
+    "partialRefundRemaining": "المتبقي",
+    "partialRefundAmount": "المبلغ المسترد",
+    "partialRefundTooMuch": "المبلغ أكبر من المتبقي على الدفعة.",
+    "partialRefundAction": "استرداد",
+    "partialRefunded": "تم استرداد المبلغ.",
+    "partiallyRefunded": "مسترد جزئيًا {{refunded}} من {{total}}"
   },
   "insurance": {
     "title": "شركات التأمين",
@@ -1503,7 +1512,6 @@
     "emptyMembers": "مفيش أعضاء في العيادة لسه.",
     "saved": "اتحفظ",
     "memberLabel": "عضو"
-
   },
   "plans": {
     "title": "خطة العلاج",

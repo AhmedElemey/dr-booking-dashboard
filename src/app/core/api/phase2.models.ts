@@ -126,6 +126,9 @@ export interface DashboardPayment {
   transactionRef?: string | null;
   /** Who took the money at the desk. */
   recordedByUserId?: string | null;
+  /** What the clinic has already given back of this payment, and what is left of it. */
+  refundedEgp?: number;
+  remainingEgp?: number;
 }
 
 /** What one patient owes: everything the visits charge, what was paid, and the difference. */
@@ -488,7 +491,7 @@ export interface RevenueReport {
     discountsEgp: number;
     refundsEgp: number;
   };
-  series: { period: string; expectedEgp: number; collectedEgp: number }[];
+  series: { period: string; expectedEgp: number; collectedEgp: number; refundsEgp?: number }[];
   byDoctor: { doctorId: string; name: string; expectedEgp: number; collectedEgp: number }[];
 }
 

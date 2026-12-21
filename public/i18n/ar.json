@@ -726,7 +726,7 @@
       "Pending": "قيد الانتظار",
       "Paid": "مدفوع",
       "Failed": "فشل",
-      "Refunded": "تم الاسترداد",
+      "Refunded": "مسترد",
       "Cancelled": "ملغى"
     },
     "refund": "استرداد",

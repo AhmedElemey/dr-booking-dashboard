@@ -16,6 +16,7 @@ export const BRAND = {
   "logo": "/branding/logo.svg",
   "supportPhone": "+201000000000",
   "features": {
+    "clinicReports": false,
     "mobileApp": true,
     "website": true,
     "guestBrowsing": true,
@@ -39,6 +40,7 @@ export const BRAND = {
     "reports": false,
     "liveQueue": false,
     "teamManagement": false,
+    "doctorLeave": false,
     "doctorVerification": false,
     "clinicFinance": false,
     "publicPrices": true,
@@ -46,6 +48,9 @@ export const BRAND = {
     "dentalPlans": false,
     "dentalInstallments": false,
     "labOrders": false,
-    "inventory": false
+    "inventory": false,
+    "noShowRule": false,
+    "patientBlock": false,
+    "partialRefund": false
   }
 } as const;

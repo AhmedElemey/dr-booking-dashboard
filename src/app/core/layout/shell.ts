@@ -202,6 +202,16 @@ export class Shell implements OnInit {
         feature: 'holidayCalendar',
       },
       {
+        labelKey: 'nav.doctorLeaves',
+        icon: 'event_busy',
+        group: 'schedule',
+        link: '/doctor-leaves',
+        roles: CLINIC_ROLES,
+        feature: 'doctorLeave',
+        // Every doctor's days away, and the bookings a leave runs into: the clinic admin's screen.
+        clinicAdminOnly: true,
+      },
+      {
         labelKey: 'nav.workingHours',
         icon: 'schedule',
         group: 'schedule',

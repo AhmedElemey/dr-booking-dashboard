@@ -115,15 +115,21 @@
         "reports",
         "liveQueue",
         "teamManagement",
+        "doctorLeave",
         "doctorVerification",
         "publicPrices",
         "clinicFinance",
         "dentalPlans",
         "dentalInstallments",
         "labOrders",
-        "inventory"
+        "inventory",
+        "clinicReports",
+        "noShowRule",
+        "patientBlock",
+        "partialRefund"
       ],
       "properties": {
+        "clinicReports": { "type": "boolean" },
         "mobileApp": {
           "type": "boolean"
         },
@@ -196,6 +202,9 @@
         "doctorVerification": {
           "type": "boolean"
         },
+        "doctorLeave": {
+          "type": "boolean"
+        },
         "publicPrices": {
           "type": "boolean"
         },
@@ -218,6 +227,15 @@
           "type": "boolean"
         },
         "inventory": {
+          "type": "boolean"
+        },
+        "noShowRule": {
+          "type": "boolean"
+        },
+        "partialRefund": {
+          "type": "boolean"
+        },
+        "patientBlock": {
           "type": "boolean"
         }
       }

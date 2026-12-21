@@ -21,6 +21,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { FeaturesService } from '../../core/config/features.service';
 import { ToastService } from '../../core/http/toast.service';
 import { ClinicTime } from '../../core/time/clinic-time.service';
+import { NoShowSettings } from './no-show-settings';
 
 /** Clinic info: editable by staff, read-only for doctors. */
 @Component({
@@ -38,6 +39,7 @@ import { ClinicTime } from '../../core/time/clinic-time.service';
     MatIcon,
     MatSlideToggle,
     TranslatePipe,
+    NoShowSettings,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -168,6 +170,10 @@ import { ClinicTime } from '../../core/time/clinic-time.service';
           }
         </section>
       }
+
+      @if (noShowRuleOn()) {
+        <app-no-show-settings />
+      }
     </div>
   `,
   styles: `
@@ -240,6 +246,11 @@ export class ClinicSettings {
 
   /** The dental parts this clinic opens and closes for itself: the chart today, the plan and its installments after. */
   protected readonly dentalFeatures = signal<ClinicFeature[]>([]);
+
+  /** The no-show rule is the clinic admin's, and it only exists while the console has the switch on. */
+  protected readonly noShowRuleOn = computed(
+    () => this.isClinicAdmin() && this.features.isOn('noShowRule'),
+  );
 
   protected labelOf(key: string): string {
     return `clinic.dental.${key}`;

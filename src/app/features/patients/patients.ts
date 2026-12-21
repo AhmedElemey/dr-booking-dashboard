@@ -104,6 +104,13 @@ import { PhonePipe } from '../../shared/phone.pipe';
                         [routerLink]="['/patients', p.id]"
                         >{{ p.fullName || ('patients.noName' | translate) }}</a
                       >
+                      @if (p.noShowAlert) {
+                        <span
+                          class="chip bad"
+                          [title]="'patients.noShowAlertHint' | translate: { count: p.noShowInWindow ?? 0 }"
+                          >{{ 'patients.noShowAlert' | translate: { count: p.noShowInWindow ?? 0 } }}</span
+                        >
+                      }
                     </td>
                     <td [attr.data-label]="'agenda.col.phone' | translate">
                       <span class="ltr-text">{{ p.phone | phone }}</span>
@@ -176,6 +183,17 @@ import { PhonePipe } from '../../shared/phone.pipe';
         white-space: nowrap;
         vertical-align: bottom;
       }
+    }
+    .chip.bad {
+      display: inline-block;
+      padding-block: 2px;
+      padding-inline: 8px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 500;
+      margin-inline-start: 8px;
+      background: var(--ml-cancelled-bg, #fde7e7);
+      color: var(--ml-cancelled, #b3261e);
     }
     .name {
       font-weight: 500;

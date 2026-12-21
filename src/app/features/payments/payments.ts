@@ -23,6 +23,7 @@ import { DoctorsApi } from '../../core/api/doctors.api';
 import { Doctor } from '../../core/api/models';
 import { PaymentsApi } from '../../core/api/payments.api';
 import { DashboardPayment, PatientBalance, PaymentRecordStatus } from '../../core/api/phase2.models';
+import { FeaturesService } from '../../core/config/features.service';
 import { ToastService } from '../../core/http/toast.service';
 import { LanguageService } from '../../core/i18n/language.service';
 import { localized } from '../../core/i18n/localized';
@@ -32,6 +33,11 @@ import { egp } from '../../core/util/format';
 import { ConfirmDialog, ConfirmDialogData } from '../../shared/confirm-dialog';
 import { DateField } from '../../shared/date-field';
 import { MarkPaidDialog, MarkPaidDialogData, MarkPaidDialogResult } from '../../shared/mark-paid-dialog';
+import {
+  PartialRefundDialog,
+  PartialRefundDialogData,
+  PartialRefundDialogResult,
+} from '../../shared/partial-refund-dialog';
 
 const STATUSES: PaymentRecordStatus[] = ['Pending', 'Paid', 'Failed', 'Refunded', 'Cancelled'];
 
@@ -168,6 +174,15 @@ const STATUSES: PaymentRecordStatus[] = ['Pending', 'Paid', 'Failed', 'Refunded'
                     </td>
                     <td class="num" [attr.data-label]="'payments.col.amount' | translate">
                       {{ amount(p.amountEgp) }} {{ 'common.egp' | translate }}
+                      @if (refundedOf(p) > 0) {
+                        <span class="muted partial">
+                          {{
+                            'payments.partiallyRefunded'
+                              | translate
+                                : { refunded: amount(refundedOf(p)), total: amount(p.amountEgp) }
+                          }}
+                        </span>
+                      }
                     </td>
                     <td [attr.data-label]="'agenda.col.status' | translate">
                       <span class="pill" [class]="'pill ' + tone(p.status)">{{
@@ -184,6 +199,17 @@ const STATUSES: PaymentRecordStatus[] = ['Pending', 'Paid', 'Failed', 'Refunded'
                         >
                           <mat-icon>edit</mat-icon>{{ 'payments.correct' | translate }}
                         </button>
+                        @if (partialRefundEnabled()) {
+                          <button
+                            mat-stroked-button
+                            type="button"
+                            class="danger-outline"
+                            [disabled]="busyId() === p.id || refundedOf(p) >= p.amountEgp"
+                            (click)="partialRefund(p)"
+                          >
+                            <mat-icon>exposure_minus_2</mat-icon>{{ 'payments.partialRefund' | translate }}
+                          </button>
+                        }
                         <button
                           mat-stroked-button
                           type="button"
@@ -274,6 +300,10 @@ const STATUSES: PaymentRecordStatus[] = ['Pending', 'Paid', 'Failed', 'Refunded'
     .views .active {
       --mat-button-outlined-label-text-color: #0e9f9a;
     }
+    .partial {
+      display: block;
+      font-size: 12px;
+    }
     .danger-outline {
       --mat-button-outlined-label-text-color: #b3261e;
       --mat-button-outlined-outline-color: #b3261e;
@@ -289,9 +319,15 @@ export class Payments {
   protected readonly clinicTime = inject(ClinicTime);
 
   private readonly auth = inject(AuthService);
+  private readonly features = inject(FeaturesService);
   /** A refund is the clinic admin's call: the API answers 403 to reception and to the visit's own doctor. The
    *  admin flag is the membership's, so a doctor who owns the clinic is an admin here too (#80). */
   protected readonly canRefund = computed(() => this.auth.isClinicAdmin());
+
+  /** The clinic's partial refund switch, which the console opens: while it is off the API answers FEATURE_DISABLED. */
+  protected readonly partialRefundEnabled = computed(
+    () => this.features.features()['partialRefund'] === true,
+  );
 
   protected readonly statuses = STATUSES;
   protected readonly doctors = signal<Doctor[]>([]);
@@ -399,6 +435,54 @@ export class Payments {
 
   protected tone(status: PaymentRecordStatus): string {
     return { Paid: 'ok', Pending: 'info', Failed: 'bad', Refunded: 'warn', Cancelled: '' }[status];
+  }
+
+  /** What has already gone back of this payment, whatever its status. */
+  protected refundedOf(payment: DashboardPayment): number {
+    return payment.refundedEgp ?? 0;
+  }
+
+  /**
+   * Part of a desk payment going back: the amount (at most what is left) and the reason, which is required. The payment
+   * stays paid, the visit stays paid, and the report counts the money on the day it went back.
+   */
+  protected partialRefund(payment: DashboardPayment): void {
+    const remaining = payment.remainingEgp ?? payment.amountEgp - this.refundedOf(payment);
+    this.dialog
+      .open<PartialRefundDialog, PartialRefundDialogData, PartialRefundDialogResult | null>(
+        PartialRefundDialog,
+        {
+          data: {
+            patientName: payment.patient?.fullName ?? '',
+            amountEgp: payment.amountEgp,
+            refundedEgp: this.refundedOf(payment),
+            remainingEgp: remaining,
+          },
+        },
+      )
+      .afterClosed()
+      .pipe(
+        filter((answer): answer is PartialRefundDialogResult => answer !== null && answer !== undefined),
+        switchMap((answer) => {
+          this.busyId.set(payment.id);
+          return this.api.partialRefund(payment.id, {
+            amountEgp: answer.amountEgp,
+            reason: answer.reason,
+            appointmentId: payment.appointmentId ?? null,
+          });
+        }),
+      )
+      .subscribe({
+        next: () => {
+          this.busyId.set(null);
+          this.toast.success('payments.partialRefunded');
+          this.load();
+        },
+        error: () => {
+          this.busyId.set(null);
+          this.load();
+        },
+      });
   }
 
   /** A cash refund is logged with the person and the reason, so the reason is asked for and required. */

@@ -266,6 +266,10 @@
         </section>
       </mat-tab>
     }
+
+    @if (canSeeLeaves()) {
+      <mat-tab [label]="'leaves.title' | translate">
+        <app-doctor-leaves [doctorId]="id()" />
     @if (features.isOn('doctorVerification') && !isReception()) {
       <mat-tab [label]="'verification.tab' | translate">
         <app-doctor-verification-tab [doctorId]="id()" />

@@ -34,6 +34,28 @@ export class ClinicApi {
   setDentalFeatures(features: Record<string, boolean>): Observable<ClinicFeature[]> {
     return this.http.put<ClinicFeature[]>(apiUrl('/dashboard/clinic/features'), { features });
   }
+
+  /** The clinic's no-show rule and how many patients are over it right now. Clinic admin only. */
+  noShowPolicy(): Observable<NoShowPolicy> {
+    return this.http.get<NoShowPolicy>(apiUrl('/dashboard/settings/no-show'));
+  }
+
+  /** Save the rule: limit 1..20 and window 1..24; the API keeps an audit row for each change. */
+  saveNoShowPolicy(policy: {
+    limit: number;
+    windowMonths: number;
+    autoBlock: boolean;
+  }): Observable<NoShowPolicy> {
+    return this.http.put<NoShowPolicy>(apiUrl('/dashboard/settings/no-show'), policy);
+  }
+}
+
+/** The clinic's no-show rule: how many no-shows in the window put a patient on the red list, and the automatic block. */
+export interface NoShowPolicy {
+  limit: number;
+  windowMonths: number;
+  autoBlock: boolean;
+  patientsOverLimit: number;
 }
 
 /** One switch the clinic owns: the dental parts it opens and closes for itself. */

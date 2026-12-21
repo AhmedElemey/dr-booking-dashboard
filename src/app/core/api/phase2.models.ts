@@ -126,6 +126,9 @@ export interface DashboardPayment {
   transactionRef?: string | null;
   /** Who took the money at the desk. */
   recordedByUserId?: string | null;
+  /** What the clinic has already given back of this payment, and what is left of it. */
+  refundedEgp?: number;
+  remainingEgp?: number;
 }
 
 /** What one patient owes: everything the visits charge, what was paid, and the difference. */
@@ -166,6 +169,18 @@ export interface PatientRow {
   appointmentsCount: number;
   /** Q4: how often the patient did not show up (the clinic sees this; there is no booking block). */
   noShowCount: number;
+  /** The clinic's no-show rule, sent only while its switch is on: the count inside the window and the red badge. */
+  noShowInWindow?: number | null;
+  noShowAlert?: boolean | null;
+}
+
+/** One no-show the clinic's count is made of: the day of the visit, the doctor and the desk's reason. */
+export interface PatientNoShow {
+  appointmentId: string;
+  date: string;
+  doctorName: string;
+  reason?: string | null;
+  note?: string | null;
 }
 
 export interface FamilyMember {
@@ -314,6 +329,10 @@ export interface PatientDetail {
   patient: { id: string; fullName: string | null; phone: string };
   /** Q4: how often the patient did not show up. */
   noShowCount: number;
+  /** The clinic's no-show rule, sent only while its switch is on. */
+  noShowInWindow?: number | null;
+  noShowAlert?: boolean | null;
+  noShowsInWindow?: PatientNoShow[] | null;
   familyMembers: FamilyMember[];
   medicalInfo: MedicalInfo | null;
   appointments: PatientAppointment[];
@@ -488,7 +507,7 @@ export interface RevenueReport {
     discountsEgp: number;
     refundsEgp: number;
   };
-  series: { period: string; expectedEgp: number; collectedEgp: number }[];
+  series: { period: string; expectedEgp: number; collectedEgp: number; refundsEgp?: number }[];
   byDoctor: { doctorId: string; name: string; expectedEgp: number; collectedEgp: number }[];
 }
 

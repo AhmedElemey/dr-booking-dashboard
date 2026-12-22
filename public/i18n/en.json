@@ -1739,5 +1739,8 @@
       "approved": "Approved",
       "rejected": "Refused"
     }
+  },
+  "whatsapp": {
+    "remind": "WhatsApp reminder"
   }
 }

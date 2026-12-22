@@ -24,6 +24,11 @@
         @if (a.patient.phone) {
           <a class="ltr-text" [href]="'tel:' + (a.patient.phone | phone)">{{ a.patient.phone | phone }}</a>
         }
+        @if (reminder(a); as href) {
+          <a class="wa-reminder" [href]="href" target="_blank" rel="noopener">
+            <mat-icon aria-hidden="true">chat</mat-icon>{{ 'whatsapp.remind' | translate }}
+          </a>
+        }
       </dd>
 
       @if (features.isOn('familyAccounts') && a.familyMember; as m) {

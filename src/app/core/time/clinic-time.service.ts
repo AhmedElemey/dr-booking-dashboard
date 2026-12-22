@@ -2,6 +2,7 @@ import { Injectable, inject, signal } from '@angular/core';
 import { Observable, catchError, map, of, tap } from 'rxjs';
 
 import { ClinicApi } from '../api/clinic.api';
+import { Clinic } from '../api/models';
 import { LanguageService } from '../i18n/language.service';
 import { Clock } from './clock';
 import {
@@ -27,10 +28,16 @@ export class ClinicTime {
 
   readonly timezone = signal(DEFAULT_CLINIC_TZ);
 
+  /** The clinic itself, from the same answer: the reminder needs its name and its address (F1.2). */
+  readonly clinic = signal<Clinic | null>(null);
+
   /** Loads the clinic's timezone; keeps the default if the user has no clinic (admin). */
   load(): Observable<string> {
     return this.clinicApi.get().pipe(
-      tap((clinic) => this.timezone.set(clinic.timezone || DEFAULT_CLINIC_TZ)),
+      tap((clinic) => {
+        this.clinic.set(clinic);
+        this.timezone.set(clinic.timezone || DEFAULT_CLINIC_TZ);
+      }),
       map((clinic) => clinic.timezone),
       catchError(() => of(this.timezone())),
     );

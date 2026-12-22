@@ -209,6 +209,19 @@
                 </td>
                 <td [attr.data-label]="'agenda.col.phone' | translate">
                   <span class="ltr-text">{{ a.patient.phone | phone }}</span>
+                  @if (reminder(a); as href) {
+                    <a
+                      class="wa-reminder"
+                      [href]="href"
+                      target="_blank"
+                      rel="noopener"
+                      [attr.aria-label]="'whatsapp.remind' | translate"
+                      [title]="'whatsapp.remind' | translate"
+                      (click)="$event.stopPropagation()"
+                    >
+                      <mat-icon aria-hidden="true">chat</mat-icon>
+                    </a>
+                  }
                 </td>
                 <td [attr.data-label]="'agenda.col.doctor' | translate">
                   <span dir="auto">

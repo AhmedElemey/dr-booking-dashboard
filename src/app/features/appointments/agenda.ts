@@ -1,3 +1,5 @@
+import { DateTime } from 'luxon';
+
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
@@ -25,6 +27,7 @@ import { dateTimeToKey, keyToDateTime } from '../../shared/date-key';
 import { StatusChip } from '../../shared/status-chip';
 import { PhonePipe } from '../../shared/phone.pipe';
 import { AppointmentDrawer } from './appointment-drawer';
+import { reminderHref as buildReminderHref } from './whatsapp-reminder';
 
 export const AGENDA_REFRESH_MS = 60_000;
 
@@ -113,6 +116,15 @@ export class Agenda {
   private readonly languages = inject(LanguageService);
   private readonly auth = inject(AuthService);
   protected readonly clinicTime = inject(ClinicTime);
+
+  /**
+   * The WhatsApp reminder for a row, or '' when there is none: the visit is not still ahead, the clinic is not loaded
+   * yet, or the payload carries no number (the API answers '' to a caller without patients.phone).
+   */
+  protected reminder(a: DashboardAppointment): string {
+    const clinic = this.clinicTime.clinic();
+    return clinic ? buildReminderHref(a, clinic, DateTime.fromMillis(this.clinicTime.now())) : '';
+  }
 
   protected readonly statuses = STATUSES;
 

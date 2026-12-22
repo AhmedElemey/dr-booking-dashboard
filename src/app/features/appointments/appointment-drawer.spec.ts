@@ -9,6 +9,7 @@ import { CurrentUser, DashboardAppointment } from '../../core/api/models';
 import { AuthService } from '../../core/auth/auth.service';
 import { FeaturesService } from '../../core/config/features.service';
 import { API_ROOT } from '../../core/config/api-url';
+import { ClinicTime } from '../../core/time/clinic-time.service';
 import { AppointmentDrawer } from './appointment-drawer';
 
 const clinicAdmin: CurrentUser = {
@@ -396,4 +397,41 @@ describe('AppointmentDrawer', () => {
     const line = el.querySelector('.family')!;
     expect(line.textContent).toContain('\u2066+201012345678\u2069');
   });
+// F1.2: the same reminder the agenda row carries, on the visit the drawer is open on.
+describe('AppointmentDrawer — the WhatsApp reminder', () => {
+  const clinic = {
+    id: 'c1',
+    nameAr: 'عيادة النور',
+    nameEn: 'El Nour Clinic',
+    addressAr: '١٢ شارع الجيش',
+    addressEn: '12 El Geish St',
+    timezone: 'Africa/Cairo',
+  };
+
+  it('shows the action for a visit still ahead', async () => {
+    const { fixture, el } = await open(
+      '2026-11-02T08:00:00',
+      appointment({ startsAt: '2026-11-02T12:00:00Z', endsAt: '2026-11-02T12:30:00Z' }),
+    );
+    TestBed.inject(ClinicTime).clinic.set(clinic as never);
+    fixture.detectChanges();
+
+    const link = el.querySelector<HTMLAnchorElement>('a.wa-reminder');
+    expect(link).not.toBeNull();
+    expect(link!.getAttribute('href')).toContain('https://wa.me/201001234567?text=');
+  });
+
+  it('shows nothing on a visit that is not still ahead, and nothing without a number', async () => {
+    const cancelled = await open('2026-11-02T08:00:00', appointment({ status: 'Cancelled', startsAt: '2026-11-02T12:00:00Z' }));
+    TestBed.inject(ClinicTime).clinic.set(clinic as never);
+    cancelled.fixture.detectChanges();
+    expect(cancelled.el.querySelector('a.wa-reminder')).toBeNull();
+
+    TestBed.resetTestingModule();
+    const noNumber = await open('2026-11-02T08:00:00', appointment({ patient: { id: 'p1', fullName: 'Ahmed', phone: '' } }));
+    TestBed.inject(ClinicTime).clinic.set(clinic as never);
+    noNumber.fixture.detectChanges();
+    expect(noNumber.el.querySelector('a.wa-reminder')).toBeNull();
+  });
+});
 });

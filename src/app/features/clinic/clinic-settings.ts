@@ -22,6 +22,7 @@ import { FeaturesService } from '../../core/config/features.service';
 import { ToastService } from '../../core/http/toast.service';
 import { ClinicTime } from '../../core/time/clinic-time.service';
 import { NoShowSettings } from './no-show-settings';
+import { PlanDiscountSettings } from './plan-discount-settings';
 
 /** Clinic info: editable by staff, read-only for doctors. */
 @Component({
@@ -40,6 +41,7 @@ import { NoShowSettings } from './no-show-settings';
     MatSlideToggle,
     TranslatePipe,
     NoShowSettings,
+    PlanDiscountSettings,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -174,6 +176,10 @@ import { NoShowSettings } from './no-show-settings';
       @if (noShowRuleOn()) {
         <app-no-show-settings />
       }
+
+      @if (planDiscountOn()) {
+        <app-plan-discount-settings />
+      }
     </div>
   `,
   styles: `
@@ -250,6 +256,11 @@ export class ClinicSettings {
   /** The no-show rule is the clinic admin's, and it only exists while the console has the switch on. */
   protected readonly noShowRuleOn = computed(
     () => this.isClinicAdmin() && this.features.isOn('noShowRule'),
+  );
+
+  /** The cap on plan discounts is the clinic admin's, and it only exists while the switch is on. */
+  protected readonly planDiscountOn = computed(
+    () => this.isClinicAdmin() && this.features.isOn('treatmentPlanDiscount'),
   );
 
   protected labelOf(key: string): string {

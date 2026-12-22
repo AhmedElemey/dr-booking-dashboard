@@ -121,6 +121,7 @@
         "clinicFinance",
         "dentalPlans",
         "dentalInstallments",
+        "treatmentPlanDiscount",
         "labOrders",
         "inventory",
         "clinicReports",
@@ -227,6 +228,9 @@
           "type": "boolean"
         },
         "inventory": {
+          "type": "boolean"
+        },
+        "treatmentPlanDiscount": {
           "type": "boolean"
         },
         "noShowRule": {

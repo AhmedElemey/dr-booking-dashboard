@@ -1,37 +1,49 @@
 import ar from '../../../../public/i18n/ar.json';
 import en from '../../../../public/i18n/en.json';
+import { flatten } from '../../../testing/test-providers';
 
-/**
- * The dashboard's two translation files, checked for the keys the screens ask for by name. A key that
- * is only in one file, or missing from both, reads as the raw key on screen (Ahmed, Dec 22, 2026).
- */
-describe('the translation files', () => {
-  const files = { ar, en } as const;
-
-  /** Every dotted key of a translation file. */
-  function keys(value: unknown, prefix = ''): string[] {
-    if (typeof value !== 'object' || value === null) return [prefix];
-    return Object.entries(value as Record<string, unknown>).flatMap(([k, v]) =>
-      keys(v, prefix ? `${prefix}.${k}` : k),
-    );
-  }
-
-  it('carry the same keys in both languages', () => {
-    const inAr = new Set(keys(ar));
-    const inEn = new Set(keys(en));
-    expect([...inAr].filter((k) => !inEn.has(k))).toEqual([]);
-    expect([...inEn].filter((k) => !inAr.has(k))).toEqual([]);
+describe('translation files', () => {
+  it('have exactly the same keys in Arabic and English', () => {
+    const arKeys = flatten(ar).sort();
+    const enKeys = flatten(en).sort();
+    expect(arKeys).toEqual(enKeys);
   });
 
+  it('have no empty strings', () => {
+    const empty = (obj: object): string[] =>
+      Object.entries(obj).flatMap(([k, v]) =>
+        typeof v === 'object' ? empty(v).map((p) => `${k}.${p}`) : v === '' ? [k] : [],
+      );
+    expect(empty(ar)).toEqual([]);
+    expect(empty(en)).toEqual([]);
+  });
+
+  it('use the same interpolation placeholders in both languages', () => {
+    const placeholders = (s: string) => [...s.matchAll(/{{\s*(\w+)\s*}}/g)].map((m) => m[1]).sort();
+    const arFlat = Object.fromEntries(flatten(ar).map((k) => [k, k]));
+    const get = (obj: object, path: string) =>
+      path.split('.').reduce<unknown>((o, p) => (o as Record<string, unknown>)[p], obj) as string;
+    for (const key of Object.keys(arFlat)) {
+      expect(placeholders(get(ar, key)), key).toEqual(placeholders(get(en, key)));
+    }
+  });
+
+  // The keys this round added, by name: a missing one reads as the raw key on screen.
   it('has the keys this round added', () => {
-    expect(files.ar.plans.empty.trim()).not.toBe('');
-    expect(files.en.plans.empty.trim()).not.toBe('');
-    expect(files.ar.common.unauthorized).toBe('غير مصرح');
-    expect(files.en.common.unauthorized).toBe('Not authorized');
+    const flat = Object.fromEntries(flatten(ar).map((k) => [k, k]));
+    expect(flat['plans.empty']).toBe('plans.empty');
+    expect(flat['common.unauthorized']).toBe('common.unauthorized');
+    const value = (obj: object, path: string) =>
+      path.split('.').reduce<unknown>((o, p) => (o as Record<string, unknown>)[p], obj) as string;
+    expect(value(ar, 'common.unauthorized')).toBe('غير مصرح');
+    expect(value(en, 'common.unauthorized')).toBe('Not authorized');
+    expect(value(ar, 'plans.empty').trim()).not.toBe('');
   });
 
   it('calls the payroll screen «المرتبات»', () => {
-    expect(files.ar.nav.payroll).toBe('المرتبات');
-    expect(files.en.nav.payroll).toBe('Payroll');
+    const value = (obj: object, path: string) =>
+      path.split('.').reduce<unknown>((o, p) => (o as Record<string, unknown>)[p], obj) as string;
+    expect(value(ar, 'nav.payroll')).toBe('المرتبات');
+    expect(value(en, 'nav.payroll')).toBe('Payroll');
   });
 });

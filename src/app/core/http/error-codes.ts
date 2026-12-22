@@ -11,6 +11,10 @@ export const KNOWN_ERROR_CODES = [
   'FORBIDDEN',
   'NOT_FOUND',
   'SLOT_TAKEN',
+  // A past slot and a slot of another doctor are refusals the desk can act on, so they get their own words
+  // instead of the generic UNKNOWN one.
+  'SLOT_IN_PAST',
+  'SLOT_OTHER_DOCTOR',
   'SLOT_UNAVAILABLE',
   'SLOT_RESERVED',
   // A slot with a visit on it is never deleted (#279); the desk is told why, not just that it failed.

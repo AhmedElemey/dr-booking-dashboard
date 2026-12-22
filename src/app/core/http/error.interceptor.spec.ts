@@ -40,6 +40,8 @@ describe('errorInterceptor', () => {
 
   it.each([
     ['SLOT_TAKEN', 409],
+    ['SLOT_IN_PAST', 409],
+    ['SLOT_OTHER_DOCTOR', 409],
     ['SLOT_HAS_VISIT', 409],
     ['PLAN_HAS_PAYMENTS', 409],
     ['INSTALLMENT_HAS_PAYMENTS', 409],

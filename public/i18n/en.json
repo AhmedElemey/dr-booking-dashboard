@@ -183,6 +183,8 @@
     "PAYMENT_NOT_ALLOWED": "Payment is not possible for this appointment (it must be confirmed, upcoming, unpaid and have a price).",
     "PLAN_HAS_PAYMENTS": "Money is recorded against this plan, so it cannot be deleted. Cancel the plan instead; a recorded payment is cancelled, never deleted.",
     "INSTALLMENT_HAS_PAYMENTS": "Money is recorded against this installment, so it cannot be removed. Cancel the payment instead; a recorded payment is cancelled, never deleted.",
+    "PLAN_HAS_ALLOCATIONS": "A recorded payment is allocated to this plan, so it cannot be deleted. Money that touched the plan is never deleted.",
+    "INSTALLMENT_HAS_ALLOCATIONS": "A recorded payment is allocated to this installment, so it cannot be removed. Money that touched the plan is never deleted.",
     "VIDEO_NOT_OPEN": "The video room is not open yet. It opens 15 minutes before the visit and closes 30 minutes after it ends.",
     "ALREADY_WAITING": "This patient is already on the waiting list for that day.",
     "PROVIDER_ERROR": "The payment or messaging provider did not respond. Please try again in a moment."

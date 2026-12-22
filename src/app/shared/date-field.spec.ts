@@ -30,6 +30,20 @@ describe('date key helpers', () => {
   });
 });
 
+@Component({
+  imports: [DateField, FormsModule],
+  template: `<app-date-field
+    label="Date"
+    [ngModel]="value()"
+    (ngModelChange)="value.set($event)"
+    [error]="error()"
+  />`,
+})
+class CrossFieldHost {
+  readonly value = signal('2026-11-17');
+  readonly error = signal<string | null>(null);
+}
+
 describe('DateField', () => {
   it('shows a key day-first and writes keys back', async () => {
     TestBed.configureTestingModule({ imports: [Host], providers: [provideTestTranslations('en')] });
@@ -52,5 +66,32 @@ describe('DateField', () => {
     const adapter = TestBed.inject(DateAdapter) as DateAdapter<DateTime>;
     const date = DateTime.fromISO('2026-11-17');
     expect(adapter.format(date, 'dd/MM/yyyy')).toBe('17/11/2026');
+  });
+  it('shows a cross-field error even when the date itself is valid', async () => {
+    TestBed.configureTestingModule({
+      imports: [CrossFieldHost],
+      providers: [provideTestTranslations('en')],
+    });
+    const fixture = TestBed.createComponent(CrossFieldHost);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const errorText = () =>
+      fixture.nativeElement.querySelector('.field-error')?.textContent?.trim() ?? null;
+    expect(errorText()).toBeNull();
+
+    // A coupon whose end is before its start: the date is a valid date, the pair is not.
+    fixture.componentInstance.error.set('The end date cannot be before the start date.');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(errorText()).toBe('The end date cannot be before the start date.');
+
+    fixture.componentInstance.error.set(null);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(errorText()).toBeNull();
   });
 });

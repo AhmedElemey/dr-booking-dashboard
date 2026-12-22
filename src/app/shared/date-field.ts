@@ -22,6 +22,9 @@ import { dateTimeToKey, keyToDateTime } from './date-key';
     :host {
       display: contents;
     }
+    .field-error {
+      color: var(--mat-sys-error);
+    }
   `,
   template: `
     <mat-form-field appearance="outline" [subscriptSizing]="subscriptSizing()">
@@ -38,17 +41,20 @@ import { dateTimeToKey, keyToDateTime } from './date-key';
       />
       <mat-datepicker-toggle matIconSuffix [for]="picker" />
       <mat-datepicker #picker (closed)="touched()" />
+      <!-- The field owns the input, so the input is not a form control of its own and Material's
+           error slot never opens. The message sits in the field's subscript area instead, where it
+           is read out and where it does not disturb the row the field sits in (Ahmed, Dec 22, 2026). -->
       @if (error()) {
-        <mat-error>{{ error() }}</mat-error>
+        <mat-hint class="field-error" role="alert">{{ error() }}</mat-hint>
       } @else if (control?.hasError('required')) {
-        <mat-error>{{ 'validation.required' | translate }}</mat-error>
+        <mat-hint class="field-error" role="alert">{{ 'validation.required' | translate }}</mat-hint>
       }
     </mat-form-field>
   `,
 })
 export class DateField implements ControlValueAccessor {
   readonly label = input.required<string>();
-  /** Extra error text (for example a cross-field rule); shown while the control is invalid. */
+  /** Extra error text (for example a cross-field rule); shown as soon as it is set. */
   readonly error = input<string | null>(null);
   readonly subscriptSizing = input<SubscriptSizing>('fixed');
 
@@ -65,6 +71,12 @@ export class DateField implements ControlValueAccessor {
   protected readonly matcher: ErrorStateMatcher = {
     isErrorState: () => {
       const control = this.ngControl?.control;
+      // A cross-field rule (a coupon whose end is before its start) is an error this control cannot
+      // see, so the message the caller passes shows even when the field is valid on its own
+      // (Ahmed, Dec 22, 2026).
+      if (this.error()) {
+        return true;
+      }
       return !!control && control.invalid && (control.touched || control.dirty);
     },
   };

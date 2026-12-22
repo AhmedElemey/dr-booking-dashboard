@@ -768,7 +768,8 @@
     "partialRefundTooMuch": "The amount is more than what is left on this payment.",
     "partialRefundAction": "Refund",
     "partialRefunded": "The amount was refunded.",
-    "partiallyRefunded": "Partly refunded {{refunded}} of {{total}}"
+    "partiallyRefunded": "Partly refunded {{refunded}} of {{total}}",
+    "noDoctor": "No doctor"
   },
   "insurance": {
     "title": "Insurance providers",
@@ -1190,11 +1191,13 @@
       "discountsEgp": "Discounts",
       "refundsEgp": "Refunds",
       "instaPayEgp": "InstaPay",
-      "walletEgp": "Wallet"
+      "walletEgp": "Wallet",
+      "planShare": "includes plans: {{amount}}"
     },
     "bookingsChart": "Bookings per period: booked, completed and cancelled",
     "revenueChart": "Revenue per period: expected and collected, in EGP",
     "byDoctor": "By doctor",
+    "noDoctor": "No doctor",
     "byService": "By service",
     "bySource": "Booked by",
     "source": {

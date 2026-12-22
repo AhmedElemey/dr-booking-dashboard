@@ -768,7 +768,8 @@
     "partialRefundTooMuch": "المبلغ أكبر من المتبقي على الدفعة.",
     "partialRefundAction": "استرداد",
     "partialRefunded": "تم استرداد المبلغ.",
-    "partiallyRefunded": "مسترد جزئيًا {{refunded}} من {{total}}"
+    "partiallyRefunded": "مسترد جزئيًا {{refunded}} من {{total}}",
+    "noDoctor": "بدون طبيب"
   },
   "insurance": {
     "title": "شركات التأمين",
@@ -1190,11 +1191,13 @@
       "discountsEgp": "الخصومات",
       "refundsEgp": "المستردّ",
       "instaPayEgp": "إنستاباي",
-      "walletEgp": "محفظة"
+      "walletEgp": "محفظة",
+      "planShare": "منها خطط: {{amount}}"
     },
     "bookingsChart": "الحجوزات في كل فترة: المحجوز والمكتمل والملغى",
     "revenueChart": "الإيرادات في كل فترة: المتوقع والمحصّل بالجنيه",
     "byDoctor": "حسب الطبيب",
+    "noDoctor": "بدون طبيب",
     "byService": "حسب الخدمة",
     "bySource": "تم الحجز بواسطة",
     "source": {

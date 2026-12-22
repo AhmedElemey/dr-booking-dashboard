@@ -61,6 +61,67 @@ describe('Reports', () => {
     h.backend.expectNone((r) => r.url.endsWith('/dashboard/reports/revenue'));
   });
 
+  it('adds the plan instalments into the way the money came in, so the cards reach the collected figure', async () => {
+    const withPlans = {
+      series: [],
+      totals: {
+        expectedEgp: 0,
+        collectedEgp: 2600,
+        onlineEgp: 0,
+        cashEgp: 1600,
+        instaPayEgp: 0,
+        walletEgp: 0,
+        discountsEgp: 0,
+        refundsEgp: 0,
+        planCashEgp: 1000,
+        planInstaPayEgp: 0,
+        planWalletEgp: 0,
+      },
+      byDoctor: [],
+    };
+    const h = setupPage(Reports, { role: 'ClinicStaff', isClinicAdmin: true, lang: 'ar' });
+    h.fixture.detectChanges();
+    flushDoctors(h.backend);
+    pendingGet(h.backend, '/dashboard/reports/bookings').flush(bookings);
+    pendingGet(h.backend, '/dashboard/reports/revenue').flush(withPlans);
+    await h.settle();
+
+    const cards = [...h.el.querySelectorAll('.kpi')].map((k) => ({
+      label: k.querySelector('.l')!.textContent!.trim(),
+      value: k.querySelector('.v')!.textContent!.replace(/\s+/g, ' ').trim(),
+      note: k.querySelector('.note')?.textContent?.replace(/\s+/g, ' ').trim() ?? null,
+    }));
+    const card = (label: string) => cards.find((c) => c.label === label)!;
+
+    // Cash reads the visits' cash plus the plan cash, and the plan part is named under it.
+    expect(card('نقدًا').value).toContain('2,600');
+    expect(card('نقدًا').note).toContain('1,000');
+    // The ways in add up to what was collected.
+    const waysIn = ['إلكتروني', 'نقدًا', 'إنستاباي', 'محفظة'].map((l) => Number(card(l).value.replace(/[^0-9.]/g, '')));
+    expect(waysIn.reduce((a, b) => a + b, 0)).toBe(2600);
+  });
+
+  it('names the money that belongs to no doctor, so the table still adds up', async () => {
+    const withUnattributed = {
+      series: [],
+      totals: { expectedEgp: 0, collectedEgp: 900, onlineEgp: 0, cashEgp: 900, instaPayEgp: 0, walletEgp: 0, discountsEgp: 0, refundsEgp: 0 },
+      byDoctor: [
+        { doctorId: 'd1', name: 'Dr. Sara', expectedEgp: 0, collectedEgp: 200 },
+        { doctorId: null, name: null, expectedEgp: 0, collectedEgp: 700 },
+      ],
+    };
+    const h = setupPage(Reports, { role: 'ClinicStaff', isClinicAdmin: true, lang: 'ar' });
+    h.fixture.detectChanges();
+    flushDoctors(h.backend);
+    pendingGet(h.backend, '/dashboard/reports/bookings').flush(bookings);
+    pendingGet(h.backend, '/dashboard/reports/revenue').flush(withUnattributed);
+    await h.settle();
+
+    const rows = internals(h.fixture)['revenueByDoctor']() as { name: string; values: number[] }[];
+    expect(rows.map((r) => r.name)).toEqual(['Dr. Sara', 'بدون طبيب']);
+    expect(rows.reduce((sum, r) => sum + r.values[1], 0)).toBe(900);
+  });
+
   it('reloads when the grouping changes', async () => {
     const h = await open();
     internals(h.fixture)['groupBy'].set('Week');

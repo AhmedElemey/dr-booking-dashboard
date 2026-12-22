@@ -4,7 +4,7 @@ import { ErrorStateMatcher } from '@angular/material/core';
 import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatFormFieldModule, SubscriptSizing } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
-import { TranslatePipe } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { DateTime } from 'luxon';
 
 import { dateTimeToKey, keyToDateTime } from './date-key';
@@ -43,11 +43,10 @@ import { dateTimeToKey, keyToDateTime } from './date-key';
       <mat-datepicker #picker (closed)="touched()" />
       <!-- The field owns the input, so the input is not a form control of its own and Material's
            error slot never opens. The message sits in the field's subscript area instead, where it
-           is read out and where it does not disturb the row the field sits in (Ahmed, Dec 22, 2026). -->
-      @if (error()) {
-        <mat-hint class="field-error" role="alert">{{ error() }}</mat-hint>
-      } @else if (control?.hasError('required')) {
-        <mat-hint class="field-error" role="alert">{{ 'validation.required' | translate }}</mat-hint>
+           is read out and where it does not disturb the row the field sits in (Ahmed, Dec 22, 2026).
+           It waits for the field to be touched or edited, like every other error on a form. -->
+      @if (message(); as text) {
+        <mat-hint class="field-error" role="alert">{{ text }}</mat-hint>
       }
     </mat-form-field>
   `,
@@ -60,6 +59,7 @@ export class DateField implements ControlValueAccessor {
 
   protected readonly date = signal<DateTime | null>(null);
   protected readonly disabled = signal(false);
+  private readonly translate = inject(TranslateService);
   private readonly ngControl = inject(NgControl, { optional: true, self: true });
   protected get control() {
     return this.ngControl?.control ?? null;
@@ -71,15 +71,32 @@ export class DateField implements ControlValueAccessor {
   protected readonly matcher: ErrorStateMatcher = {
     isErrorState: () => {
       const control = this.ngControl?.control;
-      // A cross-field rule (a coupon whose end is before its start) is an error this control cannot
-      // see, so the message the caller passes shows even when the field is valid on its own
-      // (Ahmed, Dec 22, 2026).
-      if (this.error()) {
-        return true;
-      }
-      return !!control && control.invalid && (control.touched || control.dirty);
+      return !!control && this.waits(control) && (control.invalid || !!this.error());
     },
   };
+
+  /**
+   * The message under the field: the caller's cross-field error first — a coupon whose end is before its start is an
+   * error this control cannot see, so it shows even when the date itself is valid — then a missing value. Neither shows
+   * until the field has been touched or edited, the way the rest of the form's errors behave (Ahmed, Dec 22, 2026).
+   */
+  // A method, not a computed: touched and dirty are plain properties on the control, so a computed would cache the
+  // first answer and never let the field start complaining.
+  protected message(): string | null {
+    const control = this.control;
+    if (!control || !this.waits(control)) {
+      return null;
+    }
+    if (this.error()) {
+      return this.error();
+    }
+    return control.hasError('required') ? this.translate.instant('validation.required') : null;
+  }
+
+  /** Touched or edited: the point from which a field is allowed to complain. */
+  private waits(control: { touched: boolean; dirty: boolean }): boolean {
+    return control.touched || control.dirty;
+  }
 
   constructor() {
     if (this.ngControl) this.ngControl.valueAccessor = this;

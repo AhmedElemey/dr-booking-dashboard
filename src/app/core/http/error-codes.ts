@@ -36,6 +36,10 @@ export const KNOWN_ERROR_CODES = [
   // payment is cancelled and never deleted.
   'PLAN_HAS_PAYMENTS',
   'INSTALLMENT_HAS_PAYMENTS',
+  // A desk payment allocated to a plan or an installment keeps it too: the allocation would go with the plan's
+  // installments, so the desk is told the amount is recorded, not just that the delete failed.
+  'PLAN_HAS_ALLOCATIONS',
+  'INSTALLMENT_HAS_ALLOCATIONS',
   'VIDEO_NOT_OPEN',
   'ALREADY_WAITING',
   'PROVIDER_ERROR',

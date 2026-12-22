@@ -1,0 +1,51 @@
+import { answer, setupPage } from '../../../testing/phase2';
+import { ClinicLinkCard } from './clinic-link-card';
+
+const link = { url: 'https://drbooking.test/c/noor', slug: 'noor' };
+
+async function open(on: boolean) {
+  const h = setupPage(ClinicLinkCard, { role: 'ClinicStaff' });
+  h.features.features.update((f) => ({ ...f, clinicQrCode: on }));
+  h.fixture.detectChanges();
+  if (on) answer(h.backend, 'GET', '/dashboard/clinic/link', link);
+  await h.settle();
+  return h;
+}
+
+describe('the clinic link card', () => {
+  it('shows the clinic its link when the switch is on', async () => {
+    const h = await open(true);
+
+    expect(h.el.textContent).toContain('https://drbooking.test/c/noor');
+    expect(h.el.textContent).toContain('Download the QR');
+  });
+
+  it('is absent when the switch is off', async () => {
+    const h = await open(false);
+
+    expect(h.el.textContent).not.toContain('https://drbooking.test/c/noor');
+    expect(h.el.textContent).not.toContain('Download the QR');
+  });
+
+  it('says the domain is not set instead of printing a dead link', async () => {
+    const h = setupPage(ClinicLinkCard, { role: 'ClinicStaff' });
+    h.features.features.update((f) => ({ ...f, clinicQrCode: true }));
+    h.fixture.detectChanges();
+    h.backend.expectOne((r) => r.url.endsWith('/dashboard/clinic/link')).flush(
+      { code: 'WEBSITE_DOMAIN_NOT_SET' },
+      { status: 409, statusText: 'Conflict' },
+    );
+    await h.settle();
+
+    expect(h.el.textContent).toContain('not set for this deployment yet');
+  });
+
+  it('copies the link to the clipboard', async () => {
+    const h = await open(true);
+    const writeText = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue();
+
+    await h.fixture.componentInstance['copy']();
+
+    expect(writeText).toHaveBeenCalledWith('https://drbooking.test/c/noor');
+  });
+});

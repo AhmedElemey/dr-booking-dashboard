@@ -110,6 +110,7 @@
         "workingHoursTemplates",
         "patientRecords",
         "reviews",
+        "clinicQrCode",
         "promotions",
         "recallCampaigns",
         "reports",
@@ -184,6 +185,9 @@
           "type": "boolean"
         },
         "reviews": {
+          "type": "boolean"
+        },
+        "clinicQrCode": {
           "type": "boolean"
         },
         "promotions": {

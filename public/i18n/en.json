@@ -1802,6 +1802,16 @@
       "rejected": "Refused"
     }
   },
+  "qr": {
+    "title": "Clinic link and QR",
+    "hint": "This is the link a patient opens, and the code you print for the clinic's door.",
+    "copy": "Copy the link",
+    "copied": "Link copied.",
+    "download": "Download the QR",
+    "print": "Print the QR",
+    "printTitle": "Scan the code and book with us",
+    "domainMissing": "The website's domain is not set for this deployment yet, so there is no link to print."
+  },
   "whatsapp": {
     "remind": "WhatsApp reminder"
   }

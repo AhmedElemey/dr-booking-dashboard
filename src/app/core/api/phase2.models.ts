@@ -508,9 +508,29 @@ export interface RevenueReport {
     walletEgp: number;
     discountsEgp: number;
     refundsEgp: number;
+    /** Treatment-plan instalments, kept apart from the visits' money: they are the same three ways in. */
+    planCashEgp?: number;
+    planInstaPayEgp?: number;
+    planWalletEgp?: number;
   };
-  series: { period: string; expectedEgp: number; collectedEgp: number; refundsEgp?: number }[];
-  byDoctor: { doctorId: string; name: string; expectedEgp: number; collectedEgp: number }[];
+  series: {
+    period: string;
+    expectedEgp: number;
+    collectedEgp: number;
+    refundsEgp?: number;
+    planCashEgp?: number;
+    planInstaPayEgp?: number;
+    planWalletEgp?: number;
+  }[];
+  byDoctor: {
+    doctorId: string;
+    name: string;
+    expectedEgp: number;
+    collectedEgp: number;
+    planCashEgp?: number;
+    planInstaPayEgp?: number;
+    planWalletEgp?: number;
+  }[];
 }
 
 // ---- messages ----

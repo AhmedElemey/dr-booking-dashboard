@@ -167,6 +167,9 @@ export function ratePercent(rate: number): number {
               <div class="kpi">
                 <span class="v num" [class.good]="k.key === 'collectedEgp'">{{ k.text }}</span>
                 <span class="l">{{ 'reports.kpi.' + k.key | translate }}</span>
+                @if (k.note) {
+                  <span class="note">{{ k.note }}</span>
+                }
               </div>
             }
           </div>
@@ -228,6 +231,10 @@ export function ratePercent(rate: number): number {
       }
       .l {
         font-size: 13px;
+        color: var(--mat-sys-on-surface-variant);
+      }
+      .note {
+        font-size: 12px;
         color: var(--mat-sys-on-surface-variant);
       }
     }
@@ -352,25 +359,42 @@ export class Reports {
       values: [d.expectedEgp, d.collectedEgp],
     })),
   );
+  /**
+   * The cards, in the order the report reads them. Cash, InstaPay and wallet are the visits' money plus the treatment
+   * plans' instalments, so the four ways in add up to «المحصّل» instead of leaving the plan money in a line of its own
+   * (Ahmed, Dec 22, 2026). The plan part is named under the number, so it is never read as cash the clinic holds.
+   */
   protected readonly revenueKpis = computed(() => {
     const totals = this.revenue()?.totals;
     if (!totals) return [];
-    const keys = [
-      'expectedEgp',
-      'collectedEgp',
-      'onlineEgp',
-      'cashEgp',
+    const planShare = (plan: number) =>
+      plan > 0
+        ? this.translate.instant('reports.kpi.planShare', { amount: egp(plan) })
+        : null;
+    return [
+      { key: 'expectedEgp', text: this.cardMoney(totals.expectedEgp), note: null },
+      { key: 'collectedEgp', text: this.cardMoney(totals.collectedEgp), note: null },
+      { key: 'onlineEgp', text: this.cardMoney(totals.onlineEgp), note: null },
+      {
+        key: 'cashEgp',
+        text: this.cardMoney(totals.cashEgp + (totals.planCashEgp ?? 0)),
+        note: planShare(totals.planCashEgp ?? 0),
+      },
       // Ahmed, Dec 19, 2026: the revenue report shows InstaPay and wallet beside cash and online, so a clinic that takes
       // them reads what came in each way instead of one "collected" number.
-      'instaPayEgp',
-      'walletEgp',
-      'discountsEgp',
-      'refundsEgp',
-    ] as const;
-    return keys.map((key) => ({
-      key,
-      text: `${egp(totals[key])} ${this.t('common.egp')}`,
-    }));
+      {
+        key: 'instaPayEgp',
+        text: this.cardMoney(totals.instaPayEgp + (totals.planInstaPayEgp ?? 0)),
+        note: planShare(totals.planInstaPayEgp ?? 0),
+      },
+      {
+        key: 'walletEgp',
+        text: this.cardMoney(totals.walletEgp + (totals.planWalletEgp ?? 0)),
+        note: planShare(totals.planWalletEgp ?? 0),
+      },
+      { key: 'discountsEgp', text: this.cardMoney(totals.discountsEgp), note: null },
+      { key: 'refundsEgp', text: this.cardMoney(totals.refundsEgp), note: null },
+    ];
   });
 
   constructor() {
@@ -390,6 +414,11 @@ export class Reports {
 
   private t(key: string): string {
     return this.translate.instant(key);
+  }
+
+  /** A card's number, with the currency the other money on the page carries. */
+  private cardMoney(value: number): string {
+    return `${egp(value)} ${this.t('common.egp')}`;
   }
 
   private load(query: { from: string; to: string; groupBy: GroupBy; doctorId?: string }): void {

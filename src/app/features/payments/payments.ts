@@ -163,7 +163,7 @@ const STATUSES: PaymentRecordStatus[] = ['Pending', 'Paid', 'Failed', 'Refunded'
                     </td>
                     <td [attr.data-label]="'agenda.col.doctor' | translate">
                       <span dir="auto">
-                        {{ p.doctor?.name || '-' }}
+                        {{ p.doctor?.name || ('payments.noDoctor' | translate) }}
                       </span>
                     </td>
                     <td [attr.data-label]="'payments.col.method' | translate">
@@ -344,11 +344,16 @@ export class Payments {
   protected readonly loading = signal(false);
   protected readonly busyId = signal<string | null>(null);
 
+  /**
+   * What this list actually collected: a payment that still stands, less whatever of it was given back. A refunded
+   * payment is not in the list's money at all, and a part refund only counts what the clinic kept
+   * (Ahmed, Dec 22, 2026).
+   */
   protected readonly collected = computed(() =>
     egp(
       this.payments()
         .filter((p) => p.status === 'Paid')
-        .reduce((sum, p) => sum + p.amountEgp, 0),
+        .reduce((sum, p) => sum + p.amountEgp - this.refundedOf(p), 0),
     ),
   );
 

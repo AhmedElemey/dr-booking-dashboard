@@ -262,6 +262,11 @@ import { PlanDialog, PlanDialogResult } from './plan-dialog';
       overflow: visible;
       margin-block-end: 16px;
     }
+    // The card's heading matches the x-ray card's heading next to it (Ahmed, Dec 22, 2026).
+    h2 {
+      margin: 0;
+      font: var(--mat-sys-title-medium);
+    }
     // The columns share the card's width instead of bunching at its start.
     table {
       inline-size: 100%;

@@ -1,4 +1,7 @@
+import { TestBed } from '@angular/core/testing';
+
 import { setupPage } from '../../../testing/phase2';
+import { PermissionsService } from '../../core/auth/permissions.service';
 import { RecordEntry } from '../../core/api/phase2.models';
 import { MAX_XRAY_BYTES, XrayGallery, isDicom, xrayTitle } from './xray-gallery';
 
@@ -88,5 +91,22 @@ describe('x-ray gallery', () => {
     await h.settle();
     // The toast is the confirmation; the page is told to reload so the entry list shows it too.
     expect(h.snackOpen).toHaveBeenCalled();
+  });
+  it('takes the upload and the drop zone away without records.write', () => {
+    const h = open([]);
+    TestBed.inject(PermissionsService).keys.set(new Set(['patients.view', 'chart.view']));
+    h.fixture.detectChanges();
+    expect(h.el.querySelector('.dropzone')).toBeNull();
+    expect(h.el.textContent).not.toContain('Upload an x-ray');
+    // The file input stays in the DOM but nothing can open it: no button and no drop zone.
+    expect(h.el.querySelector('button')).toBeNull();
+  });
+
+  it('keeps the x-rays readable without records.write', () => {
+    const h = open([entry(), entry({ id: 'rec-x2', title: 'Bitewing' })]);
+    TestBed.inject(PermissionsService).keys.set(new Set(['patients.view']));
+    h.fixture.detectChanges();
+    expect(h.el.querySelectorAll('.grid li').length).toBe(2);
+    expect(h.el.textContent).not.toContain('Upload an x-ray');
   });
 });

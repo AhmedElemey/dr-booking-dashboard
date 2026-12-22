@@ -22,6 +22,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { DoctorsApi } from '../../core/api/doctors.api';
 import { Doctor } from '../../core/api/models';
 import { PaymentsApi } from '../../core/api/payments.api';
+import { PaymentReceiptSheet } from './payment-receipt-sheet';
 import { DashboardPayment, PatientBalance, PaymentRecordStatus } from '../../core/api/phase2.models';
 import { FeaturesService } from '../../core/config/features.service';
 import { ToastService } from '../../core/http/toast.service';
@@ -190,6 +191,14 @@ const STATUSES: PaymentRecordStatus[] = ['Pending', 'Paid', 'Failed', 'Refunded'
                       }}</span>
                     </td>
                     <td class="end">
+                      <button
+                        mat-stroked-button
+                        type="button"
+                        [disabled]="busyId() === p.id"
+                        (click)="openReceipt(p)"
+                      >
+                        <mat-icon>receipt_long</mat-icon>{{ 'receipt.action' | translate }}
+                      </button>
                       @if (p.status === 'Paid' && canRefund()) {
                         <button
                           mat-stroked-button
@@ -386,6 +395,21 @@ export class Payments {
   }
 
   /** Correcting which way a recorded payment came in is the clinic admin's call, and it is audited. */
+  /**
+   * The receipt for one payment, on the screen and on paper from the same answer: the desk payment or the plan
+   * installment payment, whichever this row is (F5.2, Dec 22, 2026).
+   */
+  protected openReceipt(payment: DashboardPayment): void {
+    this.busyId.set(payment.id);
+    this.api.receipt(payment.id).subscribe({
+      next: (receipt) => {
+        this.busyId.set(null);
+        this.dialog.open(PaymentReceiptSheet, { data: receipt, width: '520px', maxWidth: '95vw' });
+      },
+      error: () => this.busyId.set(null),
+    });
+  }
+
   protected correctMethod(payment: DashboardPayment): void {
     this.dialog
       .open<MarkPaidDialog, MarkPaidDialogData, MarkPaidDialogResult | null>(MarkPaidDialog, {

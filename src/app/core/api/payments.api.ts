@@ -6,6 +6,7 @@ import { apiUrl } from '../config/api-url';
 import { toPage, paramsOf } from './paging';
 import { DashboardAppointment } from './models';
 import { DashboardPayment, MaybePaged, PageResult, PatientBalance, PaymentMethod, PaymentsQuery } from './phase2.models';
+import { PaymentReceipt } from '../../features/payments/payment-receipt';
 
 /** Cash payments at the desk: `/dashboard/payments`, mark-paid and refund. The online checkout is the patient's own. */
 @Injectable({ providedIn: 'root' })
@@ -58,6 +59,14 @@ export class PaymentsApi {
       apiUrl(`/dashboard/payments/${paymentId}/partial-refund`),
       body,
     );
+  }
+
+  /**
+   * What the printed receipt shows for one payment, in both languages: a desk payment or a treatment-plan payment by its
+   * id. The remaining line is the balance this caller already sees on the payments screen, and is null when it is hidden.
+   */
+  receipt(paymentId: string): Observable<PaymentReceipt> {
+    return this.http.get<PaymentReceipt>(apiUrl(`/dashboard/payments/${paymentId}/receipt`));
   }
 
   /** Cash refunds are logged with the person and the reason the desk gives (his rule), so the reason is required. */

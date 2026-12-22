@@ -254,6 +254,100 @@ import { PlanDialog, PlanDialogResult } from './plan-dialog';
     </section>
   `,
   styles: `
+    // The card sits in the patient page beside the other panels, so it takes the same padding and
+    // spacing they do: 20px inside, 16px between cards (patient-record's own .box rule does not
+    // reach a child component's template).
+    .box {
+      padding: 20px;
+      overflow: visible;
+      margin-block-end: 16px;
+    }
+    // The columns share the card's width instead of bunching at its start.
+    table {
+      inline-size: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+    thead th {
+      padding-block: 8px;
+      padding-inline: 12px;
+      text-align: start;
+      font: var(--mat-sys-label-large);
+      color: var(--mat-sys-on-surface-variant);
+      border-block-end: 1px solid var(--mat-sys-outline-variant);
+    }
+    tbody td {
+      padding-block: 10px;
+      padding-inline: 12px;
+      border-block-end: 1px solid var(--mat-sys-outline-variant);
+      vertical-align: middle;
+    }
+    tbody tr:last-child td {
+      border-block-end: none;
+    }
+    th:first-child,
+    td:first-child {
+      padding-inline-start: 0;
+      overflow-wrap: anywhere;
+    }
+    th:nth-child(2),
+    td:nth-child(2) {
+      inline-size: 20%;
+      white-space: nowrap;
+    }
+    th:nth-child(3),
+    td:nth-child(3) {
+      inline-size: 24%;
+      white-space: nowrap;
+    }
+    th:last-child,
+    td:last-child {
+      inline-size: 56px;
+      padding-inline-end: 0;
+      text-align: end;
+    }
+    // A phone is too narrow for four columns: the row keeps its title on one line and puts the
+    // status, the total and the delete button on the next one, so nothing has to be squeezed.
+    @media (max-width: 700px) {
+      thead {
+        display: none;
+      }
+      tbody tr {
+        display: grid;
+        grid-template-columns: auto auto 1fr;
+        align-items: center;
+        column-gap: 12px;
+        row-gap: 4px;
+        padding-block: 10px;
+        border-block-end: 1px solid var(--mat-sys-outline-variant);
+      }
+      tbody tr:last-child {
+        border-block-end: none;
+      }
+      tbody td {
+        display: block;
+        padding: 0;
+        border: 0;
+      }
+      td:first-child {
+        grid-column: 1 / -1;
+      }
+      td:nth-child(2) {
+        grid-column: 1;
+        inline-size: auto;
+        white-space: nowrap;
+      }
+      td:nth-child(3) {
+        grid-column: 2;
+        inline-size: auto;
+        white-space: nowrap;
+      }
+      td:last-child {
+        grid-column: 3;
+        inline-size: auto;
+        justify-self: end;
+      }
+    }
     .plan-detail {
       margin-top: 16px;
       border-top: 1px solid var(--mat-sys-outline-variant);

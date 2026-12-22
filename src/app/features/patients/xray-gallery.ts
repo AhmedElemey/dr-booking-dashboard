@@ -92,6 +92,10 @@ export function xrayTitle(file: File): string {
   styles: `
     .xrays {
       margin-block-end: 16px;
+      // Same inside padding and clipping as the page's other panels (patient-record's .box rule is
+      // scoped to that component, so it never reaches this one).
+      padding: 20px;
+      overflow: visible;
     }
     .row {
       display: flex;

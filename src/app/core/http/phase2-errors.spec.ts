@@ -126,7 +126,7 @@ describe('phase 2 error codes', () => {
 describe('a coupon for a first booking only', () => {
   it('has its own message instead of the generic coupon one', () => {
     expect(errorMessageKey('COUPON_FIRST_BOOKING_ONLY')).toBe('errors.COUPON_FIRST_BOOKING_ONLY');
-    expect(ar.errors.COUPON_FIRST_BOOKING_ONLY).toBe('الكود ده لأول حجز بس');
+    expect(ar.errors.COUPON_FIRST_BOOKING_ONLY).toBe('هذا الكود لأول حجز فقط.');
     expect(en.errors.COUPON_FIRST_BOOKING_ONLY.trim()).not.toBe('');
     // The declined-booking message the log shows, keyed the way the screen builds it.
     expect(ar.messages.kinds.appointment_declined).toBe('لم تقبل العيادة الحجز');

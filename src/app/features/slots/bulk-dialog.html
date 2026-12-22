@@ -113,6 +113,11 @@
                 {{ 'bulk.skippedReserved' | translate: { count: result.skippedReserved } }}
               </p>
             }
+            @if (result.skippedWithVisit > 0) {
+              <p class="muted">
+                {{ 'bulk.skippedWithVisit' | translate: { count: result.skippedWithVisit } }}
+              </p>
+            }
           </div>
         } @else {
           <p class="muted intro">{{ 'bulk.removeIntro' | translate }}</p>

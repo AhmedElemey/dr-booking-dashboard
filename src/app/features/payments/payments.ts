@@ -174,7 +174,7 @@ const STATUSES: PaymentRecordStatus[] = ['Pending', 'Paid', 'Failed', 'Refunded'
                     </td>
                     <td class="num" [attr.data-label]="'payments.col.amount' | translate">
                       {{ amount(p.amountEgp) }} {{ 'common.egp' | translate }}
-                      @if (refundedOf(p) > 0) {
+                      @if (isPartlyRefunded(p)) {
                         <span class="muted partial">
                           {{
                             'payments.partiallyRefunded'
@@ -440,6 +440,15 @@ export class Payments {
   /** What has already gone back of this payment, whatever its status. */
   protected refundedOf(payment: DashboardPayment): number {
     return payment.refundedEgp ?? 0;
+  }
+
+  /**
+   * A refund that left part of the money on the payment. When the whole amount went back the status already says
+   * Refunded, and "partly refunded 250 of 250" under it reads as if something were still owed.
+   */
+  protected isPartlyRefunded(payment: DashboardPayment): boolean {
+    const refunded = this.refundedOf(payment);
+    return refunded > 0 && refunded < payment.amountEgp;
   }
 
   /**

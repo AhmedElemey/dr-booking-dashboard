@@ -11,8 +11,14 @@ export const KNOWN_ERROR_CODES = [
   'FORBIDDEN',
   'NOT_FOUND',
   'SLOT_TAKEN',
+  // A past slot and a slot of another doctor are refusals the desk can act on, so they get their own words
+  // instead of the generic UNKNOWN one.
+  'SLOT_IN_PAST',
+  'SLOT_OTHER_DOCTOR',
   'SLOT_UNAVAILABLE',
   'SLOT_RESERVED',
+  // A slot with a visit on it is never deleted (#279); the desk is told why, not just that it failed.
+  'SLOT_HAS_VISIT',
   'SLOT_OVERLAP',
   'INVALID_TRANSITION',
   'CANCEL_WINDOW_PASSED',
@@ -26,11 +32,17 @@ export const KNOWN_ERROR_CODES = [
   'ALREADY_REVIEWED',
   'NOT_REVIEWABLE',
   'PAYMENT_NOT_ALLOWED',
+  // A plan or an installment with money on it is kept (#280): the message says cancel, because a recorded
+  // payment is cancelled and never deleted.
+  'PLAN_HAS_PAYMENTS',
+  'INSTALLMENT_HAS_PAYMENTS',
   'VIDEO_NOT_OPEN',
   'ALREADY_WAITING',
   'PROVIDER_ERROR',
   'RECORD_LOCKED',
   'INTERNAL_ERROR',
+  // The database ran out of time (#276): load, not a bug, so it gets its own words instead of the internal one.
+  'SERVICE_BUSY',
   'MEMBER_HAS_APPOINTMENTS',
   // Item 14: the dashboard adds doctors now, and the same number twice is a message the admin can act on.
   'MEMBERSHIP_EXISTS',

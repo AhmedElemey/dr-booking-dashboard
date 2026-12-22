@@ -388,6 +388,8 @@ export interface Coupon {
   serviceId?: string | null;
   isPublic: boolean;
   isActive: boolean;
+  /** The code works on a patient's first booking only (backend #287): a cancelled or rejected booking does not count. */
+  firstBookingOnly?: boolean;
   redemptionsCount: number;
   createdAt?: string;
 }

@@ -136,6 +136,25 @@ describe('CouponDialog', () => {
     expect(d.close).toHaveBeenCalled();
   });
 
+  it('sends the first-booking-only flag the desk ticked', () => {
+    const { h, form } = open();
+    fill(form, { value: 10, firstBookingOnly: true });
+    internals(h.fixture)['save']();
+    const req = h.backend.expectOne((r) => r.method === 'POST');
+    expect(req.request.body.firstBookingOnly).toBe(true);
+    req.flush({});
+  });
+
+  it('opens an old coupon with the flag off, and keeps it off when it is saved untouched', () => {
+    const { h, form } = open({ id: 'c1', code: 'OLD10', titleAr: 'قديم', titleEn: 'Old', discountType: 'Percent', value: 10, validFrom: '2026-12-01', validTo: '2026-12-31', perPatientLimit: 1, isPublic: true, isActive: true });
+    expect(form.controls.firstBookingOnly.value).toBe(false);
+    fill(form, { value: 10 });
+    internals(h.fixture)['save']();
+    const req = h.backend.expectOne((r) => r.method === 'PUT');
+    expect(req.request.body.firstBookingOnly).toBe(false);
+    req.flush({});
+  });
+
   it('drops the cap for a fixed discount', () => {
     const { h, form } = open();
     fill(form, { discountType: 'Fixed', value: 50, maxDiscountEgp: 100 });

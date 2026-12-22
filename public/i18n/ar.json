@@ -1090,6 +1090,8 @@
     "anyService": "أي خدمة",
     "isPublic": "إظهاره للمرضى كعرض",
     "isActive": "مفعّل",
+    "firstBookingOnly": "لأول حجز فقط",
+    "firstBookingOnlyHint": "يعمل الكود على أول حجز للمريض فقط، ولا يعمل لمن سبق له الحجز في العيادة.",
     "inactive": "غير مفعّل",
     "public": "عام",
     "offer": "العرض",

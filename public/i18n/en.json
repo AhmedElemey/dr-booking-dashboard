@@ -1090,6 +1090,8 @@
     "anyService": "Any service",
     "isPublic": "Show to patients as an offer",
     "isActive": "Active",
+    "firstBookingOnly": "First booking only",
+    "firstBookingOnlyHint": "The code works on the patient’s first booking only; someone who has booked with the clinic before cannot use it.",
     "inactive": "Inactive",
     "public": "Public",
     "offer": "Offer",

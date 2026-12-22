@@ -17,6 +17,7 @@ import {
 } from '../../core/api/payroll.models';
 import { StaffMember } from '../../core/api/team.models';
 import { TeamApi } from '../../core/api/team.api';
+import { isForbidden } from '../../core/http/error-codes';
 import { ToastService } from '../../core/http/toast.service';
 import { ClinicTime } from '../../core/time/clinic-time.service';
 import { egp, numOrNull } from '../../core/util/format';
@@ -95,7 +96,9 @@ import { DateField } from '../../shared/date-field';
         @if (loading()) {
           <mat-progress-bar mode="indeterminate" />
         }
-        @if (rows().length === 0 && !loading()) {
+        @if (denied()) {
+          <p class="empty-state" role="alert">{{ 'common.unauthorized' | translate }}</p>
+        } @else if (rows().length === 0 && !loading()) {
           <p class="empty-state">{{ 'payroll.empty' | translate }}</p>
         } @else {
           <div class="table-wrap">
@@ -523,6 +526,8 @@ export class Payroll {
   protected readonly total = signal(0);
   protected readonly staff = signal<StaffMember[]>([]);
   protected readonly loading = signal(false);
+  /** The API refused the month for this member: the page says «غير مصرح» instead of an empty table. */
+  protected readonly denied = signal(false);
   protected readonly saving = signal(false);
 
   protected readonly staffMemberId = signal<string | null>(null);
@@ -622,6 +627,11 @@ export class Payroll {
           return;
         }
         this.loading.set(false);
+        // A member without team.view is refused here; the page says so instead of showing an empty month.
+        if (isForbidden(error)) {
+          this.denied.set(true);
+          return;
+        }
         this.toast.error(error);
       },
     });

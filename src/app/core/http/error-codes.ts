@@ -79,6 +79,11 @@ export function errorCode(error: unknown): string {
   return 'UNKNOWN';
 }
 
+/** Whether the API refused the call for this member rather than failing at it. */
+export function isForbidden(error: unknown): boolean {
+  return errorCode(error) === 'FORBIDDEN';
+}
+
 /** Field messages of a VALIDATION_FAILED problem (`errors{field: [message]}`), flattened. */
 export function validationMessages(error: unknown, limit = 3): string[] {
   const errors = problemOf(error)?.errors;

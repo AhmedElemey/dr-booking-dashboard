@@ -205,4 +205,32 @@ describe('Advances', () => {
     expect(h.el.querySelectorAll('tbody td').length).toBeGreaterThan(0);
     expect(unlabelled(h.el)).toEqual([]);
   });
+  it('shows nothing still owed on a cancelled advance', async () => {
+    const h = setupPage(Advances);
+    h.fixture.detectChanges();
+    h.backend.match((r) => r.url.endsWith('/dashboard/staff')).forEach((req) => req.flush(staff));
+    h.backend
+      .match((r) => r.url.endsWith('/dashboard/advances/balances'))
+      .forEach((req) => req.flush([]));
+    h.backend
+      .match((r) => r.method === 'GET' && r.url.endsWith('/dashboard/advances'))
+      .forEach((req) =>
+        req.flush([
+          {
+            ...advance,
+            status: 'Cancelled',
+            outstandingEgp: 2000,
+            cancelledAt: '2026-11-10T09:00:00Z',
+            cancelledReason: 'Paid in cash instead',
+          },
+        ], { headers: { 'X-Total-Count': '1' } }),
+      );
+    await h.settle();
+
+    const cells = [...h.el.querySelectorAll('tbody tr td')].map((td) => td.textContent!.trim());
+    // The columns are given, person, amount, repaid, still owed, status, reason.
+    expect(cells[2]).toContain('2,000');
+    expect(cells[4]).toBe('0');
+    expect(h.el.textContent).toContain('Paid in cash instead');
+  });
 });

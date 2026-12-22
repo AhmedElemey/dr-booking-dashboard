@@ -11,6 +11,7 @@ import { AdvancesApi } from '../../core/api/advances.api';
 import { Advance, AdvanceBalance } from '../../core/api/payroll.models';
 import { StaffMember } from '../../core/api/team.models';
 import { TeamApi } from '../../core/api/team.api';
+import { isForbidden } from '../../core/http/error-codes';
 import { ToastService } from '../../core/http/toast.service';
 import { ClinicTime } from '../../core/time/clinic-time.service';
 import { egp, numOrNull } from '../../core/util/format';
@@ -97,7 +98,9 @@ import { DateField } from '../../shared/date-field';
         @if (loading()) {
           <mat-progress-bar mode="indeterminate" />
         }
-        @if (rows().length === 0 && !loading()) {
+        @if (denied()) {
+          <p class="empty-state" role="alert">{{ 'common.unauthorized' | translate }}</p>
+        } @else if (rows().length === 0 && !loading()) {
           <p class="empty-state">{{ 'advances.empty' | translate }}</p>
         } @else {
           <div class="table-wrap">
@@ -123,7 +126,7 @@ import { DateField } from '../../shared/date-field';
                     <td [attr.data-label]="'advances.person' | translate">{{ row.staffName }}</td>
                     <td [attr.data-label]="'advances.amount' | translate">{{ egp(row.amountEgp) }} {{ 'common.egp' | translate }}</td>
                     <td [attr.data-label]="'advances.repaid' | translate">{{ egp(row.repaidEgp) }}</td>
-                    <td [attr.data-label]="'advances.outstanding' | translate">{{ egp(row.outstandingEgp) }}</td>
+                    <td [attr.data-label]="'advances.outstanding' | translate">{{ egp(outstandingOf(row)) }}</td>
                     <td [attr.data-label]="'advances.status' | translate">
                       {{ statusLabel(row) | translate }}
                       @if (row.cancelledReason) {
@@ -276,6 +279,8 @@ export class Advances {
   protected readonly staff = signal<StaffMember[]>([]);
   protected readonly loading = signal(false);
   protected readonly saving = signal(false);
+  /** The API refused the list for this member: the page says «غير مصرح» instead of an empty table. */
+  protected readonly denied = signal(false);
 
   protected readonly staffMemberId = signal<string | null>(null);
   protected readonly status = signal<string | null>(null);
@@ -315,6 +320,11 @@ export class Advances {
     return row.status === 'Open' && row.repaidEgp === 0;
   }
 
+  /** What is still owed on one advance. A cancelled advance owes nothing, whatever its amount was. */
+  protected outstandingOf(row: Advance): number {
+    return row.status === 'Cancelled' ? 0 : row.outstandingEgp;
+  }
+
   protected statusLabel(row: Advance): string {
     return `advances.status${row.status}`;
   }
@@ -352,6 +362,11 @@ export class Advances {
           return;
         }
         this.loading.set(false);
+        // A member without team.view is refused here; the page says so instead of showing an empty list.
+        if (isForbidden(error)) {
+          this.denied.set(true);
+          return;
+        }
         this.toast.error(error);
       },
     });

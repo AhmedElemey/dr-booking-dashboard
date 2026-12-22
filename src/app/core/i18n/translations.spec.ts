@@ -27,4 +27,23 @@ describe('translation files', () => {
       expect(placeholders(get(ar, key)), key).toEqual(placeholders(get(en, key)));
     }
   });
+
+  // The keys this round added, by name: a missing one reads as the raw key on screen.
+  it('has the keys this round added', () => {
+    const flat = Object.fromEntries(flatten(ar).map((k) => [k, k]));
+    expect(flat['plans.empty']).toBe('plans.empty');
+    expect(flat['common.unauthorized']).toBe('common.unauthorized');
+    const value = (obj: object, path: string) =>
+      path.split('.').reduce<unknown>((o, p) => (o as Record<string, unknown>)[p], obj) as string;
+    expect(value(ar, 'common.unauthorized')).toBe('غير مصرح');
+    expect(value(en, 'common.unauthorized')).toBe('Not authorized');
+    expect(value(ar, 'plans.empty').trim()).not.toBe('');
+  });
+
+  it('calls the payroll screen «المرتبات»', () => {
+    const value = (obj: object, path: string) =>
+      path.split('.').reduce<unknown>((o, p) => (o as Record<string, unknown>)[p], obj) as string;
+    expect(value(ar, 'nav.payroll')).toBe('المرتبات');
+    expect(value(en, 'nav.payroll')).toBe('Payroll');
+  });
 });

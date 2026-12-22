@@ -181,6 +181,10 @@ export function validWindow(group: AbstractControl): ValidationErrors | null {
           <mat-checkbox formControlName="isActive">{{
             'coupons.isActive' | translate
           }}</mat-checkbox>
+          <mat-checkbox formControlName="firstBookingOnly">{{
+            'coupons.firstBookingOnly' | translate
+          }}</mat-checkbox>
+          <p class="muted hint-line">{{ 'coupons.firstBookingOnlyHint' | translate }}</p>
         </div>
       </mat-dialog-content>
       <mat-dialog-actions align="end">
@@ -227,6 +231,7 @@ export class CouponDialog {
       serviceId: [this.data.coupon?.serviceId ?? ''],
       isPublic: [this.data.coupon?.isPublic ?? true],
       isActive: [this.data.coupon?.isActive ?? true],
+      firstBookingOnly: [this.data.coupon?.firstBookingOnly ?? false],
     },
     { validators: validWindow },
   );
@@ -296,6 +301,7 @@ export class CouponDialog {
       serviceId: v.doctorId && v.serviceId ? v.serviceId : null,
       isPublic: v.isPublic,
       isActive: v.isActive,
+      firstBookingOnly: v.firstBookingOnly,
     };
     this.saving.set(true);
     (this.data.coupon

@@ -76,7 +76,8 @@ export interface DashboardAppointment {
   startsAtLocal?: string;
   timezone: string;
   doctor: { id: string; name: string };
-  patient: { id: string; fullName: string | null; phone: string };
+  /** `language` is the patient's own, so the desk's WhatsApp reminder is worded in it (F1.2). */
+  patient: { id: string; fullName: string | null; phone: string; language?: string | null };
   service?: { id: string; name: string; durationMinutes: number; priceEgp?: number | null } | null;
   patientNote?: string | null;
   cancelledBy?: 'Patient' | 'Clinic' | null;

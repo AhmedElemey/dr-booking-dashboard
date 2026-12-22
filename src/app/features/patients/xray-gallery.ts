@@ -15,6 +15,7 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { switchMap } from 'rxjs';
 
 import { PatientsApi } from '../../core/api/patients.api';
+import { PermissionsService } from '../../core/auth/permissions.service';
 import { RecordEntry } from '../../core/api/phase2.models';
 import { ToastService } from '../../core/http/toast.service';
 import { ClinicTime } from '../../core/time/clinic-time.service';
@@ -53,9 +54,13 @@ export function xrayTitle(file: File): string {
           accept="image/jpeg,image/png,application/pdf"
           (change)="onFiles($event)"
         />
-        <button mat-flat-button type="button" [disabled]="uploading()" (click)="picker.click()">
-          <mat-icon>add_photo_alternate</mat-icon>{{ 'records.xray.upload' | translate }}
-        </button>
+        <!-- Writing a record entry is records.write, and an x-ray is one: without it the card only shows
+             what is already there (Ahmed, Dec 22, 2026). -->
+        @if (canWrite()) {
+          <button mat-flat-button type="button" [disabled]="uploading()" (click)="picker.click()">
+            <mat-icon>add_photo_alternate</mat-icon>{{ 'records.xray.upload' | translate }}
+          </button>
+        }
       </div>
       <p class="muted hint">{{ 'records.xray.hint' | translate }}</p>
 
@@ -64,10 +69,12 @@ export function xrayTitle(file: File): string {
       }
 
       @if (rows().length === 0) {
-        <button class="dropzone" type="button" [disabled]="uploading()" (click)="picker.click()">
-          <mat-icon>upload_file</mat-icon>
-          <span>{{ 'records.xray.drop' | translate }}</span>
-        </button>
+        @if (canWrite()) {
+          <button class="dropzone" type="button" [disabled]="uploading()" (click)="picker.click()">
+            <mat-icon>upload_file</mat-icon>
+            <span>{{ 'records.xray.drop' | translate }}</span>
+          </button>
+        }
       } @else {
         <ul class="grid">
           @for (r of rows(); track r.id) {
@@ -170,6 +177,7 @@ export function xrayTitle(file: File): string {
 })
 export class XrayGallery {
   private readonly api = inject(PatientsApi);
+  private readonly permissions = inject(PermissionsService);
   private readonly toast = inject(ToastService);
   private readonly translate = inject(TranslateService);
   private readonly destroyRef = inject(DestroyRef);
@@ -181,6 +189,9 @@ export class XrayGallery {
   readonly entries = input<RecordEntry[]>([]);
   /** A new x-ray landed: the page reloads the record so the entry list and this grid agree. */
   readonly uploaded = output<void>();
+
+  /** An x-ray is a record entry: without records.write the card is read-only, whatever the API would say. */
+  protected readonly canWrite = computed(() => this.permissions.can('records.write'));
 
   protected readonly uploading = signal(false);
   /** Image thumbnails, fetched with the bearer token; a PDF keeps an icon instead. */

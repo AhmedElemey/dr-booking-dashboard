@@ -59,6 +59,29 @@ describe('open visits on the agenda', () => {
     expect((h.fixture.componentInstance as unknown as { selectedId: () => string | null }).selectedId()).toBe('v1');
   });
 
+  it('names the family member the visit was for, not the account it is booked under', async () => {
+    const h = await open();
+    pendingGet(h.backend, '/dashboard/visits/open').flush([
+      visit({ id: 'v1', patientName: 'Ahmed Elelemy', memberName: 'Sara Elelemy', memberRelation: 'Daughter' }),
+      visit({ id: 'v2', patientName: 'Omar Hassan', memberName: null }),
+    ]);
+    pendingGet(h.backend, '/dashboard/appointments').flush({
+      items: [],
+      page: 1,
+      pageSize: 100,
+      totalCount: 0,
+    });
+    await h.settle();
+
+    const rows = [...h.el.querySelectorAll('.open-visits li')].map((li) =>
+      li.textContent!.replace(/\s+/g, ' ').trim(),
+    );
+    expect(rows[0]).toContain('Sara Elelemy');
+    expect(rows[0]).not.toContain('Ahmed Elelemy');
+    // A visit the patient booked for himself still reads his own name.
+    expect(rows[1]).toContain('Omar Hassan');
+  });
+
   it('draws no card when nothing was left open', async () => {
     const h = await open();
     pendingGet(h.backend, '/dashboard/visits/open').flush([]);

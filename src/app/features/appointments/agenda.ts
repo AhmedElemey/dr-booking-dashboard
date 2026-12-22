@@ -267,6 +267,14 @@ export class Agenda {
       });
   }
 
+  /**
+   * Whose visit this is: the family member the visit was booked for, when there is one, and the account holder otherwise
+   * (backend #288 carries the member). The desk is looking for the person who will walk in, not the account it is under.
+   */
+  protected visitName(visit: OpenVisit): string {
+    return visit.memberName?.trim() || visit.patientName || '';
+  }
+
   protected doctorName(doctor: Doctor): string {
     return localized(this.languages.language(), doctor.nameAr, doctor.nameEn);
   }

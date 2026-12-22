@@ -14,7 +14,7 @@
         @for (visit of openVisits(); track visit.id) {
           <li>
             <button mat-button type="button" (click)="selectedId.set(visit.id)">
-              <span dir="auto">{{ visit.patientName || ('agenda.openVisits.noName' | translate) }}</span>
+              <span dir="auto">{{ visitName(visit) || ('agenda.openVisits.noName' | translate) }}</span>
               <bdi class="ltr-text muted">{{ visit.patientPhone | phone }}</bdi>
               <span class="muted">·
                 {{ clinicTime.date(visit.startsAt) }} {{ clinicTime.time(visit.startsAt) }}</span>

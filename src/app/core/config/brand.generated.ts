@@ -35,6 +35,7 @@ export const BRAND = {
     "workingHoursTemplates": false,
     "patientRecords": false,
     "reviews": false,
+    "clinicQrCode": false,
     "promotions": false,
     "recallCampaigns": false,
     "reports": false,

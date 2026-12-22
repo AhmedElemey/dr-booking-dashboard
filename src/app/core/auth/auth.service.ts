@@ -17,6 +17,7 @@ import {
 
 import { AuthApi } from '../api/auth.api';
 import { AppLang, CurrentUser, Membership, OtpRequested, Role, TokenResponse } from '../api/models';
+import { PermissionsService } from './permissions.service';
 
 export const REFRESH_TOKEN_KEY = 'drbooking.refreshToken';
 /** Web Locks name: one refresh at a time across every tab of the dashboard. */
@@ -38,6 +39,7 @@ export class RoleNotAllowedError extends Error {
 export class AuthService {
   private readonly api = inject(AuthApi);
   private readonly router = inject(Router);
+  private readonly permissions = inject(PermissionsService);
 
   readonly accessToken = signal<string | null>(null);
   readonly user = signal<CurrentUser | null>(null);
@@ -222,5 +224,8 @@ export class AuthService {
     this.memberships.set([]);
     this.refreshInFlight$ = null;
     this.storeRefreshToken(null);
+    // The permission set belongs to the session that is ending: the next sign-in in this tab must read
+    // its own, or reception would keep the admin's keys until a reload (Ahmed, Dec 22, 2026).
+    this.permissions.reset();
   }
 }

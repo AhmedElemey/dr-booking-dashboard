@@ -187,6 +187,9 @@
     "INSTALLMENT_HAS_PAYMENTS": "Money is recorded against this installment, so it cannot be removed. Cancel the payment instead; a recorded payment is cancelled, never deleted.",
     "PLAN_HAS_ALLOCATIONS": "A recorded payment is allocated to this plan, so it cannot be deleted. Money that touched the plan is never deleted.",
     "INSTALLMENT_HAS_ALLOCATIONS": "A recorded payment is allocated to this installment, so it cannot be removed. Money that touched the plan is never deleted.",
+    "DISCOUNT_EXCEEDS_REMAINING": "The discount is more than the plan has left to pay. Money already paid never changes, so choose a smaller percentage.",
+    "PLAN_NOT_DISCOUNTABLE": "A cancelled, completed or fully paid plan cannot be discounted.",
+    "PLAN_HAS_DISCOUNT": "The lines of this plan cannot change while it has a discount. Clear the discount, change the lines, then apply it again.",
     "VIDEO_NOT_OPEN": "The video room is not open yet. It opens 15 minutes before the visit and closes 30 minutes after it ends.",
     "ALREADY_WAITING": "This patient is already on the waiting list for that day.",
     "PROVIDER_ERROR": "The payment or messaging provider did not respond. Please try again in a moment."
@@ -562,6 +565,11 @@
       "dentalPlans": "Treatment plan",
       "dentalInstallments": "Installments"
     },
+    "planDiscountTitle": "Plan discount cap",
+    "planDiscountHint": "The most a treatment-plan discount may take off a plan at this clinic. The platform never allows more than 50%.",
+    "planDiscountMax": "Maximum discount (%)",
+    "planDiscountRange": "From 0 to 50.",
+    "planDiscountSaved": "Saved.",
     "noShowTitle": "No-show rule",
     "noShowHint": "How many no-shows put a patient on the red list, and the window they are counted in.",
     "noShowLimit": "No-shows",
@@ -1584,6 +1592,22 @@
     "memberLabel": "Member"
   },
   "plans": {
+    "discount": {
+      "title": "Discount",
+      "cap": "Up to {{percent}}% at this clinic.",
+      "percent": "Discount (%)",
+      "reason": "Reason (at least 5 characters)",
+      "apply": "Apply discount",
+      "change": "Change discount",
+      "clear": "Clear discount",
+      "applied": "{{percent}}% off, {{amount}} EGP, was {{gross}} EGP.",
+      "by": "Reason",
+      "locked": "Clear the discount first to change the lines.",
+      "saved": "Discount saved.",
+      "cleared": "Discount cleared.",
+      "clearTitle": "Clear the discount?",
+      "clearBody": "The installments get back what the discount took off. The reason stays in the history."
+    },
     "title": "Treatment plan",
     "add": "New plan",
     "addTitle": "New treatment plan",

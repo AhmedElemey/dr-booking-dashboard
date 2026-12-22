@@ -4,7 +4,9 @@ import { Observable } from 'rxjs';
 
 import { apiUrl } from '../config/api-url';
 import {
+  PlanDiscountRequest,
   PlanItemRequest,
+  PlanMoney,
   PlanRequest,
   PlanStageRequest,
   PlanSummary,
@@ -72,5 +74,15 @@ export class PlansApi {
 
   removeItem(id: string, stageId: string, itemId: string): Observable<TreatmentPlan> {
     return this.http.delete<TreatmentPlan>(`${this.base(id)}/stages/${stageId}/items/${itemId}`);
+  }
+
+  /** Puts a discount on the plan, or replaces the one it has. Clinic admin only; it comes off the unpaid installments. */
+  setDiscount(id: string, body: PlanDiscountRequest): Observable<PlanMoney> {
+    return this.http.post<PlanMoney>(`${this.base(id)}/discount`, body);
+  }
+
+  /** Clears the plan's discount and gives back exactly what it took. Clinic admin only. */
+  clearDiscount(id: string): Observable<PlanMoney> {
+    return this.http.delete<PlanMoney>(`${this.base(id)}/discount`);
   }
 }

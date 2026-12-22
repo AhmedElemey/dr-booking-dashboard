@@ -634,11 +634,18 @@ export interface TreatmentPlan {
   title: string;
   note: string | null;
   status: TreatmentPlanStatus;
+  /** What the patient owes for the plan: the lines minus the admin's discount. */
   totalEgp: number;
   stages: PlanStage[];
   createdByUserId: string;
   createdAt: string;
   updatedAt: string;
+  /** What the lines add up to before the discount. Absent from an older server. */
+  grossTotalEgp?: number;
+  discountEgp?: number;
+  discountPercent?: number | null;
+  discountReason?: string | null;
+  discountAt?: string | null;
 }
 
 /** One plan as the patient's list reads it, without its stages. */
@@ -650,6 +657,7 @@ export interface PlanSummary {
   stageCount: number;
   itemCount: number;
   createdAt: string;
+  discountEgp?: number;
 }
 
 export interface PlanItemRequest {
@@ -712,6 +720,8 @@ export interface PlanInstallment {
   paidEgp: number;
   remainingEgp: number;
   payments: PlanPayment[];
+  /** How much of this installment the plan's discount took off; the amount is already net of it. */
+  discountEgp?: number;
 }
 
 /** A plan's money: what it totals, what the schedule asks for, what is paid and what is left. */
@@ -722,6 +732,20 @@ export interface PlanMoney {
   paidEgp: number;
   remainingEgp: number;
   installments: PlanInstallment[];
+  grossTotalEgp?: number;
+  discountEgp?: number;
+  discountPercent?: number | null;
+}
+
+/** The clinic's cap on plan discounts, and the platform's ceiling above it. */
+export interface PlanDiscountCap {
+  maxPercent: number;
+  platformMaxPercent: number;
+}
+
+export interface PlanDiscountRequest {
+  percent: number;
+  reason: string;
 }
 
 export interface PlanPaymentRequest {

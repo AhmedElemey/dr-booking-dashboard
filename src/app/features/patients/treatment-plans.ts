@@ -10,6 +10,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { filter } from 'rxjs';
 
 import { PatientsApi } from '../../core/api/patients.api';
+import { ClinicApi } from '../../core/api/clinic.api';
 import { PlanInstallmentsApi } from '../../core/api/plan-installments.api';
 import {
   ClinicProcedure,
@@ -103,6 +104,22 @@ import { PlanDialog, PlanDialogResult } from './plan-dialog';
             <span class="muted">{{ 'plans.doctor' | translate }}: {{ plan.doctorName || '—' }}</span>
             <span class="total ltr-text">{{ egp(plan.totalEgp) }} {{ 'common.egp' | translate }}</span>
           </div>
+          @if (plan.discountEgp && plan.discountEgp > 0) {
+            <p class="muted discount-note" dir="auto">
+              {{
+                'plans.discount.applied'
+                  | translate
+                    : {
+                        percent: plan.discountPercent,
+                        amount: egp(plan.discountEgp),
+                        gross: egp(plan.grossTotalEgp ?? plan.totalEgp + plan.discountEgp)
+                      }
+              }}
+              @if (plan.discountReason) {
+                · {{ 'plans.discount.by' | translate }}: {{ plan.discountReason }}
+              }
+            </p>
+          }
           @if (plan.note) {
             <p class="muted" dir="auto">{{ plan.note }}</p>
           }
@@ -112,7 +129,14 @@ import { PlanDialog, PlanDialogResult } from './plan-dialog';
               <div class="stage-head">
                 <strong dir="auto">{{ stage.sortOrder + 1 }}. {{ stage.title }}</strong>
                 <span class="muted ltr-text">{{ egp(stage.subtotalEgp) }} {{ 'common.egp' | translate }}</span>
-                <button mat-icon-button type="button" (click)="removeStage(stage)" [attr.aria-label]="'plans.removeStage' | translate">
+                <button
+                  mat-icon-button
+                  type="button"
+                  (click)="removeStage(stage)"
+                  [disabled]="locked()"
+                  [attr.title]="locked() ? ('plans.discount.locked' | translate) : null"
+                  [attr.aria-label]="'plans.removeStage' | translate"
+                >
                   <mat-icon>remove_circle_outline</mat-icon>
                 </button>
               </div>
@@ -128,7 +152,14 @@ import { PlanDialog, PlanDialogResult } from './plan-dialog';
                     <span class="muted">× {{ item.quantity }}</span>
                   }
                   <span class="ltr-text">{{ egp(item.lineTotalEgp) }} {{ 'common.egp' | translate }}</span>
-                  <button mat-icon-button type="button" (click)="removeItem(stage, item.id)" [attr.aria-label]="'plans.removeLine' | translate">
+                  <button
+                    mat-icon-button
+                    type="button"
+                    (click)="removeItem(stage, item.id)"
+                    [disabled]="locked()"
+                    [attr.title]="locked() ? ('plans.discount.locked' | translate) : null"
+                    [attr.aria-label]="'plans.removeLine' | translate"
+                  >
                     <mat-icon>close</mat-icon>
                   </button>
                 </div>
@@ -233,6 +264,38 @@ import { PlanDialog, PlanDialogResult } from './plan-dialog';
                   <button mat-stroked-button type="button" (click)="split()">{{ 'plans.split' | translate }}</button>
                 </div>
               }
+            </div>
+          }
+
+          @if (canDiscount(plan)) {
+            <div class="money discount">
+              <h4>{{ 'plans.discount.title' | translate }}</h4>
+              <p class="muted small">{{ 'plans.discount.cap' | translate: { percent: cap() } }}</p>
+              <div class="inline-form">
+                <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                  <mat-label>{{ 'plans.discount.percent' | translate }}</mat-label>
+                  <input
+                    matInput
+                    type="number"
+                    min="1"
+                    [max]="cap()"
+                    [value]="discountPercent() ?? ''"
+                    (input)="discountPercent.set(number($event) || null)"
+                  />
+                </mat-form-field>
+                <mat-form-field appearance="outline" subscriptSizing="dynamic" class="wide">
+                  <mat-label>{{ 'plans.discount.reason' | translate }}</mat-label>
+                  <input matInput maxlength="500" [value]="discountReason()" (input)="discountReason.set(value($event))" />
+                </mat-form-field>
+                <button mat-flat-button type="button" [disabled]="!discountValid() || savingDiscount()" (click)="applyDiscount()">
+                  {{ (plan.discountEgp && plan.discountEgp > 0 ? 'plans.discount.change' : 'plans.discount.apply') | translate }}
+                </button>
+                @if (plan.discountEgp && plan.discountEgp > 0) {
+                  <button mat-stroked-button type="button" [disabled]="savingDiscount()" (click)="clearDiscount()">
+                    {{ 'plans.discount.clear' | translate }}
+                  </button>
+                }
+              </div>
             </div>
           }
 
@@ -427,6 +490,9 @@ import { PlanDialog, PlanDialogResult } from './plan-dialog';
     .inline-form mat-form-field {
       width: 140px;
     }
+    .inline-form mat-form-field.wide {
+      width: 280px;
+    }
   `,
 })
 export class TreatmentPlans {
@@ -437,6 +503,7 @@ export class TreatmentPlans {
   private readonly moneyApi = inject(PlanInstallmentsApi);
   private readonly features = inject(FeaturesService);
   private readonly auth = inject(AuthService);
+  private readonly clinicApi = inject(ClinicApi);
   private readonly proceduresApi = inject(ProceduresApi);
   private readonly patientsApi = inject(PatientsApi);
   private readonly dialog = inject(MatDialog);
@@ -461,6 +528,30 @@ export class TreatmentPlans {
   /** Only the clinic admin cancels a recorded payment (Ahmed, Dec 19, 2026). */
   protected readonly canCancel = computed(() => this.auth.isClinicAdmin() === true);
   protected readonly teeth = signal<number[]>([]);
+
+  /**
+   * The plan discount is the clinic admin's, behind its own switch (F8, Dec 22, 2026). The cap is the clinic's own
+   * percentage; the server holds the platform's 50 above it and refuses anything over either.
+   */
+  protected readonly discountOn = computed(
+    () => this.features.isOn('treatmentPlanDiscount') && this.auth.isClinicAdmin() === true,
+  );
+  protected readonly cap = signal(20);
+  protected readonly discountPercent = signal<number | null>(null);
+  protected readonly discountReason = signal('');
+  protected readonly savingDiscount = signal(false);
+  protected readonly discountValid = computed(() => {
+    const percent = this.discountPercent();
+    return percent !== null && percent > 0 && percent <= this.cap() && this.discountReason().trim().length >= 5;
+  });
+
+  /** The lines are a percentage of the quote the discount was given on, so they are locked while one is on. */
+  protected readonly locked = computed(() => (this.detail()?.discountEgp ?? 0) > 0);
+
+  /** A cancelled or completed plan takes no discount; the server says so too. */
+  protected canDiscount(plan: TreatmentPlan): boolean {
+    return this.discountOn() && (plan.status === 'Draft' || plan.status === 'Active');
+  }
 
   protected readonly name = (ar: string, en: string) => localized(this.lang.language(), ar, en);
 
@@ -499,7 +590,53 @@ export class TreatmentPlans {
     this.plansApi.get(plan.id).subscribe((full) => {
       this.detail.set(full);
       this.loadMoney(full.id);
+      this.loadCap();
     });
+  }
+
+  private loadCap(): void {
+    if (!this.discountOn()) return;
+    this.clinicApi.planDiscountCap().subscribe((c) => this.cap.set(c.maxPercent));
+  }
+
+  protected applyDiscount(): void {
+    const plan = this.detail();
+    const percent = this.discountPercent();
+    if (!plan || percent === null || !this.discountValid() || this.savingDiscount()) return;
+    this.savingDiscount.set(true);
+    this.plansApi.setDiscount(plan.id, { percent, reason: this.discountReason().trim() }).subscribe({
+      next: (m) => this.discountDone(plan.id, m, 'plans.discount.saved'),
+      error: () => this.savingDiscount.set(false),
+    });
+  }
+
+  protected clearDiscount(): void {
+    const plan = this.detail();
+    if (!plan || this.savingDiscount()) return;
+    this.dialog
+      .open(ConfirmDialog, {
+        data: { titleKey: 'plans.discount.clearTitle', messageKey: 'plans.discount.clearBody', destructive: true },
+      })
+      .afterClosed()
+      .pipe(filter((yes) => yes === true))
+      .subscribe(() => {
+        this.savingDiscount.set(true);
+        this.plansApi.clearDiscount(plan.id).subscribe({
+          next: (m) => this.discountDone(plan.id, m, 'plans.discount.cleared'),
+          error: () => this.savingDiscount.set(false),
+        });
+      });
+  }
+
+  /** The plan, its schedule and the list all read the new total from the server, never from arithmetic done here. */
+  private discountDone(planId: string, m: PlanMoney, toastKey: string): void {
+    this.savingDiscount.set(false);
+    this.toast.success(toastKey);
+    this.discountPercent.set(null);
+    this.discountReason.set('');
+    if (this.installmentsOn()) this.money.set(m);
+    this.plansApi.get(planId).subscribe((full) => this.detail.set(full));
+    this.load(this.userId(), this.memberId());
   }
 
   /** The plan's money, only when the clinic turned installments on. */

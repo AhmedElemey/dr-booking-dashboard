@@ -43,6 +43,10 @@ export const KNOWN_ERROR_CODES = [
   // installments, so the desk is told the amount is recorded, not just that the delete failed.
   'PLAN_HAS_ALLOCATIONS',
   'INSTALLMENT_HAS_ALLOCATIONS',
+  // A plan discount (F8): too big for what is unpaid, a plan that takes none, and lines that are locked while one is on.
+  'DISCOUNT_EXCEEDS_REMAINING',
+  'PLAN_NOT_DISCOUNTABLE',
+  'PLAN_HAS_DISCOUNT',
   'VIDEO_NOT_OPEN',
   'ALREADY_WAITING',
   'PROVIDER_ERROR',

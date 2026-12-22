@@ -48,6 +48,22 @@ export class ClinicApi {
   }): Observable<NoShowPolicy> {
     return this.http.put<NoShowPolicy>(apiUrl('/dashboard/settings/no-show'), policy);
   }
+
+  /** The most a treatment-plan discount may take off a plan at this clinic. Clinic admin only. */
+  planDiscountCap(): Observable<PlanDiscountCapSetting> {
+    return this.http.get<PlanDiscountCapSetting>(apiUrl('/dashboard/settings/plan-discount'));
+  }
+
+  /** Save the cap, 0 to 50 percent; the API keeps an audit row for each change. */
+  savePlanDiscountCap(maxPercent: number): Observable<PlanDiscountCapSetting> {
+    return this.http.put<PlanDiscountCapSetting>(apiUrl('/dashboard/settings/plan-discount'), { maxPercent });
+  }
+}
+
+/** The clinic admin's cap on plan discounts, in percent. */
+export interface PlanDiscountCapSetting {
+  maxPercent: number;
+  platformMaxPercent: number;
 }
 
 /** The clinic's no-show rule: how many no-shows in the window put a patient on the red list, and the automatic block. */

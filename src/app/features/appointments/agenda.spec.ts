@@ -197,6 +197,8 @@ describe('Agenda', () => {
     // The first list request already asks for his column.
     backend.expectOne(`${API_ROOT}/dashboard/doctors`).flush([]);
     backend.expectOne((r) => r.url === `${API_ROOT}/dashboard/appointments/deletion-notices`).flush([]);
+    // A doctor who owns the clinic reads the open visits too (backend #288); the card is empty here.
+    backend.expectOne(`${API_ROOT}/dashboard/visits/open`).flush([]);
     const req = backend.expectOne((r) => r.url === `${API_ROOT}/dashboard/appointments`);
     expect(req.request.params.get('doctorId')).toBe('d1');
     req.flush({ items: [], total: 0 });

@@ -263,7 +263,13 @@
       "status": "Status"
     },
     "dismissNotices": "Dismiss",
-    "blocked": "Blocked"
+    "blocked": "Blocked",
+    "openVisits": {
+      "title": "Open visits from earlier days",
+      "hint": "A visit that was never closed from an earlier day, or a confirmed one whose day passed without a check-in. Open it to close it or record a no-show.",
+      "open": "Open",
+      "noName": "No name"
+    }
   },
   "drawer": {
     "title": "Appointment",

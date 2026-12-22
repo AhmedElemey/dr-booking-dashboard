@@ -6,6 +6,31 @@
     </a>
   </div>
 
+  @if (openVisits().length) {
+    <section class="panel open-visits" aria-labelledby="open-visits-title">
+      <h2 id="open-visits-title">{{ 'agenda.openVisits.title' | translate }}</h2>
+      <p class="muted hint">{{ 'agenda.openVisits.hint' | translate }}</p>
+      <ul>
+        @for (visit of openVisits(); track visit.id) {
+          <li>
+            <button mat-button type="button" (click)="selectedId.set(visit.id)">
+              <span dir="auto">{{ visitName(visit) || ('agenda.openVisits.noName' | translate) }}</span>
+              @if (visit.familyMember) {
+                <span class="muted">· {{ 'family.relation.' + visit.familyMember.relation | translate }}</span>
+              }
+              <bdi class="ltr-text muted">{{ visit.patientPhone | phone }}</bdi>
+              <span class="muted">·
+                {{ clinicTime.date(visit.startsAt) }} {{ clinicTime.time(visit.startsAt) }}</span>
+              <span class="muted">· {{ visit.doctorName }}</span>
+              <app-status-chip [status]="visit.status" />
+              <span class="open">{{ 'agenda.openVisits.open' | translate }}</span>
+            </button>
+          </li>
+        }
+      </ul>
+    </section>
+  }
+
   @if (visibleNotices().length) {
     <section
       class="panel deletion-notices"

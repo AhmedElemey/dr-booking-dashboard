@@ -45,6 +45,8 @@ describe('errorInterceptor', () => {
     ['SLOT_HAS_VISIT', 409],
     ['PLAN_HAS_PAYMENTS', 409],
     ['INSTALLMENT_HAS_PAYMENTS', 409],
+    ['PLAN_HAS_ALLOCATIONS', 409],
+    ['INSTALLMENT_HAS_ALLOCATIONS', 409],
     ['SERVICE_BUSY', 503],
     ['SLOT_RESERVED', 409],
     ['SLOT_OVERLAP', 409],
@@ -56,6 +58,17 @@ describe('errorInterceptor', () => {
     expect(open).toHaveBeenCalledTimes(1);
     expect(open.mock.calls[0][0]).toBe((en.errors as Record<string, string>)[code]);
   });
+
+  it.each(['PLAN_HAS_ALLOCATIONS', 'INSTALLMENT_HAS_ALLOCATIONS'])(
+    'tells the desk in Arabic why %s refuses the delete, never "Something went wrong"',
+    (code) => {
+      translate.use('ar');
+      fail(code, 409);
+      expect(open).toHaveBeenCalledTimes(1);
+      expect(open.mock.calls[0][0]).toBe((ar.errors as Record<string, string>)[code]);
+      expect(open.mock.calls[0][0]).not.toBe(ar.errors.UNKNOWN);
+    },
+  );
 
   it('shows the API detail for INVALID_TRANSITION when it has one', () => {
     http.get(`${API_ROOT}/x`).subscribe({ error: () => undefined });

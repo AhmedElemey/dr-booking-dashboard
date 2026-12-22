@@ -101,6 +101,27 @@ describe('Reports', () => {
     expect(waysIn.reduce((a, b) => a + b, 0)).toBe(2600);
   });
 
+  it('names the money that belongs to no doctor, so the table still adds up', async () => {
+    const withUnattributed = {
+      series: [],
+      totals: { expectedEgp: 0, collectedEgp: 900, onlineEgp: 0, cashEgp: 900, instaPayEgp: 0, walletEgp: 0, discountsEgp: 0, refundsEgp: 0 },
+      byDoctor: [
+        { doctorId: 'd1', name: 'Dr. Sara', expectedEgp: 0, collectedEgp: 200 },
+        { doctorId: null, name: null, expectedEgp: 0, collectedEgp: 700 },
+      ],
+    };
+    const h = setupPage(Reports, { role: 'ClinicStaff', isClinicAdmin: true, lang: 'ar' });
+    h.fixture.detectChanges();
+    flushDoctors(h.backend);
+    pendingGet(h.backend, '/dashboard/reports/bookings').flush(bookings);
+    pendingGet(h.backend, '/dashboard/reports/revenue').flush(withUnattributed);
+    await h.settle();
+
+    const rows = internals(h.fixture)['revenueByDoctor']() as { name: string; values: number[] }[];
+    expect(rows.map((r) => r.name)).toEqual(['Dr. Sara', 'بدون طبيب']);
+    expect(rows.reduce((sum, r) => sum + r.values[1], 0)).toBe(900);
+  });
+
   it('reloads when the grouping changes', async () => {
     const h = await open();
     internals(h.fixture)['groupBy'].set('Week');

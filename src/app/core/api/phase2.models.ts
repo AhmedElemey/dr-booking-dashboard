@@ -523,8 +523,9 @@ export interface RevenueReport {
     planWalletEgp?: number;
   }[];
   byDoctor: {
-    doctorId: string;
-    name: string;
+    /** Null on the one row that holds the money belonging to no doctor: a desk payment kept on the patient. */
+    doctorId: string | null;
+    name: string | null;
     expectedEgp: number;
     collectedEgp: number;
     planCashEgp?: number;

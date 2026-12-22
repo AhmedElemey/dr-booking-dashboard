@@ -355,7 +355,9 @@ export class Reports {
   });
   protected readonly revenueByDoctor = computed(() =>
     (this.revenue()?.byDoctor ?? []).map((d) => ({
-      name: d.name,
+      // The API's last row is the money that belongs to no doctor; it reads «بدون طبيب» and keeps the table adding up
+      // to the collected figure (Ahmed, Dec 22, 2026).
+      name: d.name ?? this.t('reports.noDoctor'),
       values: [d.expectedEgp, d.collectedEgp],
     })),
   );

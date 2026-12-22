@@ -1197,6 +1197,7 @@
     "bookingsChart": "Bookings per period: booked, completed and cancelled",
     "revenueChart": "Revenue per period: expected and collected, in EGP",
     "byDoctor": "By doctor",
+    "noDoctor": "No doctor",
     "byService": "By service",
     "bySource": "Booked by",
     "source": {

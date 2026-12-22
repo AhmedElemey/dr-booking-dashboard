@@ -178,6 +178,7 @@
     "UNKNOWN": "Something went wrong. Please try again.",
     "CLINIC_CLOSED": "The clinic is closed on that day (holiday). Please pick another date.",
     "COUPON_INVALID": "This coupon cannot be used.",
+    "COUPON_FIRST_BOOKING_ONLY": "This code only works on a first booking.",
     "ALREADY_REVIEWED": "This visit has already been reviewed.",
     "NOT_REVIEWABLE": "Only completed visits can be reviewed.",
     "PAYMENT_NOT_ALLOWED": "Payment is not possible for this appointment (it must be confirmed, upcoming, unpaid and have a price).",
@@ -1231,7 +1232,8 @@
       "recall": "Recall campaign",
       "review_request": "Rate your visit",
       "appointment_received": "Booking received",
-      "appointment_confirmed": "Booking confirmed"
+      "appointment_confirmed": "Booking confirmed",
+      "appointment_declined": "The clinic declined the booking"
     }
   },
   "couponReason": {

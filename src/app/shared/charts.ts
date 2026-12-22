@@ -93,11 +93,13 @@ export function niceAxis(max: number): { step: number; end: number; intervals: n
           </tr>
         </thead>
         <tbody>
-          @for (l of labels(); track $index) {
+          @for (l of labels(); track $index; let row = $index) {
             <tr>
               <th scope="row">{{ l }}</th>
               @for (s of series(); track s.name) {
-                <td>{{ s.values[$index] }}</td>
+                <!-- row, not the inner index: inside this loop the index is the series, and every
+                     row used to read the first few values of the period list (Ahmed, Dec 22, 2026). -->
+                <td>{{ format()(s.values[row] ?? 0) }}</td>
               }
             </tr>
           }

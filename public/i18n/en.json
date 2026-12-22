@@ -162,6 +162,7 @@
     "SLOT_OTHER_DOCTOR": "This slot belongs to another doctor. Please pick a slot of the doctor this appointment is with.",
     "SLOT_UNAVAILABLE": "This slot is too close to now to book online. Please pick a later slot.",
     "SLOT_RESERVED": "This slot has an appointment. Cancel or reschedule the appointment first.",
+    "SLOT_HAS_VISIT": "A visit is on this slot, so it cannot be deleted. Only a slot with no visit can be removed.",
     "SLOT_OVERLAP": "This slot overlaps another slot of the same doctor.",
     "INVALID_TRANSITION": "This appointment cannot be changed that way. It may have been updated already.",
     "CANCEL_WINDOW_PASSED": "The cancellation window has passed.",
@@ -169,6 +170,7 @@
     "BOOKING_LIMIT": "This patient has reached the booking limit.",
     "RATE_LIMITED": "Too many attempts. Please wait a moment and try again.",
     "INTERNAL_ERROR": "Something went wrong on our side. Please try again.",
+    "SERVICE_BUSY": "The service is busy right now. Please try again in a few seconds.",
     "NETWORK": "Cannot reach the server. Check your connection.",
     "ROLE_NOT_ALLOWED": "This account cannot use the clinic dashboard. Patients should use the {{brand}} app.",
     "FEATURE_DISABLED": "\"{{feature}}\" is switched off for this clinic. Ask the platform administrator to turn it on.",
@@ -179,6 +181,8 @@
     "ALREADY_REVIEWED": "This visit has already been reviewed.",
     "NOT_REVIEWABLE": "Only completed visits can be reviewed.",
     "PAYMENT_NOT_ALLOWED": "Payment is not possible for this appointment (it must be confirmed, upcoming, unpaid and have a price).",
+    "PLAN_HAS_PAYMENTS": "Money is recorded against this plan, so it cannot be deleted. Cancel the plan instead; a recorded payment is cancelled, never deleted.",
+    "INSTALLMENT_HAS_PAYMENTS": "Money is recorded against this installment, so it cannot be removed. Cancel the payment instead; a recorded payment is cancelled, never deleted.",
     "VIDEO_NOT_OPEN": "The video room is not open yet. It opens 15 minutes before the visit and closes 30 minutes after it ends.",
     "ALREADY_WAITING": "This patient is already on the waiting list for that day.",
     "PROVIDER_ERROR": "The payment or messaging provider did not respond. Please try again in a moment."
@@ -509,6 +513,7 @@
     "removeAction": "Remove open slots",
     "deleted": "{{count}} slots removed",
     "skippedReserved": "{{count}} reserved slots were kept",
+    "skippedWithVisit": "{{count}} slots were kept because a visit is on them",
     "error": {
       "dates": "Choose a valid date range (end on or after start).",
       "rangeTooLong": "The range can be at most 92 days.",

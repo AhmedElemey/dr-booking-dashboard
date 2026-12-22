@@ -1,4 +1,4 @@
-import { answer, setupPage } from '../../testing/phase2';
+import { setupPage } from '../../testing/phase2';
 import { Advances } from './advances/advances';
 import { Expenses } from './expenses/expenses';
 import { Payroll } from './payroll/payroll';

@@ -42,7 +42,9 @@ describe('the clinic link card', () => {
 
   it('copies the link to the clipboard', async () => {
     const h = await open(true);
-    const writeText = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue();
+    // jsdom has no clipboard, so the test provides the one the card writes to.
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
 
     await h.fixture.componentInstance['copy']();
 

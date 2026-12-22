@@ -272,7 +272,7 @@ export class Agenda {
    * (backend #288 carries the member). The desk is looking for the person who will walk in, not the account it is under.
    */
   protected visitName(visit: OpenVisit): string {
-    return visit.memberName?.trim() || visit.patientName || '';
+    return visit.familyMember?.fullName?.trim() || visit.patientName || '';
   }
 
   protected doctorName(doctor: Doctor): string {

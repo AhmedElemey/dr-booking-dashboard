@@ -527,10 +527,8 @@ export interface OpenVisit {
   patientUserId: string;
   /** The account holder the visit is booked under. */
   patientName: string;
-  /** The family member the visit is for, when it is not the account holder himself. */
-  memberName?: string | null;
-  /** How that member is related to the account holder, as the API names it. */
-  memberRelation?: string | null;
+  /** The family member the visit is for, when it is not the account holder himself (backend #288). */
+  familyMember?: { id: string; fullName: string; relation: FamilyRelation } | null;
   patientPhone: string;
   startsAt: string;
   status: 'CheckedIn' | 'InProgress' | 'Confirmed';

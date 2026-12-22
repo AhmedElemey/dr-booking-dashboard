@@ -62,8 +62,12 @@ describe('open visits on the agenda', () => {
   it('names the family member the visit was for, not the account it is booked under', async () => {
     const h = await open();
     pendingGet(h.backend, '/dashboard/visits/open').flush([
-      visit({ id: 'v1', patientName: 'Ahmed Elelemy', memberName: 'Sara Elelemy', memberRelation: 'Daughter' }),
-      visit({ id: 'v2', patientName: 'Omar Hassan', memberName: null }),
+      visit({
+        id: 'v1',
+        patientName: 'Ahmed Elelemy',
+        familyMember: { id: 'fm-1', fullName: 'Sara Elelemy', relation: 'Child' },
+      }),
+      visit({ id: 'v2', patientName: 'Omar Hassan', familyMember: null }),
     ]);
     pendingGet(h.backend, '/dashboard/appointments').flush({
       items: [],
@@ -78,6 +82,8 @@ describe('open visits on the agenda', () => {
     );
     expect(rows[0]).toContain('Sara Elelemy');
     expect(rows[0]).not.toContain('Ahmed Elelemy');
+    // The relation rides beside the name, in the dashboard's own words for it.
+    expect(rows[0]).toContain('Child');
     // A visit the patient booked for himself still reads his own name.
     expect(rows[1]).toContain('Omar Hassan');
   });

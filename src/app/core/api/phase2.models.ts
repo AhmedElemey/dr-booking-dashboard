@@ -513,6 +513,26 @@ export interface RevenueReport {
   byDoctor: { doctorId: string; name: string; expectedEgp: number; collectedEgp: number }[];
 }
 
+// ---- open visits ----
+
+/**
+ * A visit the clinic never closed (backend #288): still checked in or in progress from an earlier day, or confirmed
+ * with its day gone by and no check-in. Nothing closes one of these on its own; reception opens it and closes it, or
+ * records a no-show.
+ */
+export interface OpenVisit {
+  id: string;
+  doctorId: string;
+  doctorName: string;
+  patientUserId: string;
+  patientName: string;
+  patientPhone: string;
+  startsAt: string;
+  status: 'CheckedIn' | 'InProgress' | 'Confirmed';
+  serviceId?: string | null;
+  serviceName?: string | null;
+}
+
 // ---- messages ----
 
 export type MessageChannel = 'Push' | 'Sms' | 'WhatsApp';

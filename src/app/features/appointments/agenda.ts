@@ -10,11 +10,12 @@ import { MatOption, MatSelect } from '@angular/material/select';
 import { MatProgressBar } from '@angular/material/progress-bar';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
-import { EMPTY, Subject, catchError, merge, switchMap, tap, timer } from 'rxjs';
+import { EMPTY, Subject, catchError, merge, of, switchMap, tap, timer } from 'rxjs';
 
 import { AppointmentDeletionNotice, AppointmentsApi } from '../../core/api/appointments.api';
 import { DoctorsApi } from '../../core/api/doctors.api';
 import { AppointmentStatus, DashboardAppointment, Doctor } from '../../core/api/models';
+import { OpenVisit } from '../../core/api/phase2.models';
 import { AuthService } from '../../core/auth/auth.service';
 import { LanguageService } from '../../core/i18n/language.service';
 import { localized } from '../../core/i18n/localized';
@@ -159,6 +160,16 @@ export class Agenda {
   }
   protected readonly selectedId = signal<string | null>(null);
 
+  /**
+   * The visits left open from earlier days (backend #288). Reception and the clinic admin only — the API refuses a plain
+   * doctor — and the card is not drawn at all while the list is empty (Ahmed, Dec 22, 2026).
+   */
+  protected readonly readsOpenVisits = computed(() => {
+    const user = this.auth.user();
+    return !!user && !(user.role === 'Doctor' && user.isClinicAdmin !== true);
+  });
+  protected readonly openVisits = signal<OpenVisit[]>([]);
+
   private readonly manualRefresh$ = new Subject<void>();
 
   protected readonly range = computed(() => {
@@ -221,6 +232,16 @@ export class Agenda {
         takeUntilDestroyed(),
       )
       .subscribe((notices) => this.deletionNotices.set(notices));
+
+    // The open visits ride the same refresh, so closing one in the drawer takes it off the card without a reload.
+    if (this.readsOpenVisits()) {
+      merge(timer(0, AGENDA_REFRESH_MS), this.manualRefresh$)
+        .pipe(
+          switchMap(() => this.api.openVisits().pipe(catchError(() => of([])))),
+          takeUntilDestroyed(),
+        )
+        .subscribe((visits) => this.openVisits.set(visits));
+    }
 
     const query$ = toObservable(
       computed(() => ({

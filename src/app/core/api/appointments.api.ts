@@ -4,7 +4,7 @@ import { Observable } from 'rxjs';
 
 import { apiUrl } from '../config/api-url';
 import { AppointmentQuery, CreateAppointmentRequest, DashboardAppointment, NoShowReason, Paged } from './models';
-import { DashboardQueueEntry, VideoLink } from './phase2.models';
+import { DashboardQueueEntry, OpenVisit, VideoLink } from './phase2.models';
 
 export interface AppointmentDeletionNotice {
   appointmentId: string;
@@ -26,6 +26,14 @@ export class AppointmentsApi {
     return this.http.get<Paged<DashboardAppointment>>(apiUrl('/dashboard/appointments'), {
       params,
     });
+  }
+
+  /**
+   * The visits the clinic left open from earlier days. Reception and the clinic admin only: the API answers a plain
+   * doctor with 403, so only the screens that may ask call it.
+   */
+  openVisits(): Observable<OpenVisit[]> {
+    return this.http.get<OpenVisit[]>(apiUrl('/dashboard/visits/open'));
   }
 
   deletionNotices(): Observable<AppointmentDeletionNotice[]> {

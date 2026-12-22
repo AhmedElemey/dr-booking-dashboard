@@ -44,7 +44,8 @@
     "egp": "EGP",
     "actions": "Actions",
     "edit": "Edit",
-    "delete": "Delete"
+    "delete": "Delete",
+    "unauthorized": "Not authorized"
   },
   "nav": {
     "groups": {
@@ -1622,6 +1623,7 @@
     "undoPayment": "Undo the last payment",
     "save": "Save",
     "splitCount": "Installments",
+    "empty": "No treatment plans yet.",
     "firstDueOn": "First due date",
     "split": "Split what is left",
     "referenceNumber": "Transfer number (optional)",

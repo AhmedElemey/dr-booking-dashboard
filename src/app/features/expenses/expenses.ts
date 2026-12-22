@@ -9,6 +9,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 
 import { ExpensesApi } from '../../core/api/expenses.api';
 import { Expense, ExpenseCategory, MoneyOut } from '../../core/api/expenses.models';
+import { isForbidden } from '../../core/http/error-codes';
 import { ToastService } from '../../core/http/toast.service';
 import { ClinicTime } from '../../core/time/clinic-time.service';
 import { egp, numOrNull } from '../../core/util/format';
@@ -149,7 +150,9 @@ import { DateField } from '../../shared/date-field';
         @if (loading()) {
           <mat-progress-bar mode="indeterminate" />
         }
-        @if (rows().length === 0 && !loading()) {
+        @if (denied()) {
+          <p class="empty-state" role="alert">{{ 'common.unauthorized' | translate }}</p>
+        } @else if (rows().length === 0 && !loading()) {
           <p class="empty-state">{{ 'expenses.empty' | translate }}</p>
         } @else {
           <div class="table-wrap">
@@ -333,6 +336,8 @@ export class Expenses {
   protected readonly rows = signal<Expense[]>([]);
   protected readonly total = signal(0);
   protected readonly loading = signal(false);
+  /** The API refused the list for this member: the page says «غير مصرح» instead of an empty table. */
+  protected readonly denied = signal(false);
   protected readonly saving = signal(false);
   protected readonly categories = signal<ExpenseCategory[]>([]);
   protected readonly moneyOut = signal<MoneyOut | null>(null);
@@ -404,6 +409,11 @@ export class Expenses {
           return;
         }
         this.loading.set(false);
+        // A member without expenses.view is refused here; the page says so instead of showing an empty list.
+        if (isForbidden(error)) {
+          this.denied.set(true);
+          return;
+        }
         this.toast.error(error);
       },
     });
@@ -421,6 +431,11 @@ export class Expenses {
           return;
         }
         this.moneyOut.set(null);
+        // The same refusal already reads on the page; a second toast on top of it is noise.
+        if (isForbidden(error)) {
+          this.denied.set(true);
+          return;
+        }
         this.toast.error(error);
       },
     });

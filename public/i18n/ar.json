@@ -44,7 +44,8 @@
     "egp": "ج.م",
     "actions": "الإجراءات",
     "edit": "تعديل",
-    "delete": "حذف"
+    "delete": "حذف",
+    "unauthorized": "غير مصرح"
   },
   "nav": {
     "groups": {
@@ -84,7 +85,7 @@
     "attendance": "الحضور",
     "expenses": "المصاريف",
     "advances": "السلف",
-    "payroll": "المراتب",
+    "payroll": "المرتبات",
     "permissions": "أذونات الفريق",
     "labOrders": "طلبات المعمل",
     "inventory": "المخزون"
@@ -1622,6 +1623,7 @@
     "undoPayment": "تراجع عن آخر دفعة",
     "save": "حفظ",
     "splitCount": "عدد الأقساط",
+    "empty": "لا توجد خطط علاج بعد.",
     "firstDueOn": "أول استحقاق",
     "split": "قسّط الباقي",
     "referenceNumber": "رقم التحويل (اختياري)",

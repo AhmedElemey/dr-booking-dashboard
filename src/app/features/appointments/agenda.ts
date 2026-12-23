@@ -11,12 +11,17 @@ import { MatIcon } from '@angular/material/icon';
 import { MatOption, MatSelect } from '@angular/material/select';
 import { MatProgressBar } from '@angular/material/progress-bar';
 import { RouterLink } from '@angular/router';
-import { TranslatePipe } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { EMPTY, Subject, catchError, merge, of, switchMap, tap, timer } from 'rxjs';
 
 import { AppointmentDeletionNotice, AppointmentsApi } from '../../core/api/appointments.api';
 import { DoctorsApi } from '../../core/api/doctors.api';
-import { AppointmentStatus, DashboardAppointment, Doctor } from '../../core/api/models';
+import {
+  AppointmentStatus,
+  DashboardAppointment,
+  Doctor,
+  DueBackVisit,
+} from '../../core/api/models';
 import { OpenVisit } from '../../core/api/phase2.models';
 import { AuthService } from '../../core/auth/auth.service';
 import { FeaturesService } from '../../core/config/features.service';
@@ -115,6 +120,7 @@ export function recentDeletionNotices(
 })
 export class Agenda {
   protected readonly features = inject(FeaturesService);
+  private readonly translate = inject(TranslateService);
   private readonly api = inject(AppointmentsApi);
   private readonly doctorsApi = inject(DoctorsApi);
   private readonly languages = inject(LanguageService);
@@ -185,6 +191,18 @@ export class Agenda {
     return !!user && !(user.role === 'Doctor' && user.isClinicAdmin !== true);
   });
   protected readonly openVisits = signal<OpenVisit[]>([]);
+  /** F4.3: the patients due back, read on the same refresh and only for the desk that may book them. */
+  protected readonly dueBack = signal<DueBackVisit[]>([]);
+  protected readonly readsDueBack = computed(
+    () => this.readsOpenVisits() && this.features.isOn('followUpVisits'),
+  );
+
+  /** "3 days late" / "due back today" / "in 5 days", read off the server's own count so the clock cannot disagree. */
+  protected dueBackWhen(visit: DueBackVisit): string {
+    const days = visit.daysFromToday;
+    const key = days === 0 ? 'dueBack.today' : days < 0 ? 'dueBack.late' : 'dueBack.soon';
+    return this.translate.instant(key, { days: Math.abs(days) });
+  }
 
   private readonly manualRefresh$ = new Subject<void>();
 
@@ -250,6 +268,15 @@ export class Agenda {
       .subscribe((notices) => this.deletionNotices.set(notices));
 
     // The open visits ride the same refresh, so closing one in the drawer takes it off the card without a reload.
+    if (this.readsDueBack()) {
+      merge(timer(0, AGENDA_REFRESH_MS), this.manualRefresh$)
+        .pipe(
+          switchMap(() => this.api.dueBack().pipe(catchError(() => of([])))),
+          takeUntilDestroyed(),
+        )
+        .subscribe((visits) => this.dueBack.set(visits));
+    }
+
     if (this.readsOpenVisits()) {
       merge(timer(0, AGENDA_REFRESH_MS), this.manualRefresh$)
         .pipe(

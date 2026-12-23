@@ -7,6 +7,7 @@ import {
   AppointmentQuery,
   CreateAppointmentRequest,
   DashboardAppointment,
+  DueBackVisit,
   NoShowReason,
   Paged,
 } from './models';
@@ -32,6 +33,14 @@ export class AppointmentsApi {
     return this.http.get<Paged<DashboardAppointment>>(apiUrl('/dashboard/appointments'), {
       params,
     });
+  }
+
+  /**
+   * followUpVisits: the patients due back — the next 30 days and up to 30 days overdue — who have no booking on or
+   * after their due date yet. Reception and the clinic admin only, like the open-visits card.
+   */
+  dueBack(): Observable<DueBackVisit[]> {
+    return this.http.get<DueBackVisit[]>(apiUrl('/dashboard/visits/due-back'));
   }
 
   /**

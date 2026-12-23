@@ -7,7 +7,7 @@ import { MatError, MatFormField, MatHint, MatLabel } from '@angular/material/for
 import { MatIcon } from '@angular/material/icon';
 import { MatInput } from '@angular/material/input';
 import { MatOption, MatSelect } from '@angular/material/select';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { debounceTime, distinctUntilChanged } from 'rxjs';
 
@@ -90,6 +90,8 @@ export class NewAppointment {
     noShowInWindow: number | null;
   } | null>(null);
 
+  private readonly route = inject(ActivatedRoute);
+
   protected readonly form = this.fb.nonNullable.group({
     doctorId: ['', Validators.required],
     serviceId: [''],
@@ -109,7 +111,15 @@ export class NewAppointment {
     this.doctorsApi.list().subscribe((doctors) => {
       const published = doctors.filter((d) => d.isPublished);
       this.doctors.set(published);
-      if (published.length === 1) this.chooseDoctor(published[0].id);
+      // A screen that knows who to book — the patients due back, for one — opens this page with the doctor and the
+      // patient already named, so the desk does not look either of them up again (F4.3).
+      const wanted = this.route.snapshot.queryParamMap.get('doctorId');
+      const preselected = wanted ? published.find((d) => d.id === wanted) : undefined;
+      if (preselected) this.chooseDoctor(preselected.id);
+      else if (published.length === 1) this.chooseDoctor(published[0].id);
+
+      const phone = this.route.snapshot.queryParamMap.get('phone');
+      if (phone) this.form.controls.patientPhone.setValue(phone);
     });
   }
 

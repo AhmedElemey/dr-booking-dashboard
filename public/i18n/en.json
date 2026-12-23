@@ -1906,5 +1906,13 @@
     "print": "Print",
     "close": "Close",
     "blocked": "The browser blocked the print window. Allow pop-ups for this site and try again."
+  },
+  "dueBack": {
+    "title": "Patients due back",
+    "hint": "Visits whose doctor asked the patient to come back, and who has not booked yet. The last 30 days and the next 30.",
+    "book": "Book",
+    "today": "Due back today",
+    "late": "{{days}} days late",
+    "soon": "In {{days}} days"
   }
 }

@@ -43,6 +43,7 @@ export const BRAND = {
     "doctorLeave": false,
     "doctorVerification": false,
     "clinicFinance": false,
+    "cashClose": false,
     "publicPrices": true,
     "customPermissions": false,
     "dentalPlans": false,

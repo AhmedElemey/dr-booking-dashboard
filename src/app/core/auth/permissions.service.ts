@@ -19,6 +19,8 @@ export type PermissionKey =
   | 'payments.refund'
   | 'expenses.view'
   | 'expenses.edit'
+  // F7.2: counting the drawer is its own key, so the owner can hand it to reception without the admin flag.
+  | 'finance.cashClose'
   | 'reports.bookings'
   | 'reports.revenue'
   | 'team.view'

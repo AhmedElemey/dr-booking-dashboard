@@ -119,6 +119,7 @@
         "doctorVerification",
         "publicPrices",
         "clinicFinance",
+        "cashClose",
         "dentalPlans",
         "dentalInstallments",
         "treatmentPlanDiscount",
@@ -219,6 +220,10 @@
         },
         "clinicFinance": {
           "type": "boolean"
+        },
+        "cashClose": {
+          "type": "boolean",
+          "description": "The day's cash box: what the system expected, what was counted, the difference (F7.2)."
         },
         "customPermissions": {
           "type": "boolean",

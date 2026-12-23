@@ -218,6 +218,14 @@ export const routes: Routes = [
         loadComponent: () => import('./features/expenses/expenses').then((m) => m.Expenses),
       },
       {
+        path: 'cash-close',
+        // F7.2: the switch turns the screen on for a deployment, the matrix decides who counts the drawer. The reopen
+        // inside the page is the clinic admin's, and the server refuses it for anyone else.
+        canActivate: [roleGuard, featureGuard('cashClose'), permissionGuard('finance.cashClose')],
+        data: { roles: STAFF },
+        loadComponent: () => import('./features/finance/cash-close').then((m) => m.CashClose),
+      },
+      {
         path: 'advances',
         // Ahmed, Dec 19, 2026: the matrix decides this page, not the admin flag, so the owner can hand it to a member.
         canActivate: [roleGuard, featureGuard('teamManagement'), permissionGuard('team.view')],

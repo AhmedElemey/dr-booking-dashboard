@@ -124,6 +124,7 @@
         "dentalPlans",
         "dentalInstallments",
         "treatmentPlanDiscount",
+        "doctorCalendarSync",
         "labOrders",
         "inventory",
         "clinicReports",
@@ -244,6 +245,9 @@
           "type": "boolean"
         },
         "treatmentPlanDiscount": {
+          "type": "boolean"
+        },
+        "doctorCalendarSync": {
           "type": "boolean"
         },
         "noShowRule": {

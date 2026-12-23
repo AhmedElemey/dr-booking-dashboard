@@ -50,6 +50,7 @@ export const BRAND = {
     "dentalPlans": false,
     "dentalInstallments": false,
     "treatmentPlanDiscount": false,
+    "doctorCalendarSync": false,
     "labOrders": false,
     "inventory": false,
     "noShowRule": false,

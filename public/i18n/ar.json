@@ -241,6 +241,28 @@
     "role": "الدور",
     "language": "اللغة"
   },
+  "calendar": {
+    "title": "تقويم Google",
+    "hint": "اربط حسابك في Google لتظهر مواعيدك في تقويم مستقل باسم «Dr-booking». لا يُكتب في التقويم اسم المريض ولا سبب الزيارة، والاتجاه من النظام إلى Google فقط.",
+    "notConfigured": "الربط مع Google غير مفعّل بعد على هذه المنصة.",
+    "connected": "متصل",
+    "notConnected": "غير متصل",
+    "connectedAt": "تاريخ الربط",
+    "lastSynced": "آخر مزامنة",
+    "never": "لم تتم بعد",
+    "lastError": "آخر خطأ",
+    "connect": "ربط تقويم Google",
+    "reconnect": "إعادة الربط",
+    "disconnect": "فصل الربط",
+    "disconnectTitle": "فصل تقويم Google؟",
+    "disconnectMessage": "ستتوقف مزامنة المواعيد الجديدة. تبقى الأحداث الموجودة في تقويمك كما هي.",
+    "disconnected": "تم فصل تقويم Google.",
+    "connectedNow": "تم ربط تقويم Google بنجاح.",
+    "denied": "لم تمنح الإذن، لذا لم يتم الربط.",
+    "noRefreshToken": "لم تُرجع Google إذنًا دائمًا. أعد المحاولة ووافق على كل الأذونات المطلوبة.",
+    "failed": "تعذّر إتمام الربط. أعد المحاولة بعد قليل.",
+    "notConfiguredAction": "الربط غير متاح حاليًا. تواصل مع الدعم."
+  },
   "timezoneNames": {
     "Africa/Cairo": "القاهرة (بتوقيت مصر)"
   },

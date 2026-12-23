@@ -194,7 +194,9 @@
     "PLAN_HAS_DISCOUNT": "The lines of this plan cannot change while it has a discount. Clear the discount, change the lines, then apply it again.",
     "VIDEO_NOT_OPEN": "The video room is not open yet. It opens 15 minutes before the visit and closes 30 minutes after it ends.",
     "ALREADY_WAITING": "This patient is already on the waiting list for that day.",
-    "PROVIDER_ERROR": "The payment or messaging provider did not respond. Please try again in a moment."
+    "PROVIDER_ERROR": "The payment or messaging provider did not respond. Please try again in a moment.",
+    "PATIENT_IMPORT_FILE_UNREADABLE": "The file could not be read. Save it again as a CSV or .xlsx file and upload it.",
+    "PRESCRIPTION_TEMPLATE_NAME_TAKEN": "A template with this name already exists. Choose another name."
   },
   "transitionDetail": {
     "notStarted": "The visit has not started yet.",
@@ -1884,7 +1886,12 @@
     "removeTitle": "Remove this person from your list?",
     "removeBody": "Only this entry is removed. Nothing else about the person changes.",
     "removedToast": "Removed from your list.",
-    "rosterHint": "On your list from a file. There is no record until they book."
+    "rosterHint": "On your list from a file. There is no record until they book.",
+    "fileRefused": "This file cannot be imported. Upload a CSV or .xlsx file that is not empty, up to 2 MB and 2,000 rows.",
+    "reason": {
+      "invalidName": "The name is empty or not valid.",
+      "invalidPhone": "The phone is not a valid Egyptian mobile number."
+    }
   },
   "templates": {
     "title": "Prescription templates",

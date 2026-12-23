@@ -7,6 +7,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 
 import { PatientsApi } from '../../core/api/patients.api';
 import { PatientImportResult, PatientImportState } from '../../core/api/phase2.models';
+import { errorCode } from '../../core/http/error-codes';
 import { ToastService } from '../../core/http/toast.service';
 import { Counted } from '../../core/i18n/counted';
 import { PhonePipe } from '../../shared/phone.pipe';
@@ -102,6 +103,11 @@ import { PhonePipe } from '../../shared/phone.pipe';
                       <span class="chip" [class.bad]="r.state === 'invalid'">{{
                         stateKey(r.state) | translate
                       }}</span>
+                      @if (r.reason; as reason) {
+                        <div class="reason muted">
+                          {{ 'patientImport.reason.' + reason | translate }}
+                        </div>
+                      }
                     </td>
                   </tr>
                 }
@@ -142,6 +148,10 @@ import { PhonePipe } from '../../shared/phone.pipe';
     }
     .actions {
       margin-block-start: 16px;
+    }
+    .reason {
+      margin-block-start: 4px;
+      font-size: 12px;
     }
     .chip {
       display: inline-block;
@@ -189,10 +199,19 @@ export class PatientImport {
         this.busy.set(false);
       },
       error: (error) => {
-        this.toast.error(error);
+        this.refuse(error);
         this.busy.set(false);
       },
     });
+  }
+
+  /**
+   * VALIDATION_FAILED here is always about the file as a whole (empty, too big, too many rows, an old .xls), and the
+   * API explains it in English only: one message in the page's language names every limit instead.
+   */
+  private refuse(error: unknown): void {
+    if (errorCode(error) === 'VALIDATION_FAILED') this.toast.failure('patientImport.fileRefused');
+    else this.toast.error(error);
   }
 
   protected save(): void {
@@ -209,7 +228,7 @@ export class PatientImport {
         void this.router.navigateByUrl('/patients');
       },
       error: (error) => {
-        this.toast.error(error);
+        this.refuse(error);
         this.busy.set(false);
       },
     });

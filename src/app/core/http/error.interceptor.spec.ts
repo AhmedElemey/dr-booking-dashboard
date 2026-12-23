@@ -40,6 +40,8 @@ describe('errorInterceptor', () => {
 
   it.each([
     ['SLOT_TAKEN', 409],
+    ['PRESCRIPTION_TEMPLATE_NAME_TAKEN', 409],
+    ['PATIENT_IMPORT_FILE_UNREADABLE', 400],
     ['SLOT_IN_PAST', 409],
     ['SLOT_OTHER_DOCTOR', 409],
     ['SLOT_HAS_VISIT', 409],

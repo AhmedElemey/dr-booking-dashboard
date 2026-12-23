@@ -186,6 +186,8 @@ export interface PatientImportRow {
   name: string;
   phone: string;
   state: PatientImportState;
+  /** Which cell of an invalid row failed; null on every other row. */
+  reason?: 'invalidName' | 'invalidPhone' | null;
 }
 
 export interface PatientImportResult {

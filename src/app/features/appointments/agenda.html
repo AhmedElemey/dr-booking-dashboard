@@ -14,13 +14,18 @@
         @for (visit of openVisits(); track visit.id) {
           <li>
             <button mat-button type="button" (click)="selectedId.set(visit.id)">
-              <span dir="auto">{{ visitName(visit) || ('agenda.openVisits.noName' | translate) }}</span>
+              <span dir="auto">{{
+                visitName(visit) || ('agenda.openVisits.noName' | translate)
+              }}</span>
               @if (visit.familyMember) {
-                <span class="muted">· {{ 'family.relation.' + visit.familyMember.relation | translate }}</span>
+                <span class="muted"
+                  >· {{ 'family.relation.' + visit.familyMember.relation | translate }}</span
+                >
               }
               <bdi class="ltr-text muted">{{ visit.patientPhone | phone }}</bdi>
-              <span class="muted">·
-                {{ clinicTime.date(visit.startsAt) }} {{ clinicTime.time(visit.startsAt) }}</span>
+              <span class="muted"
+                >· {{ clinicTime.date(visit.startsAt) }} {{ clinicTime.time(visit.startsAt) }}</span
+              >
               <span class="muted">· {{ visit.doctorName }}</span>
               <app-status-chip [status]="visit.status" />
               <span class="open">{{ 'agenda.openVisits.open' | translate }}</span>
@@ -235,6 +240,15 @@
                 </td>
                 <td [attr.data-label]="'agenda.col.status' | translate">
                   <app-status-chip [status]="a.status" />
+                  @if (features.isOn('followUpVisits') && a.followUpOn) {
+                    <span
+                      class="chip follow-up"
+                      [title]="'followUp.dueTitle' | translate"
+                      data-testid="follow-up-badge"
+                    >
+                      {{ 'followUp.badge' | translate }}
+                    </span>
+                  }
                 </td>
               </tr>
             }

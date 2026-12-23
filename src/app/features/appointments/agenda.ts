@@ -19,6 +19,7 @@ import { DoctorsApi } from '../../core/api/doctors.api';
 import { AppointmentStatus, DashboardAppointment, Doctor } from '../../core/api/models';
 import { OpenVisit } from '../../core/api/phase2.models';
 import { AuthService } from '../../core/auth/auth.service';
+import { FeaturesService } from '../../core/config/features.service';
 import { LanguageService } from '../../core/i18n/language.service';
 import { localized } from '../../core/i18n/localized';
 import { addDays, dateRange, startOfWeek } from '../../core/time/clinic-time';
@@ -42,7 +43,9 @@ function readDismissedNotices(): ReadonlySet<string> {
   try {
     const raw = localStorage.getItem(AGENDA_DISMISSED_KEY);
     const parsed: unknown = raw ? JSON.parse(raw) : [];
-    return new Set(Array.isArray(parsed) ? parsed.filter((v): v is string => typeof v === 'string') : []);
+    return new Set(
+      Array.isArray(parsed) ? parsed.filter((v): v is string => typeof v === 'string') : [],
+    );
   } catch {
     return new Set();
   }
@@ -111,6 +114,7 @@ export function recentDeletionNotices(
   styleUrl: './agenda.scss',
 })
 export class Agenda {
+  protected readonly features = inject(FeaturesService);
   private readonly api = inject(AppointmentsApi);
   private readonly doctorsApi = inject(DoctorsApi);
   private readonly languages = inject(LanguageService);

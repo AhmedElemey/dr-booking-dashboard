@@ -56,6 +56,7 @@ export const BRAND = {
     "noShowRule": false,
     "patientBlock": false,
     "partialRefund": false,
-    "prescriptionTemplates": false
+    "prescriptionTemplates": false,
+    "followUpVisits": false
   }
 } as const;

@@ -1872,5 +1872,22 @@
     "deleted": "Template deleted",
     "deleteTitle": "Delete this template?",
     "deleteMessage": "\"{{name}}\" will be gone, with its lines. The prescriptions you already wrote stay as they are."
+  },
+  "followUp": {
+    "title": "Coming back",
+    "hint": "Pick when the patient comes back to the clinic, or leave it without a follow-up. This books nothing and sends no reminder.",
+    "label": "Coming back in",
+    "choices": {
+      "none": "No follow-up",
+      "7": "1 week",
+      "14": "2 weeks",
+      "30": "1 month",
+      "custom": "Custom days"
+    },
+    "days": "Days (1 to 365)",
+    "confirm": "Close the visit",
+    "badge": "Follow-up",
+    "dayUnit": "days",
+    "dueTitle": "This visit has a date to come back."
   }
 }

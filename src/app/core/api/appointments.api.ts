@@ -3,7 +3,13 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import { apiUrl } from '../config/api-url';
-import { AppointmentQuery, CreateAppointmentRequest, DashboardAppointment, NoShowReason, Paged } from './models';
+import {
+  AppointmentQuery,
+  CreateAppointmentRequest,
+  DashboardAppointment,
+  NoShowReason,
+  Paged,
+} from './models';
 import { DashboardQueueEntry, OpenVisit, VideoLink } from './phase2.models';
 
 export interface AppointmentDeletionNotice {
@@ -80,10 +86,15 @@ export class AppointmentsApi {
     });
   }
 
-  complete(id: string): Observable<DashboardAppointment> {
+  /**
+   * Close the visit. `followUpDays` is the doctor's follow-up, 1 to 365 days on
+   * the clinic's calendar; leaving it out closes the visit exactly as before
+   * (F4). A no-show never carries one.
+   */
+  complete(id: string, followUpDays?: number | null): Observable<DashboardAppointment> {
     return this.http.post<DashboardAppointment>(
       apiUrl(`/dashboard/appointments/${id}/complete`),
-      {},
+      followUpDays ? { followUpDays } : {},
     );
   }
 
@@ -100,11 +111,15 @@ export class AppointmentsApi {
   }
 
   /** Close the visit as a no-show, with the desk's reason when it picks one. */
-  noShow(id: string, reason?: NoShowReason | null, note?: string | null): Observable<DashboardAppointment> {
-    return this.http.post<DashboardAppointment>(
-      apiUrl(`/dashboard/appointments/${id}/no-show`),
-      { reason: reason ?? null, note: note?.trim() ? note.trim() : null },
-    );
+  noShow(
+    id: string,
+    reason?: NoShowReason | null,
+    note?: string | null,
+  ): Observable<DashboardAppointment> {
+    return this.http.post<DashboardAppointment>(apiUrl(`/dashboard/appointments/${id}/no-show`), {
+      reason: reason ?? null,
+      note: note?.trim() ? note.trim() : null,
+    });
   }
 
   /** videoConsultation: the host link; 409 VIDEO_NOT_OPEN outside the window. */

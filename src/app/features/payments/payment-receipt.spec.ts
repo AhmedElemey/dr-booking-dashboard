@@ -1,4 +1,11 @@
+import { TestBed } from '@angular/core/testing';
+import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { vi } from 'vitest';
+
+import { internals, setupPage, texts } from '../../../testing/phase2';
+import { LanguageService } from '../../core/i18n/language.service';
 import { PaymentReceipt, ReceiptLabels, escapeHtml, forLines, money, receiptHtml } from './payment-receipt';
+import { PaymentReceiptSheet } from './payment-receipt-sheet';
 
 const labels: ReceiptLabels = {
   title: 'Payment receipt',
@@ -7,6 +14,7 @@ const labels: ReceiptLabels = {
   date: 'Date',
   amount: 'Amount',
   method: 'Method',
+  methodName: 'InstaPay',
   whatFor: 'For',
   refunded: 'Refunded',
   netPaid: 'Net paid',
@@ -67,10 +75,10 @@ describe('payment receipt print', () => {
   });
 
   it('prints the for-line in the language being printed', () => {
-    expect(forLines(receipt, 'ar')).toEqual(['زيارة يوم 2026-12-20']);
-    expect(forLines(receipt, 'en')).toEqual(['visit on 2026-12-20']);
-    expect(receiptHtml(receipt, 'en', labels)).toContain('visit on 2026-12-20');
-    expect(receiptHtml(receipt, 'ar', labels)).toContain('زيارة يوم 2026-12-20');
+    expect(forLines(receipt, 'ar')).toEqual(['زيارة يوم \u20662026-12-20\u2069']);
+    expect(forLines(receipt, 'en')).toEqual(['visit on \u20662026-12-20\u2069']);
+    expect(receiptHtml(receipt, 'en', labels)).toContain('visit on \u20662026-12-20\u2069');
+    expect(receiptHtml(receipt, 'ar', labels)).toContain('زيارة يوم \u20662026-12-20\u2069');
   });
 
   it('prints the refunded figure and the net paid only when part of it went back', () => {
@@ -98,8 +106,39 @@ describe('payment receipt print', () => {
       method: 'Cash',
       for: [{ ar: 'خطة: خطة علاج، القسط 1', en: 'plan: خطة علاج, installment 1' }],
     };
-    const html = receiptHtml(plan, 'en', labels);
+    const html = receiptHtml(plan, 'en', { ...labels, methodName: 'Cash' });
     expect(html).toContain('plan: خطة علاج, installment 1');
     expect(html).toContain('Cash');
+  });
+});
+
+describe('the receipt on the screen', () => {
+  it.each([
+    ['ar', 'Cash', 'نقدًا'],
+    ['ar', 'InstaPay', 'إنستاباي'],
+    ['ar', 'Wallet', 'محفظة'],
+    ['ar', 'Online', 'إلكتروني'],
+    ['en', 'Cash', 'Cash'],
+    ['en', 'InstaPay', 'InstaPay'],
+    ['en', 'Wallet', 'Wallet'],
+    ['en', 'Online', 'Online'],
+  ] as const)('names the method in %s, on the sheet and on paper: %s', (lang, method, name) => {
+    const write = vi.fn();
+    const paper = { document: { open: vi.fn(), write, close: vi.fn() }, focus: vi.fn(), print: vi.fn() };
+    const opened = vi.spyOn(window, 'open').mockReturnValue(paper as unknown as Window);
+    const h = setupPage(PaymentReceiptSheet, {
+      lang,
+      providers: [
+        { provide: MAT_DIALOG_DATA, useValue: { ...receipt, method } },
+        { provide: MatDialogRef, useValue: { close: vi.fn() } },
+      ],
+    });
+    TestBed.inject(LanguageService).language.set(lang);
+    h.fixture.detectChanges();
+
+    expect(texts(h.el, '.meta dd')).toContain(name);
+    internals(h.fixture)['print']();
+    expect(write.mock.calls[0][0]).toContain(`<dd>${name}</dd>`);
+    opened.mockRestore();
   });
 });

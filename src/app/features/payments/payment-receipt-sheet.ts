@@ -9,7 +9,7 @@ import {
   PaymentReceipt,
   ReceiptLabels,
   forLines,
-  methodLabel,
+  methodKey,
   money,
   printReceipt,
   receiptHtml,
@@ -37,7 +37,7 @@ import {
         <dt>{{ 'receipt.date' | translate }}</dt>
         <dd>{{ receipt.paidOn }}</dd>
         <dt>{{ 'receipt.method' | translate }}</dt>
-        <dd>{{ methodLabel(receipt.method) }}</dd>
+        <dd>{{ methodKey(receipt.method) | translate }}</dd>
         <dt>{{ 'receipt.receiptId' | translate }}</dt>
         <dd class="ltr-text">{{ receipt.receiptId }}</dd>
       </dl>
@@ -124,7 +124,7 @@ export class PaymentReceiptSheet {
   private readonly toast = inject(ToastService);
 
   protected money = money;
-  protected methodLabel = methodLabel;
+  protected methodKey = methodKey;
 
   protected lines(): string[] {
     return forLines(this.receipt, this.language.language());
@@ -151,6 +151,7 @@ export class PaymentReceiptSheet {
       date: this.translate.instant('receipt.date'),
       amount: this.translate.instant('receipt.amount'),
       method: this.translate.instant('receipt.method'),
+      methodName: this.translate.instant(methodKey(this.receipt.method)),
       whatFor: this.translate.instant('receipt.whatFor'),
       refunded: this.translate.instant('receipt.refunded'),
       netPaid: this.translate.instant('receipt.netPaid'),

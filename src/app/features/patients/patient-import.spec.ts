@@ -83,7 +83,7 @@ describe('PatientImport', () => {
     await h.settle();
 
     const go = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
-    button(h, 'Add 1 patients')!.click();
+    button(h, 'Add 1 patient')!.click();
     const req = answer(h.backend, 'POST', '/dashboard/patients/import', {
       ...preview,
       saved: true,

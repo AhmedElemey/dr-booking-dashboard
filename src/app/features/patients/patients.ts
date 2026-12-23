@@ -108,7 +108,11 @@ import { PhonePipe } from '../../shared/phone.pipe';
                   <tr>
                     <td [attr.data-label]="'agenda.col.patient' | translate">
                       @if (p.rosterOnly) {
-                        <span class="name plain" dir="auto">{{
+                        <span
+                          class="name plain"
+                          dir="auto"
+                          [title]="p.fullName || ('patients.noName' | translate)"
+                          >{{
                           p.fullName || ('patients.noName' | translate)
                         }}</span>
                         <span
@@ -207,18 +211,19 @@ import { PhonePipe } from '../../shared/phone.pipe';
       flex: 1 1 320px;
       max-inline-size: 480px;
     }
-    /* A long name stays on one line and is cut with an ellipsis, as the queue does (#87):
-       an unbounded cell stretched this table until every other column left the screen.
+    /* A long name takes two lines at most, then an ellipsis. One line cut a name that mixes Latin and Arabic from
+       its start: the line runs left to right, and the Arabic part begins at the end that is cut. An unbounded cell stretched this table until every other column left the screen.
        Wide screens only: below 701px the row is a card and the name wraps there, the same
        way the queue's name cells behave. */
     @media (min-width: 701px) {
       .name {
-        display: inline-block;
-        max-inline-size: 18ch;
+        display: -webkit-inline-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        max-inline-size: 24ch;
         overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-        vertical-align: bottom;
+        overflow-wrap: anywhere;
+        vertical-align: middle;
       }
     }
     .chip.bad {

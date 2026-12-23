@@ -1458,14 +1458,14 @@
     "changedAfterClose": "Recorded after the close",
     "changedAfterCloseNote": "The closed figures stay as they were.",
     "reopen": "Reopen the day",
-    "reopenMessage": "The recorded difference is {difference}. Say why it is being reopened, so the reason stays on the record.",
+    "reopenMessage": "The recorded difference is {{difference}}. Say why it is being reopened, so the reason stays on the record.",
     "reopenReason": "Reason for reopening",
     "count": "Count the drawer and close the day",
     "alreadyClosed": "This day is already closed. Reopen it to count it again.",
     "note": "Note (optional)",
     "closeDay": "Close the day",
     "history": "Close history",
-    "noHistory": "This day has not been closed yet.",
+    "noHistory": "No close is recorded in the 30 days up to the chosen day.",
     "closedAt": "Closed at",
     "superseded": "reopened, superseded",
     "closedToast": "The day is closed.",
@@ -1696,7 +1696,7 @@
       "Cancelled": "Cancelled"
     },
     "total": "Total",
-    "stageCount": "{{count}} stages, {{items}} lines",
+    "stageCount": "{{stages}}, {{lines}}",
     "delete": "Delete draft",
     "deleteTitle": "Delete the plan",
     "deleteBody": "A draft is thrown away for good. A plan already under way is cancelled, not deleted.",
@@ -1860,7 +1860,7 @@
     "fileHint": "CSV or .xlsx, up to 2 MB and 2,000 rows. Name in the first column, phone in the second.",
     "preview": "Preview",
     "previewing": "Reading the file…",
-    "confirm": "Add {{count}} patients",
+    "confirm": "Add {{patients}}",
     "saving": "Saving…",
     "summary": "{{added}} will be added · {{duplicate}} repeated in the file · {{listed}} already in your list · {{invalid}} not valid",
     "col": {
@@ -1876,7 +1876,7 @@
       "invalid": "Not valid"
     },
     "nothingToAdd": "There is nothing to add from this file.",
-    "savedToast": "{{count}} patients added to your list.",
+    "savedToast": "{{patients}} added to your list.",
     "back": "Back to patients",
     "open": "Import from a file",
     "fromFile": "From a file",
@@ -1952,5 +1952,28 @@
     "today": "Due back today",
     "late": "{{days}} days late",
     "soon": "In {{days}} days"
+  },
+  "counted": {
+    "patients": {
+      "one": "1 patient",
+      "two": "2 patients",
+      "few": "{{count}} patients",
+      "many": "{{count}} patients",
+      "other": "{{count}} patients"
+    },
+    "stages": {
+      "one": "1 stage",
+      "two": "2 stages",
+      "few": "{{count}} stages",
+      "many": "{{count}} stages",
+      "other": "{{count}} stages"
+    },
+    "lines": {
+      "one": "1 line",
+      "two": "2 lines",
+      "few": "{{count}} lines",
+      "many": "{{count}} lines",
+      "other": "{{count}} lines"
+    }
   }
 }

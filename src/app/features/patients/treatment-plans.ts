@@ -27,6 +27,7 @@ import { PlansApi } from '../../core/api/plans.api';
 import { ProceduresApi } from '../../core/api/procedures.api';
 import { AuthService } from '../../core/auth/auth.service';
 import { FeaturesService } from '../../core/config/features.service';
+import { Counted } from '../../core/i18n/counted';
 import { ToastService } from '../../core/http/toast.service';
 import { LanguageService } from '../../core/i18n/language.service';
 import { localized } from '../../core/i18n/localized';
@@ -78,7 +79,12 @@ import { PlanDialog, PlanDialogResult } from './plan-dialog';
                     <span dir="auto">{{ p.title }}</span>
                   </button>
                   <div class="muted small">
-                    {{ 'plans.stageCount' | translate: { count: p.stageCount, items: p.itemCount } }}
+                    {{ 'plans.stageCount'
+                        | translate
+                          : {
+                              stages: counted.text('stages', p.stageCount),
+                              lines: counted.text('lines', p.itemCount),
+                            } }}
                   </div>
                 </td>
                 <td>{{ 'plans.status.' + p.status | translate }}</td>
@@ -496,6 +502,7 @@ import { PlanDialog, PlanDialogResult } from './plan-dialog';
   `,
 })
 export class TreatmentPlans {
+  protected readonly counted = inject(Counted);
   readonly userId = input.required<string>();
   readonly memberId = input<string | null>(null);
 

@@ -64,7 +64,7 @@ type LineForm = FormGroup<{
       <p class="muted intro">{{ 'templates.intro' | translate }}</p>
 
       @if (editing()) {
-        <section class="panel">
+        <section class="panel form-panel">
           <h2 class="panel-title">
             {{ (editingId() ? 'templates.editTitle' : 'templates.newTitle') | translate }}
           </h2>
@@ -184,6 +184,10 @@ type LineForm = FormGroup<{
     .panel-title {
       margin-block: 0 12px;
       font: var(--mat-sys-title-medium);
+    }
+    .form-panel {
+      padding: 20px;
+      margin-block-end: 16px;
     }
     .line {
       border: 1px solid var(--mat-sys-outline-variant);

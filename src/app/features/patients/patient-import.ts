@@ -8,6 +8,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { PatientsApi } from '../../core/api/patients.api';
 import { PatientImportResult, PatientImportState } from '../../core/api/phase2.models';
 import { ToastService } from '../../core/http/toast.service';
+import { Counted } from '../../core/i18n/counted';
 import { PhonePipe } from '../../shared/phone.pipe';
 
 /**
@@ -110,7 +111,8 @@ import { PhonePipe } from '../../shared/phone.pipe';
           @if (p.counts.willBeAdded > 0) {
             <div class="row actions">
               <button mat-flat-button type="button" [disabled]="busy()" (click)="save()">
-                {{ 'patientImport.confirm' | translate: { count: p.counts.willBeAdded } }}
+                {{ 'patientImport.confirm'
+                    | translate: { patients: counted.text('patients', p.counts.willBeAdded) } }}
               </button>
             </div>
           } @else {
@@ -121,6 +123,10 @@ import { PhonePipe } from '../../shared/phone.pipe';
     </div>
   `,
   styles: `
+    .box {
+      padding: 20px;
+      margin-block-end: 16px;
+    }
     .row {
       display: flex;
       flex-wrap: wrap;
@@ -155,6 +161,7 @@ export class PatientImport {
   private readonly api = inject(PatientsApi);
   private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
+  protected readonly counted = inject(Counted);
 
   protected readonly file = signal<File | null>(null);
   protected readonly preview = signal<PatientImportResult | null>(null);
@@ -196,7 +203,9 @@ export class PatientImport {
     this.api.importSave(file).subscribe({
       next: (result) => {
         this.busy.set(false);
-        this.toast.success('patientImport.savedToast', { count: result.counts.willBeAdded });
+        this.toast.success('patientImport.savedToast', {
+          patients: this.counted.text('patients', result.counts.willBeAdded),
+        });
         void this.router.navigateByUrl('/patients');
       },
       error: (error) => {

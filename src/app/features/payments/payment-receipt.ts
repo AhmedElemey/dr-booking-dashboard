@@ -38,6 +38,8 @@ export interface ReceiptLabels {
   date: string;
   amount: string;
   method: string;
+  /** The receipt's own method, already in the receipt's language. */
+  methodName: string;
   whatFor: string;
   refunded: string;
   netPaid: string;
@@ -60,14 +62,9 @@ export function escapeHtml(value: string): string {
   return value.replace(/[&<>"']/g, (c) => ESCAPES[c]);
 }
 
-/** The method as the desk reads it: cash, InstaPay or wallet. */
-export function methodLabel(method: string): string {
-  const key = (method || '').toLowerCase();
-  if (key === 'instapay') return 'InstaPay';
-  if (key === 'wallet') return 'Wallet';
-  if (key === 'transfer') return 'Transfer';
-  if (key === 'online') return 'Online';
-  return 'Cash';
+/** The translation key of the way the money came in. The API sends its own name for it: `Cash`, `InstaPay`, `Wallet`... */
+export function methodKey(method: string): string {
+  return `payments.method.${method}`;
 }
 
 /** Two decimals, the way every other money figure on the dashboard is printed. */
@@ -75,10 +72,15 @@ export function money(value: number): string {
   return (Math.round((value + Number.EPSILON) * 100) / 100).toFixed(2);
 }
 
-/** What it was for, in the language being printed: the backend answers both, the page shows one. */
+/**
+ * What it was for, in the language being printed: the backend answers both, the page shows one. A date after Arabic
+ * words reads backwards (23-12-2026) unless it is isolated as left-to-right.
+ */
 export function forLines(receipt: PaymentReceipt, lang: string): string[] {
   const ar = lang === 'ar';
-  return (receipt.for ?? []).map((line) => (ar ? line.ar : line.en)).filter((line) => !!line);
+  return (receipt.for ?? []).map((line) => (ar ? line.ar : line.en))
+    .filter((line) => !!line)
+    .map((line) => line.replace(/\d{4}-\d{2}-\d{2}/g, '\u2066$&\u2069'));
 }
 
 /** A self-contained printable receipt (A4, RTL-aware), carrying the disclaimer in both languages. */
@@ -131,7 +133,7 @@ export function receiptHtml(receipt: PaymentReceipt, lang: string, labels: Recei
 <dl class="meta">
   ${row(labels.patient, receipt.patientName)}
   ${row(labels.date, receipt.paidOn)}
-  ${row(labels.method, methodLabel(receipt.method))}
+  ${row(labels.method, labels.methodName)}
 </dl>
 <p class="amount" dir="ltr">${money(receipt.amountEgp)} ${ar ? 'جنيه' : 'EGP'}</p>
 <p class="id">${escapeHtml(labels.whatFor)}</p>

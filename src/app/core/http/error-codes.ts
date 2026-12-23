@@ -59,6 +59,9 @@ export const KNOWN_ERROR_CODES = [
   'MEMBERSHIP_EXISTS',
   'LAST_ADMIN',
   'DOCTOR_NOT_ON_CLINIC',
+  // An import file nobody can read, and a template name the doctor already uses: each says what to do next.
+  'PATIENT_IMPORT_FILE_UNREADABLE',
+  'PRESCRIPTION_TEMPLATE_NAME_TAKEN',
 ] as const;
 
 export function problemOf(error: unknown): ProblemDetails | null {

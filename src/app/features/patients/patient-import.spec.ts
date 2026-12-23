@@ -1,7 +1,9 @@
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
+import { TranslateService } from '@ngx-translate/core';
 
 import { API_ROOT } from '../../core/config/api-url';
+import { SKIP_ERROR_TOAST } from '../../core/http/http-context';
 import { PatientImportResult } from '../../core/api/phase2.models';
 import { PatientRow } from '../../core/api/phase2.models';
 import { answer, internals, setupPage, texts } from '../../../testing/phase2';
@@ -25,8 +27,8 @@ const preview: PatientImportResult = {
 const csv = (name = 'patients.csv') =>
   new File(['name,phone\nMona,01012345601\n'], name, { type: 'text/csv' });
 
-function open() {
-  const h = setupPage(PatientImport, { role: 'ClinicStaff', features: ['patientImport'] });
+function open(lang: 'ar' | 'en' = 'en') {
+  const h = setupPage(PatientImport, { lang, role: 'ClinicStaff', features: ['patientImport'] });
   h.fixture.detectChanges();
   return h;
 }
@@ -73,6 +75,50 @@ describe('PatientImport', () => {
     ]);
     expect(h.el.querySelector('.summary')!.textContent).toContain('1 will be added');
     expect(h.el.textContent).not.toMatch(/account|platform/i);
+  });
+
+  it('says which cell of an invalid row is wrong, and says nothing on the others', async () => {
+    const h = open();
+    choose(h, csv());
+    button(h, 'Preview')!.click();
+    answer(h.backend, 'POST', '/dashboard/patients/import/preview', {
+      ...preview,
+      rows: [
+        { ...preview.rows[0], reason: null },
+        { row: 5, name: '', phone: '01012345601', state: 'invalid', reason: 'invalidName' },
+        { row: 6, name: 'Bad', phone: '12345', state: 'invalid', reason: 'invalidPhone' },
+      ],
+    });
+    await h.settle();
+
+    expect(texts(h.el, 'tbody tr td:last-child')).toEqual([
+      'Will be added',
+      'Not valid The name is empty or not valid.',
+      'Not valid The phone is not a valid Egyptian mobile number.',
+    ]);
+  });
+
+  it.each([
+    ['PATIENT_IMPORT_FILE_UNREADABLE', 'errors.PATIENT_IMPORT_FILE_UNREADABLE'],
+    ['VALIDATION_FAILED', 'patientImport.fileRefused'],
+  ])('answers %s once, in the language of the page, without the English detail', (code, key) => {
+    const h = open('ar');
+    choose(h, csv());
+    button(h, 'معاينة')!.click();
+    const req = answer(
+      h.backend,
+      'POST',
+      '/dashboard/patients/import/preview',
+      { code, errors: { file: ['file is larger than 2 MB.'] } },
+      { status: 400, statusText: 'Bad Request' },
+    );
+
+    expect(req.request.context.get(SKIP_ERROR_TOAST)).toBe(true);
+    expect(h.snackOpen).toHaveBeenCalledTimes(1);
+    const shown = h.snackOpen.mock.calls[0][0] as string;
+    expect(shown).toBe(TestBed.inject(TranslateService).instant(key));
+    expect(shown).not.toMatch(/larger/);
+    expect(shown).toMatch(/[\u0600-\u06ff].*\.$/);
   });
 
   it('saves only after the preview, and sends the same file to the save endpoint', async () => {

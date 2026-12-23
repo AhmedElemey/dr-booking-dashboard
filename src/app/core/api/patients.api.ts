@@ -1,9 +1,10 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpContext } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 
 import { environment } from '../../../environments/environment';
 import { apiUrl } from '../config/api-url';
+import { SKIP_ERROR_TOAST } from '../http/http-context';
 import { paramsOf, toPageFromHeader } from './paging';
 import {
   MedicalInfo,
@@ -23,6 +24,9 @@ function form(file: File): FormData {
   body.append('file', file, file.name);
   return body;
 }
+
+/** The import screen words its own refusals, so the shared error toast stays out of them. */
+const importOptions = () => ({ context: new HttpContext().set(SKIP_ERROR_TOAST, true) });
 
 /** Rows per page of the record access log; the backend caps it at 100. */
 export const ACCESS_LOG_PAGE_SIZE = 20;
@@ -46,12 +50,17 @@ export class PatientsApi {
     return this.http.post<PatientImportResult>(
       apiUrl('/dashboard/patients/import/preview'),
       form(file),
+      importOptions(),
     );
   }
 
   /** F6.2: save the rows that will be added; the server works them out again from the file. */
   importSave(file: File): Observable<PatientImportResult> {
-    return this.http.post<PatientImportResult>(apiUrl('/dashboard/patients/import'), form(file));
+    return this.http.post<PatientImportResult>(
+      apiUrl('/dashboard/patients/import'),
+      form(file),
+      importOptions(),
+    );
   }
 
   /** F6.1: take one person off the clinic's own list. Only that row goes. */

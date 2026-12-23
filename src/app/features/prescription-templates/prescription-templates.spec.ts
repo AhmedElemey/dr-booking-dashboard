@@ -19,8 +19,12 @@ describe('Prescription templates', () => {
     ...over,
   });
 
-  async function open(rows: PrescriptionTemplate[] = [row()]) {
-    const h = setupPage(PrescriptionTemplates, { role: 'Doctor', features: ['prescriptionTemplates'] });
+  async function open(rows: PrescriptionTemplate[] = [row()], dialogResults: unknown[] = []) {
+    const h = setupPage(PrescriptionTemplates, {
+      role: 'Doctor',
+      features: ['prescriptionTemplates'],
+      dialogResults,
+    });
     h.fixture.detectChanges();
     answer(h.backend, 'GET', '/dashboard/prescription-templates', rows);
     await h.settle();
@@ -43,8 +47,7 @@ describe('Prescription templates', () => {
   });
 
   it('asks before it deletes, and a refused ask deletes nothing', async () => {
-    const h = await open();
-    h.dialogResults?.push(false);
+    const h = await open([row()], [false]);
     (h.el.querySelector('tbody tr td.row-actions button:last-of-type') as HTMLButtonElement).click();
     await h.settle();
     expect(h.dialogOpen).toHaveBeenCalled();
@@ -57,9 +60,9 @@ describe('Prescription templates', () => {
     await h.settle();
 
     const c = internals(h.fixture);
-    c.form.controls.name.setValue('  Sore throat  ');
-    c.lines.at(0).controls.drug.setValue('  Amoxil 500  ');
-    c.lines.at(0).controls.frequency.setValue('  three times a day  ');
+    c['form'].controls.name.setValue('  Sore throat  ');
+    c['lines'].at(0).controls.drug.setValue('  Amoxil 500  ');
+    c['lines'].at(0).controls.frequency.setValue('  three times a day  ');
     h.fixture.detectChanges();
     (h.el.querySelector('form button[type="submit"]') as HTMLButtonElement).click();
 
@@ -89,7 +92,7 @@ describe('Prescription templates', () => {
     await h.settle();
 
     const c = internals(h.fixture);
-    c.form.controls.name.setValue('Empty');
+    c['form'].controls.name.setValue('Empty');
     (h.el.querySelector('form button[type="submit"]') as HTMLButtonElement).click();
     await h.settle();
 

@@ -45,7 +45,7 @@ describe('record dialog: prescription templates', () => {
     h.fixture.detectChanges();
     expect(buttons(h).length).toBe(0);
 
-    internals(h.fixture).onKind('Prescription');
+    internals(h.fixture)['onKind']('Prescription');
     h.fixture.detectChanges();
     answer(h.backend, 'GET', '/dashboard/prescription-templates', [template()]);
     await h.settle();
@@ -56,7 +56,7 @@ describe('record dialog: prescription templates', () => {
   it('appends the lines in order on one tap', async () => {
     const h = open();
     h.fixture.detectChanges();
-    internals(h.fixture).onKind('Prescription');
+    internals(h.fixture)['onKind']('Prescription');
     h.fixture.detectChanges();
     answer(h.backend, 'GET', '/dashboard/prescription-templates', [template()]);
     await h.settle();
@@ -70,13 +70,13 @@ describe('record dialog: prescription templates', () => {
   it('keeps what he already typed above the template, never replacing it', async () => {
     const h = open();
     h.fixture.detectChanges();
-    internals(h.fixture).onKind('Prescription');
+    internals(h.fixture)['onKind']('Prescription');
     h.fixture.detectChanges();
     answer(h.backend, 'GET', '/dashboard/prescription-templates', [template()]);
     await h.settle();
 
     const c = internals(h.fixture);
-    c.form.controls.body.setValue('Chest clear, throat red.');
+    c['form'].controls.body.setValue('Chest clear, throat red.');
     buttons(h)[0].click();
     h.fixture.detectChanges();
 
@@ -88,7 +88,7 @@ describe('record dialog: prescription templates', () => {
   it('says he has none rather than showing an empty picker', async () => {
     const h = open();
     h.fixture.detectChanges();
-    internals(h.fixture).onKind('Prescription');
+    internals(h.fixture)['onKind']('Prescription');
     h.fixture.detectChanges();
     answer(h.backend, 'GET', '/dashboard/prescription-templates', []);
     await h.settle();

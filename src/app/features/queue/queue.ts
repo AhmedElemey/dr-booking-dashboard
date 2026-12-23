@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, effect, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButton } from '@angular/material/button';
+import { MatDialog } from '@angular/material/dialog';
 import { MatFormField, MatLabel } from '@angular/material/form-field';
 import { MatIcon } from '@angular/material/icon';
 import { MatProgressBar } from '@angular/material/progress-bar';
@@ -12,6 +13,7 @@ import { AppointmentsApi } from '../../core/api/appointments.api';
 import { DoctorsApi } from '../../core/api/doctors.api';
 import { Doctor } from '../../core/api/models';
 import { DashboardQueueEntry } from '../../core/api/phase2.models';
+import { FeaturesService } from '../../core/config/features.service';
 import { ToastService } from '../../core/http/toast.service';
 import { LanguageService } from '../../core/i18n/language.service';
 import { localized } from '../../core/i18n/localized';
@@ -20,6 +22,7 @@ import { ClinicTime } from '../../core/time/clinic-time.service';
 import { StatusChip } from '../../shared/status-chip';
 import { PhonePipe } from '../../shared/phone.pipe';
 import { availableActions } from '../appointments/appointment-actions';
+import { CompleteVisitDialog, CompleteVisitResult } from './complete-visit-dialog';
 
 /** The queue reloads by itself this often (ms) so it stays current without pressing refresh. */
 export const QUEUE_REFRESH_MS = 30_000;
@@ -277,6 +280,8 @@ export const QUEUE_REFRESH_MS = 30_000;
 export class Queue {
   private readonly api = inject(AppointmentsApi);
   private readonly doctorsApi = inject(DoctorsApi);
+  private readonly dialog = inject(MatDialog);
+  private readonly features = inject(FeaturesService);
   private readonly toast = inject(ToastService);
   private readonly languages = inject(LanguageService);
   private readonly clock = inject(Clock);
@@ -330,7 +335,20 @@ export class Queue {
   }
 
   protected complete(entry: DashboardQueueEntry): void {
-    this.act(entry, 'complete', 'queue.completed');
+    if (!this.features.isOn('followUpVisits')) {
+      this.act(entry, 'complete', 'queue.completed');
+      return;
+    }
+    // With follow-ups on, the desk picks when the patient comes back in the same step that closes the visit (F4).
+    this.dialog
+      .open<CompleteVisitDialog, void, CompleteVisitResult>(CompleteVisitDialog, {
+        width: '420px',
+        maxWidth: '95vw',
+      })
+      .afterClosed()
+      .subscribe((result) => {
+        if (result) this.act(entry, 'complete', 'queue.completed', result.followUpDays);
+      });
   }
 
   protected noShow(entry: DashboardQueueEntry): void {
@@ -341,10 +359,13 @@ export class Queue {
     entry: DashboardQueueEntry,
     action: 'checkIn' | 'start' | 'complete' | 'noShow',
     toastKey: string,
+    followUpDays: number | null = null,
   ): void {
     const id = entry.appointment.id;
     this.busyId.set(id);
-    this.api[action](id).subscribe({
+    const call =
+      action === 'complete' ? this.api.complete(id, followUpDays) : this.api[action](id);
+    call.subscribe({
       next: () => {
         this.busyId.set(null);
         this.toast.success(toastKey);

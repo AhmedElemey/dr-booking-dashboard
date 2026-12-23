@@ -9,6 +9,7 @@ import {
   input,
   output,
   signal,
+  viewChild,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
@@ -46,6 +47,7 @@ import { ClinicTime } from '../../core/time/clinic-time.service';
 import { futureSlots } from '../../core/time/future-slots';
 import { ConfirmDialog, ConfirmDialogData } from '../../shared/confirm-dialog';
 import { Drawer } from '../../shared/drawer';
+import { FollowUpPicker } from '../../shared/follow-up-picker';
 import { SlotPicker } from '../../shared/slot-picker';
 import { StatusChip } from '../../shared/status-chip';
 import { PhonePipe } from '../../shared/phone.pipe';
@@ -68,14 +70,6 @@ export function isHttpsUrl(value: string | null | undefined): boolean {
 
 type Mode = 'view' | 'cancel' | 'reschedule' | 'reject' | 'correct' | 'noShow' | 'complete';
 
-/**
- * How long until the patient comes back. "Not now" is the default so today's flow is unchanged for anyone who ignores
- * the picker; the custom option takes 1 to 365 days, which is the range the API accepts (F4).
- */
-export type FollowUpChoice = 'none' | '7' | '14' | '30' | 'custom';
-
-export const FOLLOW_UP_CHOICES: readonly FollowUpChoice[] = ['none', '7', '14', '30', 'custom'];
-
 /** Appointment detail with every status action: approve/reject (Pending), reschedule, cancel (with reason), complete, no-show. */
 @Component({
   selector: 'app-appointment-drawer',
@@ -92,6 +86,7 @@ export const FOLLOW_UP_CHOICES: readonly FollowUpChoice[] = ['none', '7', '14', 
     MatSelect,
     TranslatePipe,
     Drawer,
+    FollowUpPicker,
     SlotPicker,
     StatusChip,
     Rating,
@@ -155,10 +150,8 @@ export class AppointmentDrawer implements OnInit {
   protected readonly noShowReasons = NO_SHOW_REASONS;
   protected noShowReason: NoShowReason | null = null;
   protected noShowNote = '';
-  // The close step: how long until the patient comes back, or nothing at all (F4).
-  protected readonly followUpChoices = FOLLOW_UP_CHOICES;
-  protected followUpChoice: FollowUpChoice = 'none';
-  protected followUpCustomDays: number | null = null;
+  /** The close step's picker: how long until the patient comes back, or nothing at all (F4). */
+  private readonly followUp = viewChild(FollowUpPicker);
 
   protected readonly openSlots = signal<Slot[]>([]);
   /** True until the availability request answers: an empty list before then is not "no slots". */
@@ -340,29 +333,17 @@ export class AppointmentDrawer implements OnInit {
       this.confirmAndRun('complete', 'drawer.complete', 'drawer.completeConfirm');
       return;
     }
-    this.followUpChoice = 'none';
-    this.followUpCustomDays = null;
     this.mode.set('complete');
-  }
-
-  /** The days to send, or null when the desk chose "no follow-up" or left the custom field empty. */
-  protected followUpDays(): number | null {
-    if (this.followUpChoice === 'none') return null;
-    if (this.followUpChoice === 'custom') {
-      const days = this.followUpCustomDays;
-      if (days == null || !Number.isFinite(days)) return null;
-      const whole = Math.trunc(days);
-      return whole >= 1 && whole <= 365 ? whole : null;
-    }
-    return Number(this.followUpChoice);
   }
 
   protected submitComplete(): void {
     const appointment = this.appointment();
-    if (!appointment) return;
+    // No answer means the custom number is wrong: the picker says so, and the visit stays open.
+    const answer = this.followUp()?.submit();
+    if (!appointment || !answer) return;
     this.busy.set(true);
     this.api
-      .complete(appointment.id, this.followUpDays())
+      .complete(appointment.id, answer.days)
       .subscribe(this.afterChange('drawer.updated'));
   }
 

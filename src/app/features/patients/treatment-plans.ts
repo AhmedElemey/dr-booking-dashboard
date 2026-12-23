@@ -82,7 +82,7 @@ import { PlanDialog, PlanDialogResult } from './plan-dialog';
                   </div>
                 </td>
                 <td>{{ 'plans.status.' + p.status | translate }}</td>
-                <td class="ltr-text">{{ egp(p.totalEgp) }} {{ 'common.egp' | translate }}</td>
+                <td><span class="ltr-text">{{ egp(p.totalEgp) }} {{ 'common.egp' | translate }}</span></td>
                 <td class="actions-cell">
                   @if (p.status === 'Draft' && canPlan()) {
                     <button mat-icon-button type="button" (click)="remove(p)" [attr.aria-label]="'plans.delete' | translate">
@@ -197,10 +197,10 @@ import { PlanDialog, PlanDialogResult } from './plan-dialog';
                     <tbody>
                       @for (i of m.installments; track i.id) {
                         <tr>
-                          <td class="ltr-text">{{ i.dueOn }}</td>
-                          <td class="ltr-text">{{ egp(i.amountEgp) }}</td>
-                          <td class="ltr-text">{{ egp(i.paidEgp) }}</td>
-                          <td class="ltr-text">{{ egp(i.remainingEgp) }}</td>
+                          <td><span class="ltr-text">{{ i.dueOn }}</span></td>
+                          <td><span class="ltr-text">{{ egp(i.amountEgp) }}</span></td>
+                          <td><span class="ltr-text">{{ egp(i.paidEgp) }}</span></td>
+                          <td><span class="ltr-text">{{ egp(i.remainingEgp) }}</span></td>
                           <td class="actions-cell">
                             @for (p of i.payments; track p.id) {
                               @if (p.status === 'Recorded' && canCancel()) {

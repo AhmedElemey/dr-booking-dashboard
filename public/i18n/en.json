@@ -1922,6 +1922,7 @@
       "custom": "Custom days"
     },
     "days": "Days (1 to 365)",
+    "daysInvalid": "Enter a whole number of days from 1 to {{max}}.",
     "confirm": "Close the visit",
     "badge": "Follow-up",
     "dayUnit": "days",

@@ -299,30 +299,7 @@
       @case ('complete') {
         <section class="sub" aria-live="polite">
           <h3>{{ 'followUp.title' | translate }}</h3>
-          <p class="muted">{{ 'followUp.hint' | translate }}</p>
-          <mat-form-field appearance="outline">
-            <mat-label>{{ 'followUp.label' | translate }}</mat-label>
-            <mat-select [(ngModel)]="followUpChoice" data-testid="follow-up-choice">
-              @for (choice of followUpChoices; track choice) {
-                <mat-option [value]="choice">{{
-                  'followUp.choices.' + choice | translate
-                }}</mat-option>
-              }
-            </mat-select>
-          </mat-form-field>
-          @if (followUpChoice === 'custom') {
-            <mat-form-field appearance="outline">
-              <mat-label>{{ 'followUp.days' | translate }}</mat-label>
-              <input
-                matInput
-                type="number"
-                min="1"
-                max="365"
-                [(ngModel)]="followUpCustomDays"
-                data-testid="follow-up-days"
-              />
-            </mat-form-field>
-          }
+          <app-follow-up-picker />
           <div class="row">
             <button mat-button type="button" (click)="back()" [disabled]="busy()">
               {{ 'common.back' | translate }}

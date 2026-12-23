@@ -1,6 +1,10 @@
+import { ComponentFixture } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
+
 import en from '../../../../public/i18n/en.json';
 import { API_ROOT } from '../../core/config/api-url';
 import { setupPage } from '../../../testing/phase2';
+import { FollowUpPicker } from '../../shared/follow-up-picker';
 import { AppointmentDrawer } from './appointment-drawer';
 
 const appointment = (extra: object = {}) => ({
@@ -34,6 +38,9 @@ async function open(features: string[], extra: object = {}) {
 const byText = (el: HTMLElement, text: string) =>
   [...el.querySelectorAll('button')].find((b) => b.textContent!.includes(text))!;
 
+const picker = (fixture: ComponentFixture<unknown>) =>
+  fixture.debugElement.query(By.directive(FollowUpPicker)).componentInstance as FollowUpPicker;
+
 describe('F4.2 the follow-up picker when closing a visit', () => {
   it('posts the days the desk picked, in the same call that closes the visit', async () => {
     const h = await open(['followUpVisits']);
@@ -41,13 +48,9 @@ describe('F4.2 the follow-up picker when closing a visit', () => {
     byText(h.el, en.drawer.complete).click();
     h.fixture.detectChanges();
 
-    const drawer = h.fixture.componentInstance as unknown as {
-      followUpChoice: string;
-      submitComplete: () => void;
-    };
     // "1 week, 2 weeks, 1 month" are the choices the desk sees; 2 weeks is 14 days on the wire.
-    drawer.followUpChoice = '14';
-    drawer.submitComplete();
+    picker(h.fixture).choice.setValue('14');
+    byText(h.el, en.followUp.confirm).click();
 
     const req = h.backend.expectOne(`${API_ROOT}/dashboard/appointments/a1/complete`);
     expect(req.request.body).toEqual({ followUpDays: 14 });
@@ -60,7 +63,7 @@ describe('F4.2 the follow-up picker when closing a visit', () => {
 
     byText(h.el, en.drawer.complete).click();
     h.fixture.detectChanges();
-    (h.fixture.componentInstance as unknown as { submitComplete: () => void }).submitComplete();
+    byText(h.el, en.followUp.confirm).click();
 
     const req = h.backend.expectOne(`${API_ROOT}/dashboard/appointments/a1/complete`);
     expect(req.request.body).toEqual({});
@@ -68,21 +71,39 @@ describe('F4.2 the follow-up picker when closing a visit', () => {
     await h.settle();
   });
 
-  it('sends nothing when a custom number is out of the range the API accepts', async () => {
+  it.each([null, 0, 366, 400, 7.5])(
+    'keeps the visit open and says why when the custom number is %s',
+    async (days) => {
+      const h = await open(['followUpVisits']);
+
+      byText(h.el, en.drawer.complete).click();
+      h.fixture.detectChanges();
+      picker(h.fixture).choice.setValue('custom');
+      picker(h.fixture).customDays.setValue(days);
+      byText(h.el, en.followUp.confirm).click();
+      await h.settle();
+
+      h.backend.expectNone(`${API_ROOT}/dashboard/appointments/a1/complete`);
+      expect(h.snackOpen).not.toHaveBeenCalled();
+      expect(h.el.querySelector('mat-error')?.textContent).toContain('from 1 to 365.');
+      // The step is still there to correct, with the visit as it was.
+      expect(h.el.querySelector('[data-testid="follow-up-days"]')).not.toBeNull();
+    },
+  );
+
+  it('posts a custom number inside the range', async () => {
     const h = await open(['followUpVisits']);
 
     byText(h.el, en.drawer.complete).click();
     h.fixture.detectChanges();
-    const drawer = h.fixture.componentInstance as unknown as {
-      followUpChoice: string;
-      followUpCustomDays: number | null;
-      followUpDays: () => number | null;
-    };
-    drawer.followUpChoice = 'custom';
-    drawer.followUpCustomDays = 400;
-    expect(drawer.followUpDays()).toBeNull();
-    drawer.followUpCustomDays = 45;
-    expect(drawer.followUpDays()).toBe(45);
+    picker(h.fixture).choice.setValue('custom');
+    picker(h.fixture).customDays.setValue(7);
+    byText(h.el, en.followUp.confirm).click();
+
+    const req = h.backend.expectOne(`${API_ROOT}/dashboard/appointments/a1/complete`);
+    expect(req.request.body).toEqual({ followUpDays: 7 });
+    req.flush(appointment({ status: 'Completed', followUpDays: 7, followUpOn: '2026-11-27' }));
+    await h.settle();
   });
 
   it('does not show the picker while the switch is off, and closes the visit the old way', async () => {

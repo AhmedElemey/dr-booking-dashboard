@@ -1,5 +1,5 @@
 import type { SetupOptions } from '../../../testing/phase2';
-import { answer, internals, setupPage } from '../../../testing/phase2';
+import { answer, setupPage } from '../../../testing/phase2';
 import { CashClose } from './cash-close';
 
 // F7.2: the day's cash box on the dashboard. The figures below are the backend's own shape (F7.1): cash in from the
@@ -49,6 +49,20 @@ function open(options: SetupOptions = {}) {
   return h;
 }
 
+/** Types the counted figure the way the desk does: into the field, then an input event. */
+function count(h: ReturnType<typeof open>, value: string): void {
+  const input = h.el.querySelector('input[type="number"]') as HTMLInputElement;
+  input.value = value;
+  input.dispatchEvent(new Event('input'));
+  h.fixture.detectChanges();
+}
+
+function closeButton(h: ReturnType<typeof open>): HTMLButtonElement {
+  return [...h.el.querySelectorAll('button')].find(
+    (button) => button.textContent?.trim() === 'Close the day',
+  ) as HTMLButtonElement;
+}
+
 describe('the cash-close screen', () => {
   it('shows what the system expected and keeps the money out beside it, not subtracted', async () => {
     const h = open();
@@ -65,9 +79,9 @@ describe('the cash-close screen', () => {
     answer(h.backend, 'GET', '/dashboard/finance/cash-close', openDay);
     await h.settle();
 
-    internals(h.fixture)['counted'] = 1100;
+    count(h, '1100');
+    closeButton(h).click();
     h.fixture.detectChanges();
-    h.el.querySelector('button')!.click();
 
     const posted = h.backend.expectOne(
       (r) => r.method === 'POST' && r.url.endsWith('/dashboard/finance/cash-close'),
@@ -88,9 +102,9 @@ describe('the cash-close screen', () => {
     answer(h.backend, 'GET', '/dashboard/finance/cash-close', openDay);
     await h.settle();
 
-    internals(h.fixture)['counted'] = 1150;
+    count(h, '1150');
+    closeButton(h).click();
     h.fixture.detectChanges();
-    h.el.querySelector('button')!.click();
 
     h.backend
       .expectOne((r) => r.method === 'POST' && r.url.endsWith('/dashboard/finance/cash-close'))

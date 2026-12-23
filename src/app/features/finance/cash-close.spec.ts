@@ -1,3 +1,4 @@
+import type { SetupOptions } from '../../../testing/phase2';
 import { answer, internals, setupPage } from '../../../testing/phase2';
 import { CashClose } from './cash-close';
 
@@ -42,7 +43,7 @@ const closed = {
 
 const closedDay = { businessDate: '2026-11-14', figures, close: closed, history: [closed] };
 
-function open(options: Parameters<typeof setupPage>[1] = {}) {
+function open(options: SetupOptions = {}) {
   const h = setupPage(CashClose, { features: ['cashClose'], role: 'ClinicStaff', ...options });
   h.fixture.detectChanges();
   return h;
@@ -103,7 +104,7 @@ describe('the cash-close screen', () => {
   });
 
   it('offers the reopen to the clinic admin and sends the reason it asks for', async () => {
-    const h = open({ dialogResults: ['the drawer was counted twice'] });
+    const h = open({ isClinicAdmin: true, dialogResults: ['the drawer was counted twice'] });
     answer(h.backend, 'GET', '/dashboard/finance/cash-close', closedDay);
     await h.settle();
 

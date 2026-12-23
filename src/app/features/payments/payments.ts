@@ -22,6 +22,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { DoctorsApi } from '../../core/api/doctors.api';
 import { Doctor } from '../../core/api/models';
 import { PaymentsApi } from '../../core/api/payments.api';
+import { PaymentReceiptSheet } from './payment-receipt-sheet';
 import { DashboardPayment, PatientBalance, PaymentRecordStatus } from '../../core/api/phase2.models';
 import { FeaturesService } from '../../core/config/features.service';
 import { ToastService } from '../../core/http/toast.service';
@@ -190,6 +191,16 @@ const STATUSES: PaymentRecordStatus[] = ['Pending', 'Paid', 'Failed', 'Refunded'
                       }}</span>
                     </td>
                     <td class="end">
+                      @if (paymentReceiptsEnabled() && receiptable(p.status)) {
+                        <button
+                          mat-stroked-button
+                          type="button"
+                          [disabled]="busyId() === p.id"
+                          (click)="openReceipt(p)"
+                        >
+                          <mat-icon>receipt_long</mat-icon>{{ 'receipt.action' | translate }}
+                        </button>
+                      }
                       @if (p.status === 'Paid' && canRefund()) {
                         <button
                           mat-stroked-button
@@ -329,6 +340,21 @@ export class Payments {
     () => this.features.features()['partialRefund'] === true,
   );
 
+  /** The clinic's receipt switch, which the console opens: while it is off the API answers FEATURE_DISABLED (F5.1). */
+  protected readonly paymentReceiptsEnabled = computed(
+    () => this.features.features()['paymentReceipts'] === true,
+  );
+
+  /**
+   * The statuses a receipt exists for, the same set the API answers for: money that was taken. A pending, failed or
+   * cancelled payment prints nothing, so the button is not offered for one.
+   */
+  private static readonly receiptStatuses: readonly string[] = ['Paid', 'Refunded', 'Refunding'];
+
+  protected receiptable(status: string): boolean {
+    return Payments.receiptStatuses.includes(status);
+  }
+
   protected readonly statuses = STATUSES;
   protected readonly doctors = signal<Doctor[]>([]);
   protected readonly from = signal(addDays(this.clinicTime.today(), -29));
@@ -386,6 +412,21 @@ export class Payments {
   }
 
   /** Correcting which way a recorded payment came in is the clinic admin's call, and it is audited. */
+  /**
+   * The receipt for one payment, on the screen and on paper from the same answer: the desk payment or the plan
+   * installment payment, whichever this row is (F5.2, Dec 22, 2026).
+   */
+  protected openReceipt(payment: DashboardPayment): void {
+    this.busyId.set(payment.id);
+    this.api.receipt(payment.id).subscribe({
+      next: (receipt) => {
+        this.busyId.set(null);
+        this.dialog.open(PaymentReceiptSheet, { data: receipt, width: '520px', maxWidth: '95vw' });
+      },
+      error: () => this.busyId.set(null),
+    });
+  }
+
   protected correctMethod(payment: DashboardPayment): void {
     this.dialog
       .open<MarkPaidDialog, MarkPaidDialogData, MarkPaidDialogResult | null>(MarkPaidDialog, {

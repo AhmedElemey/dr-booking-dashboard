@@ -1889,5 +1889,22 @@
     "badge": "Follow-up",
     "dayUnit": "days",
     "dueTitle": "This visit has a date to come back."
+  },
+  "receipt": {
+    "action": "Receipt",
+    "title": "Payment receipt",
+    "clinic": "Clinic",
+    "patient": "Patient",
+    "date": "Date",
+    "amount": "Amount",
+    "method": "Method",
+    "whatFor": "For",
+    "refunded": "Refunded",
+    "netPaid": "Net paid",
+    "remaining": "Remaining balance",
+    "receiptId": "Receipt no.",
+    "print": "Print",
+    "close": "Close",
+    "blocked": "The browser blocked the print window. Allow pop-ups for this site and try again."
   }
 }

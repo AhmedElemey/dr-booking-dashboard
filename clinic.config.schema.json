@@ -130,7 +130,7 @@
         "clinicReports",
         "noShowRule",
         "patientBlock",
-        "partialRefund",
+        "partialRefund", "paymentReceipts", "customPermissions",
         "prescriptionTemplates",
         "followUpVisits"
       ],
@@ -255,6 +255,9 @@
           "type": "boolean"
         },
         "partialRefund": {
+          "type": "boolean"
+        },
+        "paymentReceipts": {
           "type": "boolean"
         },
         "followUpVisits": { "type": "boolean" },

@@ -87,6 +87,10 @@ import { DateField } from '../../shared/date-field';
           </p>
         </div>
 
+        @if (alreadyClosed()) {
+          <p class="already-closed">{{ 'cashClose.alreadyClosed' | translate }}</p>
+        }
+
         @if (d.close; as close) {
           <div class="panel box">
             <h2>{{ 'cashClose.closed' | translate }}</h2>
@@ -124,9 +128,6 @@ import { DateField } from '../../shared/date-field';
         } @else {
           <div class="panel box">
             <h2>{{ 'cashClose.count' | translate }}</h2>
-            @if (alreadyClosed()) {
-              <p class="already-closed">{{ 'cashClose.alreadyClosed' | translate }}</p>
-            }
             <div class="filters">
               <mat-form-field appearance="outline" subscriptSizing="dynamic">
                 <mat-label>{{ 'cashClose.counted' | translate }}</mat-label>

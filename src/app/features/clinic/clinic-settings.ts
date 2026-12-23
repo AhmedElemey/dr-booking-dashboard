@@ -21,6 +21,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { FeaturesService } from '../../core/config/features.service';
 import { ToastService } from '../../core/http/toast.service';
 import { ClinicTime } from '../../core/time/clinic-time.service';
+import { ClinicLinkCard } from './clinic-link-card';
 import { NoShowSettings } from './no-show-settings';
 import { PlanDiscountSettings } from './plan-discount-settings';
 
@@ -42,6 +43,7 @@ import { PlanDiscountSettings } from './plan-discount-settings';
     TranslatePipe,
     NoShowSettings,
     PlanDiscountSettings,
+    ClinicLinkCard,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -49,6 +51,8 @@ import { PlanDiscountSettings } from './plan-discount-settings';
       <div class="page-title">
         <h1>{{ 'clinic.title' | translate }}</h1>
       </div>
+
+      <app-clinic-link-card />
 
       @if (!canEdit()) {
         <p class="readonly muted"><mat-icon>lock</mat-icon>{{ 'clinic.readOnly' | translate }}</p>

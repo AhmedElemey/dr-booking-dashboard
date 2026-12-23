@@ -1223,6 +1223,20 @@
     "source": {
       "patient": "Patients (app and website)",
       "staff": "Clinic staff"
+    },
+    "referral": {
+      "title": "How patients found the clinic",
+      "notAnswered": "Not answered",
+      "sources": {
+        "google": "Google",
+        "facebook": "Facebook",
+        "instagram": "Instagram",
+        "tiktok": "TikTok",
+        "friend": "A friend or family",
+        "doctor": "Another doctor",
+        "walk_in": "Passed by the clinic",
+        "other": "Other"
+      }
     }
   },
   "messages": {

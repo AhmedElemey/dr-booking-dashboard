@@ -37,6 +37,20 @@ export function ratePercent(rate: number): number {
   return rate <= 1 ? rate * 100 : rate;
 }
 
+/** The bucket the API uses for bookings where the patient did not say how they found the clinic. */
+export const REFERRAL_NOT_ANSWERED = 'not_answered';
+
+/** The report's referral rows as list items: the answers that were chosen, then "not answered" last. */
+export function referralItems(
+  rows: { source: string; count: number }[] | null | undefined,
+  label: (source: string) => string,
+): { name: string; values: number[] }[] {
+  const all = rows ?? [];
+  const answered = all.filter((r) => r.source !== REFERRAL_NOT_ANSWERED);
+  const none = all.filter((r) => r.source === REFERRAL_NOT_ANSWERED);
+  return [...answered, ...none].map((r) => ({ name: label(r.source), values: [r.count] }));
+}
+
 /** reports: bookings and revenue over a date range, with simple charts and CSV download. */
 @Component({
   selector: 'app-reports',
@@ -151,6 +165,10 @@ export function ratePercent(rate: number): number {
               <app-hbar-list [items]="bySource()" [colors]="['var(--mat-sys-primary)']" />
             </div>
           </div>
+          @if (referral().length > 0) {
+            <h3>{{ 'reports.referral.title' | translate }}</h3>
+            <app-hbar-list [items]="referral()" [colors]="['var(--mat-sys-primary)']" />
+          }
         </section>
       }
 
@@ -318,6 +336,18 @@ export class Reports {
       values: [d.booked, d.completed],
     })),
   );
+  /** Where patients came from: the admin's, and the API sends nothing to anyone else. */
+  protected readonly referral = computed(() =>
+    this.readsRevenue()
+      ? referralItems(this.bookings()?.byReferralSource, (source) =>
+          this.t(
+            source === REFERRAL_NOT_ANSWERED
+              ? 'reports.referral.notAnswered'
+              : `reports.referral.sources.${source}`,
+          ),
+        )
+      : [],
+  );
   protected readonly bySource = computed(() => {
     const s = this.bookings()?.bySource;
     return s
@@ -370,9 +400,7 @@ export class Reports {
     const totals = this.revenue()?.totals;
     if (!totals) return [];
     const planShare = (plan: number) =>
-      plan > 0
-        ? this.translate.instant('reports.kpi.planShare', { amount: egp(plan) })
-        : null;
+      plan > 0 ? this.translate.instant('reports.kpi.planShare', { amount: egp(plan) }) : null;
     return [
       { key: 'expectedEgp', text: this.cardMoney(totals.expectedEgp), note: null },
       { key: 'collectedEgp', text: this.cardMoney(totals.collectedEgp), note: null },

@@ -1223,6 +1223,20 @@
     "source": {
       "patient": "المرضى (التطبيق والموقع)",
       "staff": "موظفو العيادة"
+    },
+    "referral": {
+      "title": "كيف عرف المرضى بالعيادة",
+      "notAnswered": "لم يُجب",
+      "sources": {
+        "google": "جوجل",
+        "facebook": "فيسبوك",
+        "instagram": "إنستجرام",
+        "tiktok": "تيك توك",
+        "friend": "صديق أو قريب",
+        "doctor": "طبيب آخر",
+        "walk_in": "مرّوا بالعيادة",
+        "other": "أخرى"
+      }
     }
   },
   "messages": {

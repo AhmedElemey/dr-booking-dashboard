@@ -120,6 +120,7 @@
         "publicPrices",
         "clinicFinance",
         "cashClose",
+        "patientImport",
         "dentalPlans",
         "dentalInstallments",
         "treatmentPlanDiscount",
@@ -224,6 +225,10 @@
         "cashClose": {
           "type": "boolean",
           "description": "The day's cash box: what the system expected, what was counted, the difference (F7.2)."
+        },
+        "patientImport": {
+          "type": "boolean",
+          "description": "The clinic's own patient list: import a CSV or Excel file of names and phones (F6.3)."
         },
         "customPermissions": {
           "type": "boolean",

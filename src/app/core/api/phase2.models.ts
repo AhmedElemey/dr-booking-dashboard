@@ -174,6 +174,29 @@ export interface PatientRow {
   noShowAlert?: boolean | null;
   /** patientBlock: the clinic has this patient blocked right now, sent only while its block switch is on. */
   blocked?: boolean | null;
+  /** patientImport: a person the clinic wrote down who has no visit here yet. The id is the roster row's, and the file does not open. */
+  rosterOnly?: boolean | null;
+}
+
+/** F6.2: the four states a row of an imported file can be in. Nothing about whether the phone has an account. */
+export type PatientImportState = 'willBeAdded' | 'duplicateInFile' | 'alreadyInYourList' | 'invalid';
+
+export interface PatientImportRow {
+  row: number;
+  name: string;
+  phone: string;
+  state: PatientImportState;
+}
+
+export interface PatientImportResult {
+  saved: boolean;
+  counts: {
+    willBeAdded: number;
+    duplicateInFile: number;
+    alreadyInYourList: number;
+    invalid: number;
+  };
+  rows: PatientImportRow[];
 }
 
 /** One no-show the clinic's count is made of: the day of the visit, the doctor and the desk's reason. */

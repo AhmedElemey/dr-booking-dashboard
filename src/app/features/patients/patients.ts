@@ -8,13 +8,18 @@ import { MatOption } from '@angular/material/core';
 import { MatProgressBar } from '@angular/material/progress-bar';
 import { MatSelect } from '@angular/material/select';
 import { RouterLink } from '@angular/router';
+import { MatDialog } from '@angular/material/dialog';
 import { TranslatePipe } from '@ngx-translate/core';
+import { filter, switchMap } from 'rxjs';
 
 import { DoctorsApi } from '../../core/api/doctors.api';
 import { Doctor } from '../../core/api/models';
 import { PatientsApi } from '../../core/api/patients.api';
 import { PageResult, PatientRow } from '../../core/api/phase2.models';
 import { AuthService } from '../../core/auth/auth.service';
+import { FeaturesService } from '../../core/config/features.service';
+import { ToastService } from '../../core/http/toast.service';
+import { ConfirmDialog } from '../../shared/confirm-dialog';
 import { LanguageService } from '../../core/i18n/language.service';
 import { localized } from '../../core/i18n/localized';
 import { ClinicTime } from '../../core/time/clinic-time.service';
@@ -43,6 +48,11 @@ import { PhonePipe } from '../../shared/phone.pipe';
     <div class="page">
       <div class="page-title">
         <h1>{{ 'patients.title' | translate }}</h1>
+        @if (canImport()) {
+          <a mat-stroked-button routerLink="/patients/import">
+            <mat-icon>upload_file</mat-icon>{{ 'patientImport.open' | translate }}
+          </a>
+        }
       </div>
 
       <form class="filters" role="search" (ngSubmit)="submit()">
@@ -97,18 +107,33 @@ import { PhonePipe } from '../../shared/phone.pipe';
                 @for (p of result().items; track p.id) {
                   <tr>
                     <td [attr.data-label]="'agenda.col.patient' | translate">
-                      <a
-                        class="name"
-                        dir="auto"
-                        [title]="p.fullName || ('patients.noName' | translate)"
-                        [routerLink]="['/patients', p.id]"
-                        >{{ p.fullName || ('patients.noName' | translate) }}</a
-                      >
+                      @if (p.rosterOnly) {
+                        <span class="name plain" dir="auto">{{
+                          p.fullName || ('patients.noName' | translate)
+                        }}</span>
+                        <span
+                          class="chip bad soft"
+                          [title]="'patientImport.rosterHint' | translate"
+                          >{{ 'patientImport.fromFile' | translate }}</span
+                        >
+                      } @else {
+                        <a
+                          class="name"
+                          dir="auto"
+                          [title]="p.fullName || ('patients.noName' | translate)"
+                          [routerLink]="['/patients', p.id]"
+                          >{{ p.fullName || ('patients.noName' | translate) }}</a
+                        >
+                      }
                       @if (p.noShowAlert) {
                         <span
                           class="chip bad"
-                          [title]="'patients.noShowAlertHint' | translate: { count: p.noShowInWindow ?? 0 }"
-                          >{{ 'patients.noShowAlert' | translate: { count: p.noShowInWindow ?? 0 } }}</span
+                          [title]="
+                            'patients.noShowAlertHint' | translate: { count: p.noShowInWindow ?? 0 }
+                          "
+                          >{{
+                            'patients.noShowAlert' | translate: { count: p.noShowInWindow ?? 0 }
+                          }}</span
                         >
                       }
                       @if (p.blocked) {
@@ -132,9 +157,18 @@ import { PhonePipe } from '../../shared/phone.pipe';
                       {{ p.noShowCount }}
                     </td>
                     <td class="end">
-                      <a mat-stroked-button [routerLink]="['/patients', p.id]">
-                        <mat-icon>folder_open</mat-icon>{{ 'patients.open' | translate }}
-                      </a>
+                      @if (p.rosterOnly) {
+                        @if (isClinicAdmin()) {
+                          <button mat-stroked-button type="button" (click)="removeRoster(p)">
+                            <mat-icon>person_remove</mat-icon
+                            >{{ 'patientImport.remove' | translate }}
+                          </button>
+                        }
+                      } @else {
+                        <a mat-stroked-button [routerLink]="['/patients', p.id]">
+                          <mat-icon>folder_open</mat-icon>{{ 'patients.open' | translate }}
+                        </a>
+                      }
                     </td>
                   </tr>
                 }
@@ -203,6 +237,13 @@ import { PhonePipe } from '../../shared/phone.pipe';
       color: var(--mat-sys-primary);
       text-decoration: none;
     }
+    .name.plain {
+      color: inherit;
+    }
+    .chip.bad.soft {
+      background: var(--mat-sys-surface-container-high, #eee);
+      color: var(--mat-sys-on-surface-variant, #444);
+    }
   `,
 })
 export class Patients {
@@ -211,6 +252,9 @@ export class Patients {
   private readonly auth = inject(AuthService);
   private readonly languages = inject(LanguageService);
   protected readonly clinicTime = inject(ClinicTime);
+  private readonly features = inject(FeaturesService);
+  private readonly dialog = inject(MatDialog);
+  private readonly toast = inject(ToastService);
 
   protected readonly draft = signal('');
   protected readonly search = signal('');
@@ -243,6 +287,51 @@ export class Patients {
         },
         error: () => this.loading.set(false),
       });
+    });
+  }
+
+  /** The import is the clinic admin's, and only while the clinic's patient-list switch is on. */
+  protected canImport(): boolean {
+    return this.features.isOn('patientImport') && this.isClinicAdmin();
+  }
+
+  protected isClinicAdmin(): boolean {
+    return this.auth.user()?.isClinicAdmin === true;
+  }
+
+  /** Takes one person off the clinic's own list. Only that entry goes; the server writes it to the audit log. */
+  protected removeRoster(row: PatientRow): void {
+    this.dialog
+      .open(ConfirmDialog, {
+        data: {
+          titleKey: 'patientImport.removeTitle',
+          messageKey: 'patientImport.removeBody',
+          confirmKey: 'patientImport.remove',
+          destructive: true,
+        },
+      })
+      .afterClosed()
+      .pipe(
+        filter((ok) => ok === true),
+        switchMap(() => this.api.removeRoster(row.id)),
+      )
+      .subscribe({
+        next: () => {
+          this.toast.success('patientImport.removedToast');
+          this.reload();
+        },
+        error: (error) => this.toast.error(error),
+      });
+  }
+
+  private reload(): void {
+    this.loading.set(true);
+    this.api.list(this.search(), this.page(), this.doctorId() || null).subscribe({
+      next: (result) => {
+        this.result.set(result);
+        this.loading.set(false);
+      },
+      error: () => this.loading.set(false),
     });
   }
 

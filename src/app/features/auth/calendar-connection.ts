@@ -14,6 +14,8 @@ export const BROWSER_NAVIGATE = new InjectionToken<(url: string) => void>('BROWS
   factory: () => (url: string) => window.location.assign(url),
 });
 
+const GOOGLE_AUTH_PREFIX = 'https://accounts.google.com/';
+
 /** The `?calendar=` answers the backend sends the browser back with, and the message each one gets. */
 const RETURN_MESSAGES: Record<string, { key: string; ok: boolean }> = {
   connected: { key: 'calendar.connectedNow', ok: true },
@@ -61,7 +63,7 @@ const RETURN_MESSAGES: Record<string, { key: string; ok: boolean }> = {
         }
         @if (s.lastError) {
           <dt>{{ 'calendar.lastError' | translate }}</dt>
-          <dd class="error-text" data-test="last-error">{{ s.lastError }}</dd>
+          <dd class="error-text" data-test="last-error">{{ 'calendar.syncFailed' | translate }}</dd>
         }
       </dl>
       <div class="actions">
@@ -129,7 +131,11 @@ export class CalendarConnection {
     if (this.busy()) return;
     this.busy.set(true);
     this.api.connect().subscribe({
-      next: (c) => this.navigate(c.authorizationUrl),
+      next: (c) => {
+        // Only ever leave for Google's own sign-in page.
+        if (c.authorizationUrl.startsWith(GOOGLE_AUTH_PREFIX)) this.navigate(c.authorizationUrl);
+        else this.busy.set(false);
+      },
       error: () => this.busy.set(false),
     });
   }

@@ -250,6 +250,7 @@
     "connectedAt": "Connected on",
     "lastSynced": "Last synced",
     "never": "Not yet",
+    "syncFailed": "The last sync failed. Reconnect if it keeps happening.",
     "lastError": "Last error",
     "connect": "Connect Google Calendar",
     "reconnect": "Reconnect",

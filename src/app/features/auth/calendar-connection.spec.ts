@@ -70,8 +70,9 @@ describe('Google Calendar connection (F14.4)', () => {
     expect(h.el.textContent).toContain('Connected');
     expect(h.el.textContent).toContain('Not yet');
     expect(h.el.querySelector('[data-test="last-error"]')?.textContent).toContain(
-      'Google revoked access',
+      'The last sync failed',
     );
+    expect(h.el.textContent).not.toContain('Google revoked access');
     expect(h.el.textContent).toContain('Reconnect');
   });
 
@@ -128,6 +129,25 @@ describe('Google Calendar connection (F14.4)', () => {
     answer(h.backend, 'GET', '/dashboard/calendar', STATUS_OFF);
     await h.settle();
     expect(h.el.querySelector('[role="status"]')?.textContent).toContain('did not grant');
+  });
+});
+
+describe('Google redirect safety', () => {
+  it('does not leave for an address that is not Google sign-in', async () => {
+    const navigate = vi.fn();
+    const h = setupPage(CalendarConnection, {
+      role: 'Doctor',
+      doctorId: 'd1',
+      providers: [{ provide: BROWSER_NAVIGATE, useValue: navigate }],
+    });
+    h.fixture.detectChanges();
+    answer(h.backend, 'GET', '/dashboard/calendar', STATUS_OFF);
+    await h.settle();
+    (h.el.querySelector('[data-test="connect"]') as HTMLButtonElement).click();
+    h.backend
+      .expectOne((r) => r.method === 'POST' && r.url === `${API_ROOT}/dashboard/calendar/connect`)
+      .flush({ authorizationUrl: 'https://evil.example/x', expiresAt: '2026-11-14T10:15:00Z' });
+    expect(navigate).not.toHaveBeenCalled();
   });
 });
 

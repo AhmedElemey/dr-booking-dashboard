@@ -108,6 +108,7 @@ export class FeaturesService {
     // clinic's own switches arrive now instead of at the next refresh tick.
     const auth = this.injector.get(AuthService);
     let asked: string | null = auth.accessToken();
+    let clinic = auth.user?.()?.clinicId ?? null;
     effect(
       () => {
         const token = auth.accessToken();
@@ -121,6 +122,16 @@ export class FeaturesService {
           return;
         }
         this.fetch().pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
+      },
+      { injector: this.injector },
+    );
+    // The banner names a switch of the clinic that refused: it means nothing in the next one.
+    effect(
+      () => {
+        const next = auth.user?.()?.clinicId ?? null;
+        if (next === clinic) return;
+        clinic = next;
+        this.dismissNotice();
       },
       { injector: this.injector },
     );
@@ -161,6 +172,7 @@ export class FeaturesService {
   /** Drops the remembered switches so a new session on this browser starts from the deployment defaults. */
   private forget(): void {
     this.features.set(mergeFeatures(null));
+    this.dismissNotice();
     try {
       localStorage.removeItem(FEATURES_CACHE_KEY);
     } catch {

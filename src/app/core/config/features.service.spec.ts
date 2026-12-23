@@ -17,13 +17,14 @@ import {
 describe('FeaturesService', () => {
   let backend: HttpTestingController;
   const accessToken = signal<string | null>('token');
+  const user = signal<{ clinicId: string } | null>(null);
 
   const setup = () => {
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
-        { provide: AuthService, useValue: { accessToken } },
+        { provide: AuthService, useValue: { accessToken, user } },
       ],
     });
     backend = TestBed.inject(HttpTestingController);
@@ -37,6 +38,7 @@ describe('FeaturesService', () => {
   beforeEach(() => {
     localStorage.clear();
     accessToken.set('token');
+    user.set({ clinicId: 'bakly' });
     vi.useFakeTimers();
   });
   afterEach(() => {
@@ -183,6 +185,27 @@ describe('FeaturesService', () => {
     service.dismissNotice();
     expect(service.disabledNotice()).toBeNull();
     service.reportDisabled('bogus');
+    expect(service.disabledNotice()).toBeNull();
+  });
+
+  it('drops the notice on logout and when the clinic changes, not when the token is renewed', async () => {
+    const service = setup();
+    service.start();
+    await vi.advanceTimersByTimeAsync(0);
+    answer({});
+
+    service.reportDisabled('multiBranch');
+    accessToken.set('renewed');
+    TestBed.tick();
+    expect(service.disabledNotice()).toBe('multiBranch');
+
+    user.set({ clinicId: 'sara' });
+    TestBed.tick();
+    expect(service.disabledNotice()).toBeNull();
+
+    service.reportDisabled('multiBranch');
+    accessToken.set(null);
+    TestBed.tick();
     expect(service.disabledNotice()).toBeNull();
   });
 

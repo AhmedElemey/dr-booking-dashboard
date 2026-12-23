@@ -125,7 +125,9 @@ export class NewAppointment {
 
   private lookUpPatient(phone: string): void {
     const normalized = normalizeEgyptPhone(phone);
-    if (!normalized) {
+    // The patients list is part of patientRecords: while the switch is off the API refuses the search, and the refusal
+    // would show an error over a booking that works.
+    if (!normalized || !this.features.isOn('patientRecords')) {
       this.existingPatient.set(null);
       return;
     }

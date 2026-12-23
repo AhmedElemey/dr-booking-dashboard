@@ -83,6 +83,8 @@ export interface DashboardAppointment {
   cancelReason?: string | null;
 
   // ---- phase 2 (always present from the API; only meaningful when the feature is on) ----
+  /** The patient's own language, so the desk's WhatsApp reminder is worded in it rather than in the clinic's (F1.2). */
+  patientLanguage?: string | null;
   /** familyAccounts: set when the visit is for a family member. `patient` is then the booker. */
   familyMember?: FamilyMemberRef | null;
   /** videoConsultation. */

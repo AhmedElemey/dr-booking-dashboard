@@ -1,3 +1,5 @@
+import { DateTime } from 'luxon';
+
 import {
   ChangeDetectionStrategy,
   Component,
@@ -43,6 +45,7 @@ import { StatusChip } from '../../shared/status-chip';
 import { PhonePipe } from '../../shared/phone.pipe';
 import { MarkPaidDialog, MarkPaidDialogData, MarkPaidDialogResult } from '../../shared/mark-paid-dialog';
 import { availableActions } from './appointment-actions';
+import { reminderHref as buildReminderHref } from './whatsapp-reminder';
 
 /** Only https links are opened (the host link comes from the API; defence in depth). */
 export function isHttpsUrl(value: string | null | undefined): boolean {
@@ -92,6 +95,12 @@ export class AppointmentDrawer implements OnInit {
   private readonly auth = inject(AuthService);
   protected readonly features = inject(FeaturesService);
   protected readonly clinicTime = inject(ClinicTime);
+
+  /** The WhatsApp reminder for this visit, or '' when there is none (see the agenda's copy of the rule). */
+  protected reminder(a: DashboardAppointment): string {
+    const clinic = this.clinicTime.clinic();
+    return clinic ? buildReminderHref(a, clinic, DateTime.fromMillis(this.clinicTime.now())) : '';
+  }
   /** A number inside a translated sentence has no element to isolate it, so it carries its own isolate characters. */
   protected readonly isolatePhone = isolatePhone;
 

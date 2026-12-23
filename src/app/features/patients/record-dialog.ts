@@ -13,6 +13,11 @@ import { Observable, catchError, of, switchMap, throwError } from 'rxjs';
 
 import { PatientsApi } from '../../core/api/patients.api';
 import { PatientAppointment, RecordEntry, RecordKind } from '../../core/api/phase2.models';
+import { PrescriptionTemplatesApi } from '../../core/api/prescription-templates.api';
+import {
+  PrescriptionTemplate,
+  prescriptionTemplateText,
+} from '../../core/api/prescription-templates.models';
 import { ToastService } from '../../core/http/toast.service';
 import { ClinicTime } from '../../core/time/clinic-time.service';
 import { VoiceRecorder } from './voice-recorder';
@@ -93,6 +98,23 @@ export interface RecordDialogData {
             </mat-form-field>
           </div>
 
+          @if (kind() === 'Prescription') {
+            <div class="template-picker">
+              <span class="template-label">{{ 'templates.pick' | translate }}</span>
+              @if (templates().length > 0) {
+                <div class="template-buttons">
+                  @for (t of templates(); track t.id) {
+                    <button mat-stroked-button type="button" (click)="applyTemplate(t)">
+                      {{ t.name }}
+                    </button>
+                  }
+                </div>
+              } @else if (!templatesLoading()) {
+                <span class="muted small">{{ 'templates.pickNone' | translate }}</span>
+              }
+            </div>
+          }
+
           @if (isVoice()) {
             <div class="voice">
               <span class="voice-label">{{ 'records.voice.label' | translate }}</span>
@@ -150,6 +172,19 @@ export interface RecordDialogData {
       margin: 4px 0 0;
       font-size: 12px;
     }
+    .template-picker {
+      display: grid;
+      gap: 8px;
+      margin-block: 4px 16px;
+    }
+    .template-label {
+      font: var(--mat-sys-label-large);
+    }
+    .template-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
     .voice {
       display: grid;
       gap: 8px;
@@ -171,6 +206,7 @@ export class RecordDialog {
   private readonly toast = inject(ToastService);
   private readonly clinicTime = inject(ClinicTime);
   private readonly translate = inject(TranslateService);
+  private readonly templatesApi = inject(PrescriptionTemplatesApi);
 
   protected readonly kinds = RECORD_KINDS;
   protected readonly saving = signal(false);
@@ -178,6 +214,10 @@ export class RecordDialog {
   /** The recording the doctor just made, if any: it is uploaded after the entry exists. */
   protected readonly clip = signal<File | null>(null);
   protected readonly isVoice = signal(this.data.entry?.kind === 'VoiceNote');
+  /** The kind the picker follows: the form control is not reactive inside this OnPush dialog. */
+  protected readonly kind = signal<RecordKind>(this.data.entry?.kind ?? 'Note');
+  protected readonly templates = signal<PrescriptionTemplate[]>([]);
+  protected readonly templatesLoading = signal(false);
 
   protected readonly form = this.fb.nonNullable.group({
     kind: [this.data.entry?.kind ?? ('Note' as RecordKind)],
@@ -194,9 +234,37 @@ export class RecordDialog {
   /** A voice note carries audio, not a PDF, so the file picker gives way to the recorder. */
   protected onKind(kind: RecordKind): void {
     this.isVoice.set(kind === 'VoiceNote');
+    this.kind.set(kind);
+    if (kind === 'Prescription') this.loadTemplates();
     if (kind === 'VoiceNote' && !this.form.controls.title.value.trim()) {
       this.form.controls.title.setValue(this.translate.instant('records.voice.defaultTitle'));
     }
+  }
+
+  /**
+   * F3.3: the doctor's own templates, offered only while the kind is a prescription. One tap appends the template's
+   * lines to the body he is writing; the body is still the one write path, so the record keeps its consent, access log
+   * and audit. A failed load stays quiet: no templates is a smaller problem than an error over a note.
+   */
+  private loadTemplates(): void {
+    if (this.templates().length > 0 || this.templatesLoading()) return;
+    this.templatesLoading.set(true);
+    this.templatesApi.list().subscribe({
+      next: (rows) => {
+        this.templates.set(rows);
+        this.templatesLoading.set(false);
+      },
+      error: () => this.templatesLoading.set(false),
+    });
+  }
+
+  /** Appends, never replaces: a line he already typed stays above the template's own lines, in the order he tapped. */
+  protected applyTemplate(template: PrescriptionTemplate): void {
+    const text = prescriptionTemplateText(template.items);
+    if (!text) return;
+    const current = this.form.controls.body.value.trimEnd();
+    this.form.controls.body.setValue(current ? `${current}\n\n${text}` : text);
+    this.form.controls.body.markAsDirty();
   }
 
   protected onFile(event: Event): void {

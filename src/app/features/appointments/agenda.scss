@@ -112,6 +112,45 @@ tbody tr {
   border-color: transparent;
 }
 
+.due-back {
+  margin-block-end: 16px;
+  padding: 12px 16px;
+  border-inline-start: 4px solid var(--mat-sys-primary);
+
+  h2 {
+    margin: 0;
+    font: var(--mat-sys-title-medium);
+  }
+
+  .hint {
+    margin: 4px 0 8px;
+    font-size: 12px;
+  }
+
+  ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 0;
+  }
+
+  .due {
+    margin-inline-start: auto;
+    font-weight: 600;
+  }
+
+  .due.late {
+    color: var(--ml-noshow, #b3261e);
+  }
+}
+
 .open-visits {
   margin-block-end: 16px;
   padding: 12px 16px;

@@ -6,6 +6,41 @@
     </a>
   </div>
 
+  @if (dueBack().length) {
+    <section class="panel due-back" aria-labelledby="due-back-title">
+      <h2 id="due-back-title">{{ 'dueBack.title' | translate }}</h2>
+      <p class="muted hint">{{ 'dueBack.hint' | translate }}</p>
+      <ul>
+        @for (visit of dueBack(); track visit.id) {
+          <li>
+            <span dir="auto">{{
+              visit.patientName || ('agenda.openVisits.noName' | translate)
+            }}</span>
+            @if (visit.familyMember) {
+              <span class="muted"
+                >· {{ 'family.relation.' + visit.familyMember.relation | translate }}</span
+              >
+            }
+            <bdi class="ltr-text muted">{{ visit.patientPhone | phone }}</bdi>
+            <span class="muted">· {{ visit.doctorName }}</span>
+            <span class="muted" data-testid="due-back-date">· {{ visit.dueBackOn }}</span>
+            <span class="due" [class.late]="visit.daysFromToday < 0">
+              {{ dueBackWhen(visit) }}
+            </span>
+            <a
+              mat-button
+              [routerLink]="['/appointments/new']"
+              [queryParams]="{ doctorId: visit.doctorId, phone: visit.patientPhone }"
+              data-testid="due-back-book"
+            >
+              <mat-icon>add</mat-icon>{{ 'dueBack.book' | translate }}
+            </a>
+          </li>
+        }
+      </ul>
+    </section>
+  }
+
   @if (openVisits().length) {
     <section class="panel open-visits" aria-labelledby="open-visits-title">
       <h2 id="open-visits-title">{{ 'agenda.openVisits.title' | translate }}</h2>

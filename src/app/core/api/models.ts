@@ -83,8 +83,6 @@ export interface DashboardAppointment {
   cancelReason?: string | null;
 
   // ---- phase 2 (always present from the API; only meaningful when the feature is on) ----
-  /** The patient's own language, so the desk's WhatsApp reminder is worded in it rather than in the clinic's (F1.2). */
-  patientLanguage?: string | null;
   /** familyAccounts: set when the visit is for a family member. `patient` is then the booker. */
   familyMember?: FamilyMemberRef | null;
   /** videoConsultation. */
@@ -110,9 +108,30 @@ export interface DashboardAppointment {
   noShowNote?: string | null;
   /** patientBlock: the clinic has this patient blocked right now and its block switch is on. The reason is the admin's. */
   blocked?: boolean;
+  /** F1.2: the language the patient reads in, so the desk's WhatsApp reminder is worded in it. */
+  patientLanguage?: string | null;
   /** followUpVisits: the doctor's follow-up — the days he asked for and the clinic-local date they fall on (F4). */
   followUpDays?: number | null;
   followUpOn?: string | null;
+}
+
+/**
+ * followUpVisits: a visit whose doctor asked for the patient to come back, and who has no booking for it yet (F4.3).
+ * `daysFromToday` is negative once the date has passed, so the screen reads "3 days late" without arithmetic.
+ */
+export interface DueBackVisit {
+  id: string;
+  doctorId: string;
+  doctorName: string;
+  patientUserId: string;
+  patientName: string;
+  patientPhone: string;
+  dueBackOn: string;
+  followUpDays?: number | null;
+  daysFromToday: number;
+  serviceId?: string | null;
+  serviceName?: string | null;
+  familyMember?: { id: string; fullName: string; relation: string } | null;
 }
 
 /** The desk's answer when a visit is closed as a no-show. The API stores the name; the labels are ours. */

@@ -6,6 +6,7 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { ClinicApi } from '../../core/api/clinic.api';
 import { ClinicLink, ClinicLinkApi } from '../../core/api/clinic-link.api';
 import { FeaturesService } from '../../core/config/features.service';
+import { errorCode } from '../../core/http/error-codes';
 import { ToastService } from '../../core/http/toast.service';
 import { escapeHtml } from '../patients/prescription-print';
 
@@ -57,8 +58,15 @@ export class ClinicLinkCard implements OnInit {
     if (!this.features.isOn('clinicQrCode')) return;
     this.api.link().subscribe({
       next: (link) => this.link.set(link),
-      // 409 WEBSITE_DOMAIN_NOT_SET: the deployment has no real domain yet, so there is nothing to print.
-      error: () => this.refused.set(true),
+      // 409 WEBSITE_DOMAIN_NOT_SET: the deployment has no real domain yet, so there is nothing to print. Any other
+      // failure (a 403, a 500) is not that, and the toast says what it is.
+      error: (error) => {
+        if (errorCode(error) === 'WEBSITE_DOMAIN_NOT_SET') {
+          this.refused.set(true);
+          return;
+        }
+        this.toast.error(error);
+      },
     });
   }
 

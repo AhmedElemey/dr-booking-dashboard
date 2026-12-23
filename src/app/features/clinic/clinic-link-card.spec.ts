@@ -40,6 +40,19 @@ describe('the clinic link card', () => {
     expect(h.el.textContent).toContain('not set for this deployment yet');
   });
 
+  it('leaves any other failure to the toast instead of claiming the domain is missing', async () => {
+    const h = setupPage(ClinicLinkCard, { role: 'ClinicStaff' });
+    h.features.features.update((f) => ({ ...f, clinicQrCode: true }));
+    h.fixture.detectChanges();
+    h.backend
+      .expectOne((r) => r.url.endsWith('/dashboard/clinic/link'))
+      .flush({ code: 'INTERNAL_ERROR' }, { status: 500, statusText: 'Server Error' });
+    await h.settle();
+
+    expect(h.el.textContent).not.toContain('not set for this deployment yet');
+    expect(h.snackOpen).toHaveBeenCalled();
+  });
+
   it('copies the link to the clipboard', async () => {
     const h = await open(true);
     // jsdom has no clipboard, so the test provides the one the card writes to.

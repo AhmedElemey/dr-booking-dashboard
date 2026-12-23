@@ -520,6 +520,8 @@ export interface BookingsReport {
   byDoctor: { doctorId: string; name: string; booked: number; completed: number }[];
   byService: { serviceId?: string; name: string; booked: number; completed: number }[];
   bySource: { patient: number; staff: number };
+  /** How patients said they found the clinic. Sent to the clinic admin only, and only while referralSource is on. */
+  byReferralSource?: { source: string; count: number }[] | null;
 }
 
 export interface RevenueReport {

@@ -265,6 +265,15 @@ export class Shell implements OnInit {
         feature: 'clinicFinance',
       },
       {
+        labelKey: 'nav.cashClose',
+        icon: 'point_of_sale',
+        group: 'money',
+        link: '/cash-close',
+        permission: 'finance.cashClose',
+        roles: CLINIC_ROLES,
+        feature: 'cashClose',
+      },
+      {
         labelKey: 'nav.advances',
         icon: 'savings',
         group: 'money',

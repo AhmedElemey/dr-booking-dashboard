@@ -88,8 +88,8 @@ import { AppointmentDrawer } from '../appointments/appointment-drawer';
             <tbody>
               @for (leave of leaves(); track leave.id) {
                 <tr [class.muted]="!leave.isActive">
-                  <td class="ltr-text">{{ clinicTime.keyLabel(leave.fromDate) }}</td>
-                  <td class="ltr-text">{{ clinicTime.keyLabel(leave.toDate) }}</td>
+                  <td><span class="ltr-text">{{ clinicTime.keyLabel(leave.fromDate) }}</span></td>
+                  <td><span class="ltr-text">{{ clinicTime.keyLabel(leave.toDate) }}</span></td>
                   <td dir="auto">{{ leave.reason || '—' }}</td>
                   <td>
                     @if (leave.isActive) {

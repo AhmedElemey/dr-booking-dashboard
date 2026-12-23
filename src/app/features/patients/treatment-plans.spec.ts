@@ -153,6 +153,10 @@ describe('Treatment plans', () => {
     expect(rows[1]).toContain('Record payment');
     expect(texts(h.el, '.money p.muted').join(' ')).toContain('3,150');
 
+    // `ltr-text` is an inline-block: on a cell it takes the cell out of its column, and "remaining" lands under the due
+    // date. It belongs on a span inside the cell.
+    expect(h.el.querySelector('td.ltr-text')).toBeNull();
+
     const moneyRows = [...h.el.querySelectorAll('.money tbody tr')];
     const pay = [...moneyRows[1].querySelectorAll('button')].find((b) =>
       b.textContent!.includes('Record payment'),

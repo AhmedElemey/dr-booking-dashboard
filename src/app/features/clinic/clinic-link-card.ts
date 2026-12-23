@@ -42,6 +42,21 @@ import { escapeHtml } from '../patients/prescription-print';
       </section>
     }
   `,
+  styles: `
+    .box {
+      padding: 24px;
+      margin-block-end: 16px;
+    }
+    h2 {
+      margin: 0 0 8px;
+      font: var(--mat-sys-title-medium);
+    }
+    .qr-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+  `,
 })
 export class ClinicLinkCard implements OnInit {
   protected readonly features = inject(FeaturesService);

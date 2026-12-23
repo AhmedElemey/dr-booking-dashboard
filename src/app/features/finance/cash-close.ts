@@ -11,10 +11,14 @@ import { CashCloseApi, CashCloseDay, CashCloseRecord } from '../../core/api/cash
 import { AuthService } from '../../core/auth/auth.service';
 import { errorCode } from '../../core/http/error-codes';
 import { ToastService } from '../../core/http/toast.service';
+import { addDays } from '../../core/time/clinic-time';
 import { ClinicTime } from '../../core/time/clinic-time.service';
 import { egp, numOrNull } from '../../core/util/format';
 import { ConfirmDialog, ConfirmDialogData } from '../../shared/confirm-dialog';
 import { DateField } from '../../shared/date-field';
+
+/** How many days of closes the history shows, the picked day included. */
+const HISTORY_DAYS = 30;
 
 /**
  * F7.2: the day's cash box. What the system expected in the drawer, what the person closing counted, the difference, the
@@ -69,7 +73,7 @@ import { DateField } from '../../shared/date-field';
             </div>
             <div>
               <dt>{{ 'cashClose.cashRefunds' | translate }}</dt>
-              <dd>-{{ egp(d.figures.cashRefundsEgp) }}</dd>
+              <dd>{{ d.figures.cashRefundsEgp > 0 ? '-' : '' }}{{ egp(d.figures.cashRefundsEgp) }}</dd>
             </div>
             <div class="total">
               <dt>{{ 'cashClose.expectedTotal' | translate }}</dt>
@@ -108,7 +112,7 @@ import { DateField } from '../../shared/date-field';
             </dl>
             <p class="muted">
               {{ differenceText(close) | translate }} {{ 'cashClose.closedBy' | translate }}
-              {{ close.closedByName ?? '' }} · {{ time.date(close.closedAt) }}
+              {{ close.closedByName ?? '' }} · {{ closedAt(close) }}
             </p>
             @if (close.note) {
               <p class="muted">{{ close.note }}</p>
@@ -151,45 +155,87 @@ import { DateField } from '../../shared/date-field';
 
         <div class="panel box">
           <h2>{{ 'cashClose.history' | translate }}</h2>
-          @if (d.history.length === 0) {
+          @if (history().length === 0) {
             <p class="muted">{{ 'cashClose.noHistory' | translate }}</p>
           } @else {
-            <table class="table">
-              <thead>
-                <tr>
-                  <th>{{ 'cashClose.closedAt' | translate }}</th>
-                  <th>{{ 'cashClose.counted' | translate }}</th>
-                  <th>{{ 'cashClose.difference' | translate }}</th>
-                  <th>{{ 'cashClose.closedBy' | translate }}</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (row of d.history; track row.id) {
-                  <tr [class.superseded]="row.superseded">
-                    <td>
-                      {{ time.date(row.closedAt) }}
-                      @if (row.superseded) {
-                        <span class="muted">· {{ 'cashClose.superseded' | translate }}</span>
-                      }
-                    </td>
-                    <td>{{ egp(row.countedCashEgp) }}</td>
-                    <td [class.short]="row.differenceEgp < 0">
-                      {{ row.differenceEgp > 0 ? '+' : '' }}{{ egp(row.differenceEgp) }}
-                    </td>
-                    <td>
-                      {{ row.closedByName ?? '' }}
-                      @if (row.reopenReason) {
-                        <span class="muted">· {{ row.reopenReason }}</span>
-                      }
-                    </td>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th scope="col">{{ 'cashClose.day' | translate }}</th>
+                    <th scope="col">{{ 'cashClose.closedAt' | translate }}</th>
+                    <th scope="col">{{ 'cashClose.counted' | translate }}</th>
+                    <th scope="col">{{ 'cashClose.difference' | translate }}</th>
+                    <th scope="col">{{ 'cashClose.closedBy' | translate }}</th>
                   </tr>
-                }
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  @for (row of history(); track row.id) {
+                    <tr [class.inactive]="row.superseded">
+                      <td [attr.data-label]="'cashClose.day' | translate">
+                        {{ time.keyLabel(row.businessDate) }}
+                      </td>
+                      <td [attr.data-label]="'cashClose.closedAt' | translate">
+                        {{ closedAt(row) }}
+                        @if (row.superseded) {
+                          <span class="muted">· {{ 'cashClose.superseded' | translate }}</span>
+                        }
+                      </td>
+                      <td class="num" [attr.data-label]="'cashClose.counted' | translate">
+                        <span class="ltr-text">{{ egp(row.countedCashEgp) }}</span>
+                      </td>
+                      <td class="num" [attr.data-label]="'cashClose.difference' | translate">
+                        <span class="ltr-text" [class.short]="row.differenceEgp < 0"
+                          >{{ row.differenceEgp > 0 ? '+' : '' }}{{ egp(row.differenceEgp) }}</span
+                        >
+                      </td>
+                      <td [attr.data-label]="'cashClose.closedBy' | translate">
+                        {{ row.closedByName ?? '' }}
+                        @if (row.reopenReason) {
+                          <span class="muted">· {{ row.reopenReason }}</span>
+                        }
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
           }
         </div>
       }
     </div>
+  `,
+  styles: `
+    .box {
+      padding: 20px;
+      margin-block-end: 16px;
+    }
+    h2 {
+      margin: 0 0 12px;
+      font: var(--mat-sys-title-medium);
+    }
+    .figures {
+      margin: 0 0 12px;
+      max-inline-size: 420px;
+    }
+    .figures > div {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      padding-block: 4px;
+    }
+    .figures .total {
+      border-block-start: 1px solid var(--mat-sys-outline-variant);
+      font-weight: 600;
+    }
+    dd {
+      margin: 0;
+      direction: ltr;
+      font-variant-numeric: tabular-nums;
+    }
+    .short {
+      color: var(--mat-sys-error);
+    }
   `,
 })
 export class CashClose {
@@ -201,6 +247,8 @@ export class CashClose {
 
   protected readonly date = signal<string>(this.time.today());
   protected readonly day = signal<CashCloseDay | null>(null);
+  /** The closes of the month up to the picked day, newest first, superseded ones included. */
+  protected readonly history = signal<CashCloseRecord[]>([]);
   protected readonly loading = signal(false);
   protected readonly closing = signal(false);
   protected readonly alreadyClosed = signal(false);
@@ -235,6 +283,21 @@ export class CashClose {
         this.toast.error(error);
       },
     });
+    const date = this.date();
+    this.api.history(addDays(date, 1 - HISTORY_DAYS), date).subscribe({
+      // The day can be changed while the answer is on its way: only the last one asked for is shown.
+      next: (rows) => {
+        if (date === this.date()) this.history.set(rows);
+      },
+      error: () => {
+        if (date === this.date()) this.history.set([]);
+      },
+    });
+  }
+
+  /** The day and the hour, clinic time: one day can be closed twice. */
+  protected closedAt(close: CashCloseRecord): string {
+    return `${this.time.date(close.closedAt)} ${this.time.time(close.closedAt)}`;
   }
 
   protected closeDay(): void {
@@ -267,7 +330,8 @@ export class CashClose {
     const data: ConfirmDialogData = {
       titleKey: 'cashClose.reopen',
       messageKey: 'cashClose.reopenMessage',
-      messageParams: { counted: egp(close.countedCashEgp), difference: egp(close.differenceEgp) },
+      // Isolated left-to-right: after Arabic words the minus would jump to the other side of the number.
+      messageParams: { difference: `\u2066${egp(close.differenceEgp)}\u2069` },
       confirmKey: 'cashClose.reopen',
       destructive: true,
       reason: { labelKey: 'cashClose.reopenReason', required: true, maxLength: 500 },

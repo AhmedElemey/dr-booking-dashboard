@@ -1,4 +1,5 @@
 import { answer, setupPage } from '../../../testing/phase2';
+import { SKIP_ERROR_TOAST } from '../../core/http/http-context';
 import { ClinicLinkCard } from './clinic-link-card';
 
 const link = { url: 'https://drbooking.test/c/noor', slug: 'noor' };
@@ -31,10 +32,10 @@ describe('the clinic link card', () => {
     const h = setupPage(ClinicLinkCard, { role: 'ClinicStaff' });
     h.features.features.update((f) => ({ ...f, clinicQrCode: true }));
     h.fixture.detectChanges();
-    h.backend.expectOne((r) => r.url.endsWith('/dashboard/clinic/link')).flush(
-      { code: 'WEBSITE_DOMAIN_NOT_SET' },
-      { status: 409, statusText: 'Conflict' },
-    );
+    const req = h.backend.expectOne((r) => r.url.endsWith('/dashboard/clinic/link'));
+    // The card has its own words for this, so the shared error toast must not add "something went wrong" to them.
+    expect(req.request.context.get(SKIP_ERROR_TOAST)).toBe(true);
+    req.flush({ code: 'WEBSITE_DOMAIN_NOT_SET' }, { status: 409, statusText: 'Conflict' });
     await h.settle();
 
     expect(h.el.textContent).toContain('not set for this deployment yet');

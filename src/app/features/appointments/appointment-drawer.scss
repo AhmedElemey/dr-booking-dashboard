@@ -154,3 +154,8 @@ dd {
     color: var(--mat-sys-error);
   }
 }
+
+// The phone and the WhatsApp reminder: the theme's colour, not the browser's blue.
+dd a {
+  color: var(--mat-sys-primary);
+}

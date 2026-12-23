@@ -6,6 +6,8 @@ import { provideRouter } from '@angular/router';
 import { provideFixedClock, provideTestTranslations } from '../../../testing/test-providers';
 import { Doctor, Slot } from '../../core/api/models';
 import { API_ROOT } from '../../core/config/api-url';
+import { FeaturesService } from '../../core/config/features.service';
+import { flushDoctors, setupPage } from '../../../testing/phase2';
 import { NewAppointment } from './new-appointment';
 
 const doctor: Doctor = {
@@ -27,7 +29,23 @@ const slot = (id: string, startsAt: string): Slot => ({
   status: 'Open',
 });
 
+/** The lookup of a known patient belongs to patientRecords, which is off by default. */
+function withPatientRecords(): void {
+  TestBed.inject(FeaturesService).features.update((f) => ({ ...f, patientRecords: true }));
+}
+
 describe('NewAppointment', () => {
+  it('asks for no patient while patientRecords is off, so nothing is refused on screen', async () => {
+    const h = setupPage(NewAppointment);
+    h.fixture.detectChanges();
+    flushDoctors(h.backend);
+    h.fixture.componentInstance['form'].controls.patientPhone.setValue('01000000088');
+    await new Promise((resolve) => setTimeout(resolve, 450));
+
+    h.backend.expectNone((r) => r.url === `${API_ROOT}/dashboard/patients`);
+    expect(h.snackOpen).not.toHaveBeenCalled();
+  });
+
   it('hides slots whose start time has already passed, like the public site', async () => {
     TestBed.configureTestingModule({
       imports: [NewAppointment],
@@ -76,6 +94,7 @@ describe('NewAppointment', () => {
       ],
     });
     const backend = TestBed.inject(HttpTestingController);
+    withPatientRecords();
     const fixture = TestBed.createComponent(NewAppointment);
     fixture.detectChanges();
 

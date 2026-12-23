@@ -22,7 +22,9 @@
       <dd>
         <div dir="auto">{{ a.patient.fullName || '-' }}</div>
         @if (a.patient.phone) {
-          <a class="ltr-text" [href]="'tel:' + (a.patient.phone | phone)">{{ a.patient.phone | phone }}</a>
+          <a class="ltr-text" [href]="'tel:' + (a.patient.phone | phone)">{{
+            a.patient.phone | phone
+          }}</a>
         }
         @if (reminder(a); as href) {
           <a class="wa-reminder" [href]="href" target="_blank" rel="noopener">
@@ -208,6 +210,15 @@
         <dd>{{ a.patientNote }}</dd>
       }
 
+      @if (features.isOn('followUpVisits') && a.followUpOn) {
+        <dt><mat-icon>event_repeat</mat-icon>{{ 'followUp.label' | translate }}</dt>
+        <dd>
+          <span class="ltr-text">{{ a.followUpOn }}</span>
+          @if (a.followUpDays) {
+            <span class="muted"> · {{ a.followUpDays }} {{ 'followUp.dayUnit' | translate }}</span>
+          }
+        </dd>
+      }
       @if (a.status === 'NoShow' && (a.noShowReason || a.noShowNote)) {
         <dt><mat-icon>person_off</mat-icon>{{ 'drawer.noShowWhy' | translate }}</dt>
         <dd>
@@ -281,6 +292,49 @@
               [disabled]="busy()"
             >
               {{ 'drawer.confirmReject' | translate }}
+            </button>
+          </div>
+        </section>
+      }
+      @case ('complete') {
+        <section class="sub" aria-live="polite">
+          <h3>{{ 'followUp.title' | translate }}</h3>
+          <p class="muted">{{ 'followUp.hint' | translate }}</p>
+          <mat-form-field appearance="outline">
+            <mat-label>{{ 'followUp.label' | translate }}</mat-label>
+            <mat-select [(ngModel)]="followUpChoice" data-testid="follow-up-choice">
+              @for (choice of followUpChoices; track choice) {
+                <mat-option [value]="choice">{{
+                  'followUp.choices.' + choice | translate
+                }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+          @if (followUpChoice === 'custom') {
+            <mat-form-field appearance="outline">
+              <mat-label>{{ 'followUp.days' | translate }}</mat-label>
+              <input
+                matInput
+                type="number"
+                min="1"
+                max="365"
+                [(ngModel)]="followUpCustomDays"
+                data-testid="follow-up-days"
+              />
+            </mat-form-field>
+          }
+          <div class="row">
+            <button mat-button type="button" (click)="back()" [disabled]="busy()">
+              {{ 'common.back' | translate }}
+            </button>
+            <button
+              mat-flat-button
+              type="button"
+              (click)="submitComplete()"
+              [disabled]="busy()"
+              data-testid="follow-up-confirm"
+            >
+              {{ 'followUp.confirm' | translate }}
             </button>
           </div>
         </section>
@@ -407,7 +461,7 @@
                   type="button"
                   class="complete"
                   [disabled]="busy()"
-                  (click)="confirmAndRun('complete', 'drawer.complete', 'drawer.completeConfirm')"
+                  (click)="startComplete()"
                 >
                   <mat-icon>check_circle</mat-icon>{{ 'drawer.complete' | translate }}
                 </button>

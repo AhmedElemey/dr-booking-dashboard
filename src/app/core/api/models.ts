@@ -110,12 +110,23 @@ export interface DashboardAppointment {
   noShowNote?: string | null;
   /** patientBlock: the clinic has this patient blocked right now and its block switch is on. The reason is the admin's. */
   blocked?: boolean;
+  /** followUpVisits: the doctor's follow-up — the days he asked for and the clinic-local date they fall on (F4). */
+  followUpDays?: number | null;
+  followUpOn?: string | null;
 }
 
 /** The desk's answer when a visit is closed as a no-show. The API stores the name; the labels are ours. */
-export type NoShowReason = 'Forgot' | 'Emergency' | 'Transport' | 'Cost' | 'RefusedTreatment' | 'Other';
+export type NoShowReason =
+  'Forgot' | 'Emergency' | 'Transport' | 'Cost' | 'RefusedTreatment' | 'Other';
 
-export const NO_SHOW_REASONS: NoShowReason[] = ['Forgot', 'Emergency', 'Transport', 'Cost', 'RefusedTreatment', 'Other'];
+export const NO_SHOW_REASONS: NoShowReason[] = [
+  'Forgot',
+  'Emergency',
+  'Transport',
+  'Cost',
+  'RefusedTreatment',
+  'Other',
+];
 
 export type AppointmentMode = 'InPerson' | 'Video';
 export type PaymentStatus = 'Unpaid' | 'Pending' | 'Paid' | 'Refunded' | 'DepositPaid';

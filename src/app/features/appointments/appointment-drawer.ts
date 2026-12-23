@@ -26,7 +26,13 @@ import { AppointmentsApi } from '../../core/api/appointments.api';
 import { AuthService } from '../../core/auth/auth.service';
 import { DoctorsApi } from '../../core/api/doctors.api';
 import { InsuranceApi } from '../../core/api/insurance.api';
-import { DashboardAppointment, NO_SHOW_REASONS, NoShowReason, PaymentStatus, Slot } from '../../core/api/models';
+import {
+  DashboardAppointment,
+  NO_SHOW_REASONS,
+  NoShowReason,
+  PaymentStatus,
+  Slot,
+} from '../../core/api/models';
 import { PaymentsApi } from '../../core/api/payments.api';
 import { PatientBlocksApi } from '../../core/api/patient-blocks.api';
 import { FeaturesService } from '../../core/config/features.service';
@@ -43,7 +49,11 @@ import { Drawer } from '../../shared/drawer';
 import { SlotPicker } from '../../shared/slot-picker';
 import { StatusChip } from '../../shared/status-chip';
 import { PhonePipe } from '../../shared/phone.pipe';
-import { MarkPaidDialog, MarkPaidDialogData, MarkPaidDialogResult } from '../../shared/mark-paid-dialog';
+import {
+  MarkPaidDialog,
+  MarkPaidDialogData,
+  MarkPaidDialogResult,
+} from '../../shared/mark-paid-dialog';
 import { availableActions } from './appointment-actions';
 import { reminderHref as buildReminderHref } from './whatsapp-reminder';
 
@@ -56,7 +66,15 @@ export function isHttpsUrl(value: string | null | undefined): boolean {
   }
 }
 
-type Mode = 'view' | 'cancel' | 'reschedule' | 'reject' | 'correct' | 'noShow';
+type Mode = 'view' | 'cancel' | 'reschedule' | 'reject' | 'correct' | 'noShow' | 'complete';
+
+/**
+ * How long until the patient comes back. "Not now" is the default so today's flow is unchanged for anyone who ignores
+ * the picker; the custom option takes 1 to 365 days, which is the range the API accepts (F4).
+ */
+export type FollowUpChoice = 'none' | '7' | '14' | '30' | 'custom';
+
+export const FOLLOW_UP_CHOICES: readonly FollowUpChoice[] = ['none', '7', '14', '30', 'custom'];
 
 /** Appointment detail with every status action: approve/reject (Pending), reschedule, cancel (with reason), complete, no-show. */
 @Component({
@@ -137,6 +155,10 @@ export class AppointmentDrawer implements OnInit {
   protected readonly noShowReasons = NO_SHOW_REASONS;
   protected noShowReason: NoShowReason | null = null;
   protected noShowNote = '';
+  // The close step: how long until the patient comes back, or nothing at all (F4).
+  protected readonly followUpChoices = FOLLOW_UP_CHOICES;
+  protected followUpChoice: FollowUpChoice = 'none';
+  protected followUpCustomDays: number | null = null;
 
   protected readonly openSlots = signal<Slot[]>([]);
   /** True until the availability request answers: an empty list before then is not "no slots". */
@@ -309,6 +331,41 @@ export class AppointmentDrawer implements OnInit {
       .subscribe(this.afterChange('drawer.updated'));
   }
 
+  /**
+   * Closing the visit. With the follow-up switch on the desk picks when the patient comes back, in the same call that
+   * closes the visit; with it off the old confirm-then-close flow stands exactly as it was (F4).
+   */
+  protected startComplete(): void {
+    if (!this.features.isOn('followUpVisits')) {
+      this.confirmAndRun('complete', 'drawer.complete', 'drawer.completeConfirm');
+      return;
+    }
+    this.followUpChoice = 'none';
+    this.followUpCustomDays = null;
+    this.mode.set('complete');
+  }
+
+  /** The days to send, or null when the desk chose "no follow-up" or left the custom field empty. */
+  protected followUpDays(): number | null {
+    if (this.followUpChoice === 'none') return null;
+    if (this.followUpChoice === 'custom') {
+      const days = this.followUpCustomDays;
+      if (days == null || !Number.isFinite(days)) return null;
+      const whole = Math.trunc(days);
+      return whole >= 1 && whole <= 365 ? whole : null;
+    }
+    return Number(this.followUpChoice);
+  }
+
+  protected submitComplete(): void {
+    const appointment = this.appointment();
+    if (!appointment) return;
+    this.busy.set(true);
+    this.api
+      .complete(appointment.id, this.followUpDays())
+      .subscribe(this.afterChange('drawer.updated'));
+  }
+
   /** The desk records why the patient did not turn up, so the file and the reports can say it. */
   protected startNoShow(): void {
     this.noShowReason = null;
@@ -382,7 +439,10 @@ export class AppointmentDrawer implements OnInit {
   }
 
   /** The same change handler, plus the refund question the cancelled visit earns. */
-  private afterChangeAskingRefund(successKey: string, was: DashboardAppointment): Partial<Observer<unknown>> {
+  private afterChangeAskingRefund(
+    successKey: string,
+    was: DashboardAppointment,
+  ): Partial<Observer<unknown>> {
     const base = this.afterChange(successKey);
     return {
       ...base,
@@ -513,7 +573,9 @@ export class AppointmentDrawer implements OnInit {
     if (!appointment) return;
     // How the money came in is the desk's answer, not a guess: cash, InstaPay or wallet, with the transfer number if any.
     this.dialog
-      .open<MarkPaidDialog, MarkPaidDialogData, MarkPaidDialogResult | null>(MarkPaidDialog, { data: {} })
+      .open<MarkPaidDialog, MarkPaidDialogData, MarkPaidDialogResult | null>(MarkPaidDialog, {
+        data: {},
+      })
       .afterClosed()
       .pipe(
         filter((answer): answer is MarkPaidDialogResult => !!answer && typeof answer === 'object'),
@@ -556,7 +618,9 @@ export class AppointmentDrawer implements OnInit {
       .open<ConfirmDialog, ConfirmDialogData, boolean | string>(ConfirmDialog, { data })
       .afterClosed()
       .pipe(
-        filter((reason): reason is string => typeof reason === 'string' && reason.trim().length > 0),
+        filter(
+          (reason): reason is string => typeof reason === 'string' && reason.trim().length > 0,
+        ),
         switchMap((reason) => {
           this.busy.set(true);
           return this.paymentIdOf(appointment).pipe(map((paymentId) => ({ paymentId, reason })));

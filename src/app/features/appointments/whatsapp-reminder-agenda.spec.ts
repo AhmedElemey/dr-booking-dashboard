@@ -27,7 +27,8 @@ const row = (over: Partial<DashboardAppointment> = {}): DashboardAppointment => 
   endsAt: '2026-11-03T12:30:00Z',
   timezone: 'Africa/Cairo',
   doctor: { id: 'd1', name: 'Dr. Sara' },
-  patient: { id: 'p', fullName: 'Ahmed', phone: '+201001234567', language: 'en' },
+  patientLanguage: 'en',
+  patient: { id: 'p', fullName: 'Ahmed', phone: '+201001234567' },
   ...over,
 });
 

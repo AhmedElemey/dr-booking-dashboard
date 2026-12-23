@@ -76,14 +76,15 @@ export interface DashboardAppointment {
   startsAtLocal?: string;
   timezone: string;
   doctor: { id: string; name: string };
-  /** `language` is the patient's own, so the desk's WhatsApp reminder is worded in it (F1.2). */
-  patient: { id: string; fullName: string | null; phone: string; language?: string | null };
+  patient: { id: string; fullName: string | null; phone: string };
   service?: { id: string; name: string; durationMinutes: number; priceEgp?: number | null } | null;
   patientNote?: string | null;
   cancelledBy?: 'Patient' | 'Clinic' | null;
   cancelReason?: string | null;
 
   // ---- phase 2 (always present from the API; only meaningful when the feature is on) ----
+  /** The patient's own language, so the desk's WhatsApp reminder is worded in it rather than in the clinic's (F1.2). */
+  patientLanguage?: string | null;
   /** familyAccounts: set when the visit is for a family member. `patient` is then the booker. */
   familyMember?: FamilyMemberRef | null;
   /** videoConsultation. */

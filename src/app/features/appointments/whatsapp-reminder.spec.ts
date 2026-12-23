@@ -111,7 +111,8 @@ describe('reminderHref', () => {
     startsAt: STARTS,
     timezone: 'Africa/Cairo',
     doctor: { name: over.doctor ?? 'أحمد سامي' },
-    patient: { phone: over.phone ?? '01019816854', language: over.language === undefined ? 'ar' : over.language },
+    patientLanguage: over.language === undefined ? 'ar' : over.language,
+    patient: { phone: over.phone ?? '01019816854' },
   });
 
   const clinic = { nameAr: 'عيادة النور', nameEn: 'El Nour Clinic', addressAr: '١٢ شارع الجيش، المنصورة', addressEn: '12 El Geish St, Mansoura' };
@@ -128,6 +129,16 @@ describe('reminderHref', () => {
   it('answers Arabic when the payload does not say', () => {
     expect(reminderLanguage(visit({ language: null }))).toBe('ar');
     expect(reminderHref(visit({ language: null }), clinic, before)).toContain(encodeURIComponent('تذكير بموعدك'));
+  });
+
+  it('never doubles the doctor\'s title', () => {
+    // A clinic that typed «د. أحمد سامي» must not read «د. د. أحمد سامي» in the patient's message.
+    expect(reminderHref(visit({ doctor: 'د. أحمد سامي' }), clinic, before)).toBe(
+      `https://wa.me/201019816854?text=${encodeURIComponent(AR)}`,
+    );
+    expect(
+      reminderHref(visit({ doctor: 'Dr. Ahmed Samy', language: 'en' }), clinic, before),
+    ).toBe(`https://wa.me/201019816854?text=${encodeURIComponent(EN)}`);
   });
 
   it('answers nothing when there is nothing to send', () => {

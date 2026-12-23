@@ -68,8 +68,10 @@ export interface ReminderVisit {
   startsAt: string;
   timezone: string;
   doctor: { name: string };
-  /** `language` is the patient's own, from the payload (F1.2's backend half); absent means Arabic. */
-  patient: { phone: string; language?: string | null };
+  /** The patient's own language, top-level on the payload (backend #304); absent means Arabic. */
+  patientLanguage?: string | null;
+  /** The number, and the name the row shows. */
+  patient: { phone: string };
 }
 
 /** The clinic as the reminder reads it: the two names and the two addresses the clinic screen already has. */
@@ -82,7 +84,15 @@ export interface ReminderClinic {
 
 /** The patient's language, and Arabic when the payload does not say. */
 export function reminderLanguage(visit: ReminderVisit): AppLanguage {
-  return visit.patient.language === 'en' ? 'en' : 'ar';
+  return visit.patientLanguage === 'en' ? 'en' : 'ar';
+}
+
+/** The doctor's name without the title the message adds itself, so «د. أحمد» never reads «د. د. أحمد». */
+export function doctorNameFor(doctorName: string, language: AppLanguage): string {
+  const trimmed = doctorName.trim();
+  const withoutArabic = trimmed.replace(/^د\.\s*/u, '');
+  const withoutEnglish = withoutArabic.replace(/^dr\.?\s+/i, '');
+  return language === 'ar' ? withoutArabic : withoutEnglish;
 }
 
 /**
@@ -98,7 +108,7 @@ export function reminderHref(visit: ReminderVisit, clinic: ReminderClinic, now: 
   const facts: ReminderFacts = {
     clinicName: localized(language, clinic.nameAr, clinic.nameEn),
     clinicAddress: localized(language, clinic.addressAr, clinic.addressEn),
-    doctorName: visit.doctor.name,
+    doctorName: doctorNameFor(visit.doctor.name, language),
     startsAt: visit.startsAt,
     timezone: visit.timezone,
   };

@@ -191,14 +191,16 @@ const STATUSES: PaymentRecordStatus[] = ['Pending', 'Paid', 'Failed', 'Refunded'
                       }}</span>
                     </td>
                     <td class="end">
-                      <button
-                        mat-stroked-button
-                        type="button"
-                        [disabled]="busyId() === p.id"
-                        (click)="openReceipt(p)"
-                      >
-                        <mat-icon>receipt_long</mat-icon>{{ 'receipt.action' | translate }}
-                      </button>
+                      @if (paymentReceiptsEnabled() && receiptable(p.status)) {
+                        <button
+                          mat-stroked-button
+                          type="button"
+                          [disabled]="busyId() === p.id"
+                          (click)="openReceipt(p)"
+                        >
+                          <mat-icon>receipt_long</mat-icon>{{ 'receipt.action' | translate }}
+                        </button>
+                      }
                       @if (p.status === 'Paid' && canRefund()) {
                         <button
                           mat-stroked-button
@@ -337,6 +339,21 @@ export class Payments {
   protected readonly partialRefundEnabled = computed(
     () => this.features.features()['partialRefund'] === true,
   );
+
+  /** The clinic's receipt switch, which the console opens: while it is off the API answers FEATURE_DISABLED (F5.1). */
+  protected readonly paymentReceiptsEnabled = computed(
+    () => this.features.features()['paymentReceipts'] === true,
+  );
+
+  /**
+   * The statuses a receipt exists for, the same set the API answers for: money that was taken. A pending, failed or
+   * cancelled payment prints nothing, so the button is not offered for one.
+   */
+  private static readonly receiptStatuses: readonly string[] = ['Paid', 'Refunded', 'Refunding'];
+
+  protected receiptable(status: string): boolean {
+    return Payments.receiptStatuses.includes(status);
+  }
 
   protected readonly statuses = STATUSES;
   protected readonly doctors = signal<Doctor[]>([]);

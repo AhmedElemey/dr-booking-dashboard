@@ -61,11 +61,11 @@
     "dentalPlans": false,
     "dentalInstallments": false,
     "treatmentPlanDiscount": false,
-
     "labOrders": false,
     "inventory": false,
     "noShowRule": false,
     "patientBlock": false,
-    "partialRefund": false
+    "partialRefund": false,
+    "prescriptionTemplates": false
   }
 }

@@ -129,10 +129,13 @@
         "clinicReports",
         "noShowRule",
         "patientBlock",
-        "partialRefund"
+        "partialRefund",
+        "prescriptionTemplates"
       ],
       "properties": {
-        "clinicReports": { "type": "boolean" },
+        "clinicReports": {
+          "type": "boolean"
+        },
         "mobileApp": {
           "type": "boolean"
         },
@@ -251,6 +254,10 @@
         },
         "patientBlock": {
           "type": "boolean"
+        },
+        "prescriptionTemplates": {
+          "type": "boolean",
+          "description": "A doctor saves the drugs and doses he repeats and adds them to a prescription in one tap. The templates are his own."
         }
       }
     }

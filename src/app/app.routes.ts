@@ -157,6 +157,15 @@ export const routes: Routes = [
           import('./features/patients/patient-record').then((m) => m.PatientRecord),
       },
       {
+        path: 'prescription-templates',
+        // F3.3: a doctor's own templates behind the record write key; the server keeps them per (clinic, doctor).
+        ...withPermission(staffFeature('prescriptionTemplates'), 'records.write'),
+        loadComponent: () =>
+          import('./features/prescription-templates/prescription-templates').then(
+            (m) => m.PrescriptionTemplates,
+          ),
+      },
+      {
         path: 'reviews',
         ...staffFeature('reviews'),
         loadComponent: () => import('./features/reviews/reviews').then((m) => m.Reviews),

@@ -89,7 +89,8 @@
     "payroll": "Payroll",
     "permissions": "Permissions",
     "labOrders": "Lab orders",
-    "inventory": "Inventory"
+    "inventory": "Inventory",
+    "prescriptionTemplates": "Prescription templates"
   },
   "roles": {
     "Patient": "Patient",
@@ -1837,5 +1838,29 @@
     "removeBody": "Only this entry is removed. Nothing else about the person changes.",
     "removedToast": "Removed from your list.",
     "rosterHint": "On your list from a file. There is no record until they book."
+  },
+  "templates": {
+    "title": "Prescription templates",
+    "intro": "The drugs and doses you repeat, saved once. One tap in a prescription adds the lines, and the prescription itself is still saved on the patient's record.",
+    "add": "Add template",
+    "newTitle": "New template",
+    "editTitle": "Edit template",
+    "name": "Template name",
+    "line": "Line {{number}}",
+    "drug": "Drug",
+    "dose": "Dose",
+    "frequency": "Frequency",
+    "duration": "Duration",
+    "instructions": "Instructions",
+    "lines": "Lines",
+    "addLine": "Add a line",
+    "removeLine": "Remove this line",
+    "empty": "No templates yet. Add one for the drugs you repeat most, and a prescription takes one tap.",
+    "pick": "Add a template",
+    "pickNone": "You have no templates yet. Add them from the templates page.",
+    "saved": "Template saved",
+    "deleted": "Template deleted",
+    "deleteTitle": "Delete this template?",
+    "deleteMessage": "\"{{name}}\" will be gone, with its lines. The prescriptions you already wrote stay as they are."
   }
 }

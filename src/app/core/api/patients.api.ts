@@ -9,6 +9,7 @@ import {
   MedicalInfo,
   PageResult,
   PatientDetail,
+  PatientImportResult,
   PatientRow,
   RecordAccessRow,
   RecordEntry,
@@ -16,6 +17,12 @@ import {
   ToothEntry,
   ToothEntryRequest,
 } from './phase2.models';
+
+function form(file: File): FormData {
+  const body = new FormData();
+  body.append('file', file, file.name);
+  return body;
+}
 
 /** Rows per page of the record access log; the backend caps it at 100. */
 export const ACCESS_LOG_PAGE_SIZE = 20;
@@ -32,6 +39,24 @@ export class PatientsApi {
         observe: 'response',
       })
       .pipe(map((res) => toPageFromHeader(res.body, res.headers.get('X-Total-Count'), page)));
+  }
+
+  /** F6.2: what each row of the file would do, nothing saved. */
+  importPreview(file: File): Observable<PatientImportResult> {
+    return this.http.post<PatientImportResult>(
+      apiUrl('/dashboard/patients/import/preview'),
+      form(file),
+    );
+  }
+
+  /** F6.2: save the rows that will be added; the server works them out again from the file. */
+  importSave(file: File): Observable<PatientImportResult> {
+    return this.http.post<PatientImportResult>(apiUrl('/dashboard/patients/import'), form(file));
+  }
+
+  /** F6.1: take one person off the clinic's own list. Only that row goes. */
+  removeRoster(rosterId: string): Observable<void> {
+    return this.http.delete<void>(apiUrl(`/dashboard/patients/roster/${rosterId}`));
   }
 
   get(userId: string, familyMemberId?: string | null): Observable<PatientDetail> {

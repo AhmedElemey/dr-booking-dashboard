@@ -145,6 +145,12 @@ export const routes: Routes = [
         loadComponent: () => import('./features/patients/patients').then((m) => m.Patients),
       },
       {
+        path: 'patients/import',
+        ...clinicAdminFeature('patientImport'),
+        loadComponent: () =>
+          import('./features/patients/patient-import').then((m) => m.PatientImport),
+      },
+      {
         path: 'patients/:id',
         ...staffFeature('patientRecords'),
         loadComponent: () =>

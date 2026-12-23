@@ -1804,5 +1804,38 @@
   },
   "whatsapp": {
     "remind": "WhatsApp reminder"
+  },
+  "patientImport": {
+    "title": "Import patients",
+    "intro": "Upload a CSV or Excel file with a name and a phone on each row. Nothing is saved until you review the rows and confirm, and nobody on the file is sent any message.",
+    "choose": "Choose a file",
+    "fileHint": "CSV or .xlsx, up to 2 MB and 2,000 rows. Name in the first column, phone in the second.",
+    "preview": "Preview",
+    "previewing": "Reading the file…",
+    "confirm": "Add {{count}} patients",
+    "saving": "Saving…",
+    "summary": "{{added}} will be added · {{duplicate}} repeated in the file · {{listed}} already in your list · {{invalid}} not valid",
+    "col": {
+      "row": "Row",
+      "name": "Name",
+      "phone": "Phone",
+      "state": "Result"
+    },
+    "state": {
+      "willBeAdded": "Will be added",
+      "duplicateInFile": "Repeated in the file",
+      "alreadyInYourList": "Already in your list",
+      "invalid": "Not valid"
+    },
+    "nothingToAdd": "There is nothing to add from this file.",
+    "savedToast": "{{count}} patients added to your list.",
+    "back": "Back to patients",
+    "open": "Import from a file",
+    "fromFile": "From a file",
+    "remove": "Remove from list",
+    "removeTitle": "Remove this person from your list?",
+    "removeBody": "Only this entry is removed. Nothing else about the person changes.",
+    "removedToast": "Removed from your list.",
+    "rosterHint": "On your list from a file. There is no record until they book."
   }
 }

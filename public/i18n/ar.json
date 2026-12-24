@@ -198,7 +198,8 @@
     "ALREADY_WAITING": "هذا المريض موجود بالفعل في قائمة الانتظار لهذا اليوم.",
     "PROVIDER_ERROR": "لم تستجب جهة الدفع أو الرسائل. برجاء المحاولة بعد قليل.",
     "PATIENT_IMPORT_FILE_UNREADABLE": "تعذّرت قراءة الملف. احفظه مرة أخرى بصيغة CSV أو xlsx ثم ارفعه.",
-    "PRESCRIPTION_TEMPLATE_NAME_TAKEN": "يوجد قالب بهذا الاسم بالفعل. اختر اسمًا آخر."
+    "PRESCRIPTION_TEMPLATE_NAME_TAKEN": "يوجد قالب بهذا الاسم بالفعل. اختر اسمًا آخر.",
+    "PATIENT_IMPORT_FILE_EMPTY": "لا توجد في الملف أي صفوف لمرضى. أضف صفًا واحدًا على الأقل بالاسم ورقم الهاتف، ثم ارفعه مرة أخرى."
   },
   "transitionDetail": {
     "notStarted": "الزيارة لم تبدأ بعد.",

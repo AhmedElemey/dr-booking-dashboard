@@ -18,7 +18,14 @@ export interface PageResult<T> {
 
 /** What a logged access was about: the record itself, one entry, a file, the medical info, the chart, a prescription or a consent. */
 export type RecordAccessResource =
-  'PatientRecord' | 'Entry' | 'Attachment' | 'MedicalInfo' | 'Chart' | 'Prescription' | 'Consent';
+  | 'PatientRecord'
+  | 'Entry'
+  | 'Attachment'
+  | 'MedicalInfo'
+  | 'Chart'
+  | 'Prescription'
+  | 'Consent'
+  | 'TreatmentPlan';
 
 /** What was done to it. */
 export type RecordAccessAction =

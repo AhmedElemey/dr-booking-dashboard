@@ -198,7 +198,8 @@
     "ALREADY_WAITING": "This patient is already on the waiting list for that day.",
     "PROVIDER_ERROR": "The payment or messaging provider did not respond. Please try again in a moment.",
     "PATIENT_IMPORT_FILE_UNREADABLE": "The file could not be read. Save it again as a CSV or .xlsx file and upload it.",
-    "PRESCRIPTION_TEMPLATE_NAME_TAKEN": "A template with this name already exists. Choose another name."
+    "PRESCRIPTION_TEMPLATE_NAME_TAKEN": "A template with this name already exists. Choose another name.",
+    "PATIENT_IMPORT_FILE_EMPTY": "No patient rows were found in the file. Add at least one row with a name and a phone, then upload it again."
   },
   "transitionDetail": {
     "notStarted": "The visit has not started yet.",

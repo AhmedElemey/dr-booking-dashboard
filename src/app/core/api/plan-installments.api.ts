@@ -21,7 +21,7 @@ export class PlanInstallmentsApi {
     return this.http.get<PlanMoney>(this.base(planId));
   }
 
-  split(planId: string, body: { count: number; firstDueOn: string; everyDays?: number }): Observable<PlanMoney> {
+  split(planId: string, body: { count: number; firstDueOn: string | null; everyDays?: number }): Observable<PlanMoney> {
     return this.http.post<PlanMoney>(`${this.base(planId)}/split`, body);
   }
 

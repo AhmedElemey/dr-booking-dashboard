@@ -1,8 +1,9 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpContext } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import { apiUrl } from '../config/api-url';
+import { SKIP_ERROR_TOAST } from '../http/http-context';
 import {
   PlanDiscountRequest,
   PlanItemRequest,
@@ -40,8 +41,11 @@ export class PlansApi {
     return this.http.get<TreatmentPlan>(this.base(id));
   }
 
+  /** The dialog that writes the plan shows a refusal itself, beside what was typed, so there is no toast for it. */
   create(userId: string, body: PlanRequest): Observable<TreatmentPlan> {
-    return this.http.post<TreatmentPlan>(this.patientBase(userId), body);
+    return this.http.post<TreatmentPlan>(this.patientBase(userId), body, {
+      context: new HttpContext().set(SKIP_ERROR_TOAST, true),
+    });
   }
 
   update(id: string, body: PlanUpdateRequest): Observable<TreatmentPlan> {

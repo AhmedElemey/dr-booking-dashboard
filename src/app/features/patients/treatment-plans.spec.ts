@@ -1,4 +1,5 @@
-import { answer, setupPage, texts } from '../../../testing/phase2';
+import { answer, internals, setupPage, texts } from '../../../testing/phase2';
+import { provideFixedClock } from '../../../testing/test-providers';
 import { PlanSummary, TreatmentPlan } from '../../core/api/phase2.models';
 import { TreatmentPlans } from './treatment-plans';
 
@@ -203,5 +204,106 @@ describe('Treatment plans', () => {
     const actions = texts(h.el, '.plan-actions button');
     expect(actions.some((a) => a.includes('Plan completed'))).toBe(true);
     expect(actions.some((a) => a.includes('Start the plan'))).toBe(false);
+  });
+
+  // The patient page passes '' for the account holder, and the API refuses an empty string where it reads an id.
+  it.each([
+    [null, null],
+    ['', null],
+    ['member-1', 'member-1'],
+  ])('opens a new plan for member %o as %o', async (memberId, sent) => {
+    const h = setupPage(TreatmentPlans, {
+      features: ['dentalPlans'],
+      role: 'Doctor',
+      doctorId: 'doc-1',
+      dialogResults: [undefined],
+    });
+    h.fixture.componentRef.setInput('userId', 'patient-1');
+    h.fixture.componentRef.setInput('memberId', memberId);
+    h.fixture.detectChanges();
+    (h.el.querySelector('.page-title button') as HTMLButtonElement).click();
+
+    const [, config] = h.dialogOpen.mock.calls[0] as unknown as [unknown, { data: Record<string, unknown> }];
+    expect(config.data['userId']).toBe('patient-1');
+    expect(config.data['familyMemberId']).toBe(sent);
+  });
+
+  it('shows the plan the dialog saved without writing it a second time', async () => {
+    const h = setupPage(TreatmentPlans, {
+      features: ['dentalPlans'],
+      role: 'Doctor',
+      doctorId: 'doc-1',
+      dialogResults: [plan()],
+    });
+    h.fixture.componentRef.setInput('userId', 'patient-1');
+    h.fixture.detectChanges();
+    (h.el.querySelector('.page-title button') as HTMLButtonElement).click();
+    await h.settle();
+
+    expect(texts(h.el, '.plan-head h3')).toEqual(['خطة الضروس']);
+    h.backend.expectNone((r) => r.method === 'POST');
+  });
+
+  describe('splitting what is left into instalments', () => {
+    const money = { planId: 'plan-1', totalEgp: 3550, scheduledEgp: 0, paidEgp: 0, remainingEgp: 3550, installments: [] };
+
+    async function openMoney(lang: 'ar' | 'en' = 'ar') {
+      const h = setupPage(TreatmentPlans, {
+        lang,
+        features: ['dentalPlans', 'dentalInstallments'],
+        role: 'Doctor',
+        doctorId: 'doc-1',
+        // Half past midnight in Cairo: the UTC day is still 24 December.
+        providers: [provideFixedClock('2026-12-25T00:30:00')],
+      });
+      h.fixture.componentRef.setInput('userId', 'patient-1');
+      h.fixture.detectChanges();
+      answer(h.backend, 'GET', '/dashboard/patients/patient-1/treatment-plans', [summary()]);
+      await h.settle();
+      (h.el.querySelector('tbody tr td button') as HTMLButtonElement).click();
+      answer(h.backend, 'GET', '/dashboard/treatment-plans/plan-1', plan());
+      answer(h.backend, 'GET', '/dashboard/treatment-plans/plan-1/installments', money);
+      await h.settle();
+      const field = (type: string) => h.el.querySelector(`.money input[type=${type}]`) as HTMLInputElement;
+      const type = async (input: HTMLInputElement, value: string) => {
+        input.value = value;
+        input.dispatchEvent(new Event('input'));
+        await h.settle();
+      };
+      const split = h.el.querySelector('.money .inline-form button') as HTMLButtonElement;
+      return { ...h, count: field('number'), date: field('date'), type, split };
+    }
+    const SPLIT = '/dashboard/treatment-plans/plan-1/installments/split';
+
+    it("proposes the clinic's day, not the UTC one", async () => {
+      const h = await openMoney();
+      expect(h.date.value).toBe('2026-12-25');
+      h.split.click();
+      expect(answer(h.backend, 'POST', SPLIT, money).request.body).toEqual({ count: 3, firstDueOn: '2026-12-25' });
+    });
+
+    it('sends null for a cleared date, so the server uses its own day', async () => {
+      const h = await openMoney();
+      await h.type(h.date, '');
+      h.split.click();
+      expect(answer(h.backend, 'POST', SPLIT, money).request.body).toEqual({ count: 3, firstDueOn: null });
+    });
+
+    it.each(['0', '-2', '2.5', '61', ''])('refuses %o instalments on the screen and sends nothing', async (value) => {
+      const h = await openMoney();
+      await h.type(h.count, value);
+      expect(texts(h.el, '#split-error')).toEqual(['أدخل عددًا صحيحًا من الأقساط، من 1 إلى 60.']);
+      expect(h.split.disabled).toBe(true);
+      internals(h.fixture)['split']();
+      h.backend.expectNone((r) => r.method === 'POST');
+    });
+
+    it.each(['1', '60'])('takes %s instalments', async (value) => {
+      const h = await openMoney();
+      await h.type(h.count, value);
+      expect(h.el.querySelector('#split-error')).toBeNull();
+      h.split.click();
+      expect(answer(h.backend, 'POST', SPLIT, money).request.body.count).toBe(Number(value));
+    });
   });
 });

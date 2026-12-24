@@ -417,7 +417,7 @@ export class DentalChart {
 
   readonly userId = input.required<string>();
   /** '' = the account holder; otherwise a family member id. */
-  readonly memberId = input('');
+  readonly memberId = input<string | null>(null);
 
   protected readonly conditions = TOOTH_CONDITIONS;
   protected readonly statuses = TOOTH_STATUS_ORDER;

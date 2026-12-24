@@ -34,6 +34,21 @@ export class ApiError extends Error {
 export const validationError = (errors: Record<string, string[]>) =>
   new ApiError(400, 'VALIDATION_FAILED', { errors });
 
+/**
+ * The first id in a request body that is an empty string, or null. The API reads an id as a GUID or as nothing, so ''
+ * is refused before the endpoint runs; the demo and the specs refuse it too, or a screen that sends '' passes here and
+ * fails at the clinic.
+ */
+export function emptyId(body: unknown): string | null {
+  if (!body || typeof body !== 'object' || body instanceof FormData || body instanceof Blob) return null;
+  for (const [key, value] of Object.entries(body)) {
+    if (value === '' && /(^id|Id)$/.test(key)) return key;
+    const inner = emptyId(value);
+    if (inner) return inner;
+  }
+  return null;
+}
+
 /** API path of a record's attachment (needs the bearer token, like the real endpoint). */
 export const attachmentPath = (recordId: string) =>
   `/api/v1/dashboard/records/${recordId}/attachment`;

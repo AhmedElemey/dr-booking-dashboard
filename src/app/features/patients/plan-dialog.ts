@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormArray, FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButton, MatIconButton } from '@angular/material/button';
@@ -9,19 +9,26 @@ import { MatInput } from '@angular/material/input';
 import { MatOption, MatSelect } from '@angular/material/select';
 import { TranslatePipe } from '@ngx-translate/core';
 
-import { ClinicProcedure, PlanRequest, PlanStageRequest } from '../../core/api/phase2.models';
+import { ClinicProcedure, PlanStageRequest, TreatmentPlan } from '../../core/api/phase2.models';
+import { PlansApi } from '../../core/api/plans.api';
+import { FeaturesService } from '../../core/config/features.service';
+import { errorCode, errorMessageKey, problemOf } from '../../core/http/error-codes';
 import { LanguageService } from '../../core/i18n/language.service';
 import { localized } from '../../core/i18n/localized';
 import { egp } from '../../core/util/format';
 
 export interface PlanDialogData {
+  userId: string;
+  /** Null for the account holder: the API takes an id or nothing, and refuses an empty string. */
+  familyMemberId: string | null;
   /** The clinic's active treatments: a line can only be one of them, and the price comes from the list. */
   procedures: ClinicProcedure[];
   /** The teeth the chart already carries, so the doctor picks from what he has seen. */
   teeth: number[];
 }
 
-export type PlanDialogResult = PlanRequest;
+/** The plan as the server saved it. */
+export type PlanDialogResult = TreatmentPlan;
 
 interface LineValue {
   procedureId: string | null;
@@ -148,9 +155,12 @@ interface PlanFormValue {
           </p>
         </div>
       </mat-dialog-content>
+      @if (refusal(); as r) {
+        <p class="refusal" role="alert">{{ r.key | translate: { feature: r.featureKey | translate } }}</p>
+      }
       <mat-dialog-actions align="end">
-        <button mat-button type="button" (click)="ref.close()">{{ 'common.cancel' | translate }}</button>
-        <button mat-flat-button type="submit" [disabled]="form.invalid">
+        <button mat-button type="button" [disabled]="saving()" (click)="ref.close()">{{ 'common.cancel' | translate }}</button>
+        <button mat-flat-button type="submit" [disabled]="form.invalid || saving()">
           {{ 'common.save' | translate }}
         </button>
       </mat-dialog-actions>
@@ -188,6 +198,11 @@ interface PlanFormValue {
     .total {
       font-weight: 600;
     }
+    .refusal {
+      color: var(--mat-sys-error);
+      margin: 0;
+      padding: 8px 24px 0;
+    }
   `,
 })
 export class PlanDialog {
@@ -195,6 +210,12 @@ export class PlanDialog {
   protected readonly ref = inject<MatDialogRef<PlanDialog, PlanDialogResult>>(MatDialogRef);
   private readonly fb = inject(FormBuilder);
   private readonly lang = inject(LanguageService);
+  private readonly plansApi = inject(PlansApi);
+  private readonly features = inject(FeaturesService);
+
+  protected readonly saving = signal(false);
+  /** Why the server refused the last save, shown in the dialog so the doctor fixes it without typing the plan again. */
+  protected readonly refusal = signal<{ key: string; featureKey: string } | null>(null);
 
   protected readonly egp = egp;
   protected readonly name = (ar: string, en: string) => localized(this.lang.language(), ar, en);
@@ -251,6 +272,7 @@ export class PlanDialog {
   }
 
   protected save(): void {
+    if (this.saving()) return;
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
@@ -269,7 +291,28 @@ export class PlanDialog {
             quantity: line.quantity ?? 1,
           })),
       }));
-    this.ref.close({ title: value.title!.trim(), note: value.note?.trim() || null, stages });
+    this.saving.set(true);
+    this.refusal.set(null);
+    // A click outside while the answer is on its way would hide whether the plan was saved.
+    this.ref.disableClose = true;
+    this.plansApi
+      .create(this.data.userId, {
+        title: value.title!.trim(),
+        note: value.note?.trim() || null,
+        stages,
+        familyMemberId: this.data.familyMemberId,
+      })
+      .subscribe({
+        next: (plan) => this.ref.close(plan),
+        error: (error: unknown) => {
+          this.saving.set(false);
+          this.ref.disableClose = false;
+          const code = errorCode(error);
+          const feature = problemOf(error)?.feature;
+          if (code === 'FEATURE_DISABLED') this.features.reportDisabled(feature);
+          this.refusal.set({ key: errorMessageKey(code), featureKey: `features.names.${feature ?? 'dentalPlans'}` });
+        },
+      });
   }
 
   private newStage(): FormGroup {

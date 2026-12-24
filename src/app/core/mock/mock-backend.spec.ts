@@ -40,6 +40,16 @@ describe('mock backend (phase 2)', () => {
     backend = new MockBackend();
   });
 
+  it('refuses an id sent as an empty string, as the API does', async () => {
+    const entry = { tooth: 36, condition: 'Caries' };
+    const patients = rowsOf(await call<{ id: string }[]>('GET', '/dashboard/patients'));
+    const path = `/dashboard/patients/${patients[0].id}/chart`;
+    const refused = await fail(call('POST', path, { ...entry, familyMemberId: '' }));
+    expect(refused.status).toBe(400);
+    expect(refused.error.code).toBe('VALIDATION_FAILED');
+    await call('POST', path, { ...entry, familyMemberId: null });
+  });
+
   it('keeps one salary row per date and writes the audit trail', async () => {
     const today = DateTime.now().setZone(MOCK_TZ).toFormat('yyyy-MM-dd');
     const created = await call<{ id: string; monthlySalaryEgp: number; status: string }>(

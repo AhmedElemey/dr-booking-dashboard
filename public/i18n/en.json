@@ -1738,6 +1738,7 @@
     "undoPayment": "Undo the last payment",
     "save": "Save",
     "splitCount": "Installments",
+    "splitCountInvalid": "Enter a whole number of installments from 1 to {{max}}.",
     "empty": "No treatment plans yet.",
     "firstDueOn": "First due date",
     "split": "Split what is left",

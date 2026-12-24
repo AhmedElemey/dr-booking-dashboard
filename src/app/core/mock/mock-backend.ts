@@ -22,7 +22,7 @@ import { API_ROOT } from '../config/api-url';
 import { BRAND } from '../config/brand';
 import { PHASE2_FEATURE_KEYS } from '../config/brand';
 import { dateRange, dayOfWeekNumber, localToUtcIso, minutesOfDay } from '../time/clinic-time';
-import { ApiError, Ctx, DOCTOR_ID, Handler, WithHeaders } from './mock-core';
+import { ApiError, Ctx, DOCTOR_ID, Handler, WithHeaders, emptyId } from './mock-core';
 import { CLINIC_ID, MOCK_TZ, MockAppointment, MockState, createMockState } from './mock-data';
 import { phase2Routes } from './mock-phase2';
 import { permissionsRoutes } from './mock-permissions';
@@ -969,6 +969,7 @@ export class MockBackend {
         ([method, pattern]) => method === req.method && pattern.test(path),
       );
       if (!route) throw new ApiError(404, 'NOT_FOUND');
+      if (emptyId(req.body)) throw new ApiError(400, 'VALIDATION_FAILED');
       const match = route[1].exec(path)!;
       const body = (req.body && !(req.body instanceof FormData) ? req.body : {}) as Record<
         string,

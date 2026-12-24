@@ -31,9 +31,13 @@ import { Counted } from '../../core/i18n/counted';
 import { ToastService } from '../../core/http/toast.service';
 import { LanguageService } from '../../core/i18n/language.service';
 import { localized } from '../../core/i18n/localized';
+import { ClinicTime } from '../../core/time/clinic-time.service';
 import { egp } from '../../core/util/format';
 import { ConfirmDialog } from '../../shared/confirm-dialog';
-import { PlanDialog, PlanDialogResult } from './plan-dialog';
+import { PlanDialog, PlanDialogData, PlanDialogResult } from './plan-dialog';
+
+/** The most instalments the API splits a plan into. */
+const MAX_INSTALLMENTS = 60;
 
 /**
  * item 10: the patient's treatment plans. The doctor builds a plan from the dental chart — treatments and teeth — in
@@ -261,14 +265,17 @@ import { PlanDialog, PlanDialogResult } from './plan-dialog';
                 <div class="inline-form">
                   <mat-form-field appearance="outline" subscriptSizing="dynamic">
                     <mat-label>{{ 'plans.splitCount' | translate }}</mat-label>
-                    <input matInput type="number" min="1" max="60" [value]="splitCount()" (input)="splitCount.set(number($event))" />
+                    <input matInput type="number" min="1" [max]="maxInstallments" [value]="splitCount()" (input)="splitCount.set(number($event))" [attr.aria-invalid]="!splitValid()" [attr.aria-describedby]="splitValid() ? null : 'split-error'" />
                   </mat-form-field>
                   <mat-form-field appearance="outline" subscriptSizing="dynamic">
                     <mat-label>{{ 'plans.firstDueOn' | translate }}</mat-label>
                     <input matInput type="date" [value]="firstDueOn()" (input)="firstDueOn.set(value($event))" />
                   </mat-form-field>
-                  <button mat-stroked-button type="button" (click)="split()">{{ 'plans.split' | translate }}</button>
+                  <button mat-stroked-button type="button" [disabled]="!splitValid()" (click)="split()">{{ 'plans.split' | translate }}</button>
                 </div>
+                @if (!splitValid()) {
+                  <p class="split-error" id="split-error" role="alert">{{ 'plans.splitCountInvalid' | translate: { max: maxInstallments } }}</p>
+                }
               }
             </div>
           }
@@ -493,6 +500,10 @@ import { PlanDialog, PlanDialogResult } from './plan-dialog';
       flex-wrap: wrap;
       margin-top: 8px;
     }
+    .split-error {
+      color: var(--mat-sys-error);
+      margin: 4px 0 0;
+    }
     .inline-form mat-form-field {
       width: 140px;
     }
@@ -528,7 +539,13 @@ export class TreatmentPlans {
   protected readonly payMethod = signal<PlanPaymentMethod>('Cash');
   protected readonly payReference = signal('');
   protected readonly splitCount = signal(3);
-  protected readonly firstDueOn = signal(new Date().toISOString().slice(0, 10));
+  protected readonly maxInstallments = MAX_INSTALLMENTS;
+  protected readonly splitValid = computed(() => {
+    const count = this.splitCount();
+    return Number.isInteger(count) && count >= 1 && count <= MAX_INSTALLMENTS;
+  });
+  /** The clinic's day, not the UTC one: between midnight and 2 AM in Cairo the UTC day is still yesterday. */
+  protected readonly firstDueOn = signal(inject(ClinicTime).today());
   protected readonly installmentsOn = computed(() => this.features.features().dentalInstallments === true);
   /** Writing a plan is the doctor's or the admin's work; the desk reads plans and records the money (Ahmed, Dec 19, 2026). */
   protected readonly canPlan = computed(() => this.auth.role() === 'Doctor' || this.auth.isClinicAdmin() === true);
@@ -573,23 +590,23 @@ export class TreatmentPlans {
   }
 
   protected openNew(): void {
-    const ref = this.dialog.open<PlanDialog, unknown, PlanDialogResult>(PlanDialog, {
+    const ref = this.dialog.open<PlanDialog, PlanDialogData, PlanDialogResult>(PlanDialog, {
       width: '720px',
       data: {
+        userId: this.userId(),
+        familyMemberId: this.memberId() || null,
         procedures: this.procedures().filter((p) => p.isActive),
         teeth: this.teeth(),
       },
     });
     ref
       .afterClosed()
-      .pipe(filter((result): result is PlanDialogResult => !!result))
-      .subscribe((result) => {
-        this.plansApi.create(this.userId(), { ...result, familyMemberId: this.memberId() }).subscribe((plan) => {
-          this.toast.success('plans.saved');
-          this.detail.set(plan);
-          this.loadMoney(plan.id);
-          this.load(this.userId(), this.memberId());
-        });
+      .pipe(filter((plan): plan is PlanDialogResult => !!plan))
+      .subscribe((plan) => {
+        this.toast.success('plans.saved');
+        this.detail.set(plan);
+        this.loadMoney(plan.id);
+        this.load(this.userId(), this.memberId());
       });
   }
 
@@ -657,9 +674,10 @@ export class TreatmentPlans {
 
   protected split(): void {
     const plan = this.detail();
-    if (!plan) return;
+    if (!plan || !this.splitValid()) return;
     this.moneyApi
-      .split(plan.id, { count: Number(this.splitCount()) || 1, firstDueOn: this.firstDueOn() })
+      // A cleared date is null, so the server starts from the clinic's own day; it refuses an empty string.
+      .split(plan.id, { count: this.splitCount(), firstDueOn: this.firstDueOn() || null })
       .subscribe((m) => {
         this.toast.success('plans.saved');
         this.money.set(m);

@@ -154,9 +154,9 @@ const ACCESS_ICONS: Record<string, string> = {
 
       @if (detail(); as d) {
         @if (isDental()) {
-          <app-dental-chart [userId]="id()" [memberId]="memberId()" />
+          <app-dental-chart [userId]="id()" [memberId]="memberId() || null" />
           @if (plansEnabled()) {
-            <app-treatment-plans [userId]="id()" [memberId]="memberId()" />
+            <app-treatment-plans [userId]="id()" [memberId]="memberId() || null" />
           }
         }
         <app-xray-gallery

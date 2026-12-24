@@ -13,6 +13,7 @@ import { of } from 'rxjs';
 import { vi } from 'vitest';
 
 import { Role } from '../app/core/api/models';
+import { emptyId } from '../app/core/mock/mock-core';
 import { AuthService } from '../app/core/auth/auth.service';
 import { API_ROOT } from '../app/core/config/api-url';
 import { FeaturesService } from '../app/core/config/features.service';
@@ -112,6 +113,9 @@ export function answer(
   init?: { status?: number; statusText?: string },
 ): TestRequest {
   const req = backend.expectOne((r) => r.method === method && r.url === `${API_ROOT}${path}`);
+  // The API refuses an id sent as '', so a spec must not accept one as a success.
+  const empty = emptyId(req.request.body);
+  if (empty && (init?.status ?? 200) < 400) throw new Error(`${method} ${path} sends an empty ${empty}`);
   req.flush(body, init);
   return req;
 }

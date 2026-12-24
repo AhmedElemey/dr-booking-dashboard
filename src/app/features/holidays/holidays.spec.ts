@@ -12,7 +12,7 @@ const holiday = (id: string, date: string, source = 'Manual') => ({
 
 describe('Holidays', () => {
   async function open() {
-    const h = setupPage(Holidays);
+    const h = setupPage(Holidays, { role: 'ClinicStaff' });
     h.fixture.detectChanges();
     const list = h.backend.expectOne((r) => r.url.endsWith('/dashboard/holidays'));
     expect(list.request.params.get('year')).toBe('2026');

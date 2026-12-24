@@ -108,9 +108,23 @@ describe('errorInterceptor', () => {
   });
 
   it('shows an unknown INVALID_TRANSITION detail as the API wrote it', () => {
-    translate.use('ar');
+    translate.use('en');
     flushTransition('Something the dashboard has no text for.');
     expect(open.mock.calls[0][0]).toBe('Something the dashboard has no text for.');
+  });
+
+  it("shows the API's own Arabic INVALID_TRANSITION detail, which the English table does not know", () => {
+    translate.use('ar');
+    flushTransition('حالة الموعد بالفعل: مكتمل.');
+    expect(open.mock.calls).toHaveLength(1);
+    expect(open.mock.calls[0][0]).toBe('حالة الموعد بالفعل: مكتمل.');
+  });
+
+  it('shows the general Arabic sentence instead of an English detail it has no text for', () => {
+    translate.use('ar');
+    flushTransition('Something the dashboard has no text for.');
+    expect(open.mock.calls).toHaveLength(1);
+    expect(open.mock.calls[0][0]).toBe(ar.errors.INVALID_TRANSITION);
   });
 
   it('shows Arabic messages when the UI language is Arabic', () => {

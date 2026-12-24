@@ -29,11 +29,13 @@
             }
             <span class="text">
               <span class="clinic-name" dir="auto">{{ name(membership) }}</span>
-              <span class="muted role">{{ 'roles.' + membership.role | translate }}</span>
+              <span class="role">
+                <span class="muted">{{ 'roles.' + membership.role | translate }}</span>
+                @if (isCurrent(membership)) {
+                  <span class="current">{{ 'chooseClinic.current' | translate }}</span>
+                }
+              </span>
             </span>
-            @if (isCurrent(membership)) {
-              <span class="current">{{ 'chooseClinic.current' | translate }}</span>
-            }
           </button>
         </li>
       }

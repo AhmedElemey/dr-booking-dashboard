@@ -35,6 +35,8 @@ export const KNOWN_ERROR_CODES = [
   'ALREADY_REVIEWED',
   'NOT_REVIEWABLE',
   'PAYMENT_NOT_ALLOWED',
+  // One payment holds at most 1,000,000 EGP (backend #330): a slip of the finger, so the desk is told the limit.
+  'PAYMENT_AMOUNT_TOO_LARGE',
   // A plan or an installment with money on it is kept (#280): the message says cancel, because a recorded
   // payment is cancelled and never deleted.
   'PLAN_HAS_PAYMENTS',

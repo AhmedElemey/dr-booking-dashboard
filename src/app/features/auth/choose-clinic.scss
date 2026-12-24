@@ -51,17 +51,29 @@
 
 .clinic {
   inline-size: 100%;
-  block-size: 64px;
+  // The name and the role take two lines, more with a long name, so the button grows with them.
+  block-size: auto;
+  min-block-size: 64px;
   justify-content: flex-start;
   gap: 12px;
-  padding-inline: 16px;
+  padding: 10px 16px;
+  --mat-button-outlined-container-shape: 16px;
+
+  .mat-icon,
+  mat-spinner {
+    flex: none;
+  }
 }
 
 .text {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  line-height: 1.3;
+  min-inline-size: 0;
+  line-height: 1.5;
+  text-align: start;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .clinic-name {
@@ -69,12 +81,13 @@
 }
 
 .role {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 12px;
   font-size: 13px;
 }
 
 .current {
-  margin-inline-start: auto;
-  font-size: 12px;
   color: var(--mat-sys-primary);
 }
 

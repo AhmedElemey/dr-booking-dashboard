@@ -1,5 +1,8 @@
+import ar from '../../../../public/i18n/ar.json';
+import en from '../../../../public/i18n/en.json';
 import { answer, internals, setupPage } from '../../../testing/phase2';
 import { PermissionMatrix } from '../../core/api/permissions.models';
+import { PERMISSION_CATALOG } from '../../core/mock/mock-permissions';
 import { Permissions } from './permissions';
 
 const catalog = [
@@ -63,6 +66,16 @@ const matrix: PermissionMatrix = {
 };
 
 describe('Permissions', () => {
+  // PERMISSION_CATALOG mirrors the API's catalogue key for key, so a group added there needs its title here.
+  it('has a title in both languages for every group of the catalogue', () => {
+    const groups = [...new Set(PERMISSION_CATALOG.map((p) => p.group))];
+    expect(groups).toContain('finance');
+    for (const group of groups) {
+      expect((ar.permissions.groups as Record<string, string>)[group], `ar: ${group}`).toBeTruthy();
+      expect((en.permissions.groups as Record<string, string>)[group], `en: ${group}`).toBeTruthy();
+    }
+  });
+
   it('draws the clinic matrix grouped by area, with each role on its current value', async () => {
     const h = setupPage(Permissions);
     h.fixture.detectChanges();

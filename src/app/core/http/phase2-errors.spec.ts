@@ -28,6 +28,7 @@ const NEW_CODES = [
   'ALREADY_REVIEWED',
   'NOT_REVIEWABLE',
   'PAYMENT_NOT_ALLOWED',
+  'PAYMENT_AMOUNT_TOO_LARGE',
   'VIDEO_NOT_OPEN',
   'ALREADY_WAITING',
   'PROVIDER_ERROR',
@@ -94,6 +95,26 @@ describe('phase 2 error codes', () => {
     expect(open.mock.calls[0][0]).toBe(
       `${en.errors.VALIDATION_FAILED} This date is already a holiday.`,
     );
+  });
+
+  it('leaves English field messages out of an Arabic toast', () => {
+    TestBed.inject(TranslateService).use('ar');
+    fail({
+      status: 400,
+      code: 'VALIDATION_FAILED',
+      errors: { count: ['count must be between 1 and 60.'], date: ['date is required.'] },
+    });
+    expect(open.mock.calls[0][0]).toBe(ar.errors.VALIDATION_FAILED);
+  });
+
+  it('keeps an Arabic field message in an Arabic toast, even behind English ones', () => {
+    TestBed.inject(TranslateService).use('ar');
+    const left = 'المتبقي على هذا القسط 85.71 جنيه.';
+    fail(
+      { status: 422, code: 'VALIDATION_FAILED', errors: { a: ['One.', 'Two.', 'Three.'], amountEgp: [left] } },
+      422,
+    );
+    expect(open.mock.calls[0][0]).toBe(`${ar.errors.VALIDATION_FAILED} ${left}`);
   });
 
   it('shows the plain message when a validation failure has no field errors', () => {

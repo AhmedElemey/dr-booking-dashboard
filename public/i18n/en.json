@@ -184,6 +184,7 @@
     "COUPON_FIRST_BOOKING_ONLY": "This code is for a first booking only.",
     "ALREADY_REVIEWED": "This visit has already been reviewed.",
     "NOT_REVIEWABLE": "Only completed visits can be reviewed.",
+    "PAYMENT_AMOUNT_TOO_LARGE": "A single payment can be at most 1,000,000 EGP. Split the amount or check what was typed.",
     "PAYMENT_NOT_ALLOWED": "Payment is not possible for this appointment (it must be confirmed, upcoming, unpaid and have a price).",
     "PLAN_HAS_PAYMENTS": "Money is recorded against this plan, so it cannot be deleted. Cancel the plan instead; a recorded payment is cancelled, never deleted.",
     "INSTALLMENT_HAS_PAYMENTS": "Money is recorded against this installment, so it cannot be removed. Cancel the payment instead; a recorded payment is cancelled, never deleted.",
@@ -1654,7 +1655,8 @@
       "team": "Team",
       "procedures": "Procedure prices",
       "lab": "Lab orders",
-      "inventory": "Stock"
+      "inventory": "Stock",
+      "finance": "Finance"
     },
     "off": {
       "title": "The feature is off",

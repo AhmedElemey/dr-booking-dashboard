@@ -373,7 +373,7 @@ const ACCESS_ICONS: Record<string, string> = {
                     <mat-icon class="kind" aria-hidden="true">{{ accessIcon(a) }}</mat-icon>
                     <span class="what">
                       <strong>{{ 'records.access.actions.' + a.action | translate }}</strong>
-                      {{ 'records.access.resources.' + a.resource | translate }}
+                      {{ resourceLabel(a) }}
                       @if (a.actorName) {
                         <span dir="auto">· {{ a.actorName }}</span>
                       }
@@ -662,6 +662,17 @@ export class PatientRecord {
 
   protected accessIcon(row: RecordAccessRow): string {
     return ACCESS_ICONS[row.action] ?? 'history';
+  }
+
+  /**
+   * What the row is about, in the console's language. A resource the API records before this build has a key for would
+   * otherwise print as `records.access.resources.TreatmentPlan` in the middle of a sentence, so an unknown one falls
+   * back to a general wording instead of its own key.
+   */
+  protected resourceLabel(row: RecordAccessRow): string {
+    const key = `records.access.resources.${row.resource}`;
+    const text = this.translate.instant(key);
+    return text === key ? this.translate.instant('records.access.resources.unknown') : text;
   }
 
   private reload(): void {

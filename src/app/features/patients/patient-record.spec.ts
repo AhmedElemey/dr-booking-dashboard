@@ -71,6 +71,24 @@ describe('patient record: access log panel', () => {
     expect(h.el.textContent).not.toContain('Load more');
   });
 
+  // The trail carries every resource the API records, and a treatment plan is one of them: without its key the row
+  // read "Opened records.access.resources.TreatmentPlan" in the middle of a sentence, in both languages.
+  it('names a treatment plan, and never prints a raw key for a resource it does not know', async () => {
+    const h = open('ClinicStaff', true);
+    const unknown = { ...row(2), resource: 'SomethingNew' } as unknown as RecordAccessRow;
+    logRequests(h)[0].flush([{ ...row(1), resource: 'TreatmentPlan' }, unknown], {
+      headers: { 'X-Total-Count': '2' },
+    });
+    await h.settle();
+
+    const lines = texts(h.el, '.access li');
+    expect(lines[0]).toContain('a treatment plan');
+    expect(lines[0]).not.toContain('records.access.resources');
+    // A resource this build has no key for reads as words, never as its key.
+    expect(lines[1]).not.toContain('records.access.resources');
+    expect(lines[1]).toContain('part of the record');
+  });
+
   it('says so when there is nothing in the log yet', async () => {
     const h = open('ClinicStaff', true);
     logRequests(h)[0].flush([], { headers: { 'X-Total-Count': '0' } });

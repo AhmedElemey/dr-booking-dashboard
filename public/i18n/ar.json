@@ -999,7 +999,9 @@
         "MedicalInfo": "المعلومات الطبية",
         "Chart": "مخطط الأسنان",
         "Prescription": "روشتة",
-        "Consent": "إقرار"
+        "Consent": "إقرار",
+        "TreatmentPlan": "خطة العلاج",
+        "unknown": "جزء من السجل"
       }
     }
   },

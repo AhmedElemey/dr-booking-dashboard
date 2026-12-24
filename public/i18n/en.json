@@ -999,7 +999,9 @@
         "MedicalInfo": "the medical info",
         "Chart": "the dental chart",
         "Prescription": "a prescription",
-        "Consent": "a consent"
+        "Consent": "a consent",
+        "TreatmentPlan": "a treatment plan",
+        "unknown": "part of the record"
       }
     }
   },

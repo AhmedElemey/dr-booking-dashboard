@@ -19,7 +19,7 @@ export class Counted {
   private readonly languages = inject(LanguageService);
 
   /** `noun` is a key under `counted` in the translation files. */
-  text(noun: 'patients' | 'stages' | 'lines' | 'days' | 'slots', count: number): string {
+  text(noun: 'patients' | 'stages' | 'lines' | 'days' | 'slots' | 'treatments', count: number): string {
     return this.translate.instant(`counted.${noun}.${countForm(this.languages.language(), count)}`, {
       count,
     });

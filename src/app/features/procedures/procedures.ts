@@ -163,7 +163,7 @@ export class Procedures {
   private readonly toast = inject(ToastService);
   private readonly auth = inject(AuthService);
   private readonly languages = inject(LanguageService);
-  private readonly counted = inject(Counted);
+  protected readonly counted = inject(Counted);
 
   protected readonly all = signal<ClinicProcedure[]>([]);
   protected readonly loading = signal(true);

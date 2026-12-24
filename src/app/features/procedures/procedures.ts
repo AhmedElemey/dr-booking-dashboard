@@ -13,6 +13,7 @@ import { ClinicProcedure } from '../../core/api/phase2.models';
 import { AuthService } from '../../core/auth/auth.service';
 import { ToastService } from '../../core/http/toast.service';
 import { LanguageService } from '../../core/i18n/language.service';
+import { Counted } from '../../core/i18n/counted';
 import { localized } from '../../core/i18n/localized';
 import { egp } from '../../core/util/format';
 import { ProcedureDialog } from './procedure-dialog';
@@ -59,9 +60,7 @@ import { ProcedureDialog } from './procedure-dialog';
             <input matInput [value]="search()" (input)="search.set(value($event))" />
           </mat-form-field>
           @if (rows().length > 0) {
-            <span class="muted small">{{
-              'procedures.count' | translate: { count: rows().length }
-            }}</span>
+            <span class="muted small">{{ counted.text('treatments', rows().length) }}</span>
           }
         </div>
 
@@ -164,6 +163,7 @@ export class Procedures {
   private readonly toast = inject(ToastService);
   private readonly auth = inject(AuthService);
   private readonly languages = inject(LanguageService);
+  protected readonly counted = inject(Counted);
 
   protected readonly all = signal<ClinicProcedure[]>([]);
   protected readonly loading = signal(true);

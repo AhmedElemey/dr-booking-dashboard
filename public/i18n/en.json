@@ -1024,7 +1024,6 @@
     "onList": "Offered",
     "stopped": "Stopped",
     "search": "Find a treatment",
-    "count": "{{count}} treatments",
     "noMatch": "No treatment by that name.",
     "empty": "No prices yet. Add the first treatment.",
     "saved": "The price list is saved."
@@ -2004,6 +2003,13 @@
       "few": "{{count}} lines",
       "many": "{{count}} lines",
       "other": "{{count}} lines"
+    },
+    "treatments": {
+      "one": "1 treatment",
+      "two": "2 treatments",
+      "few": "{{count}} treatments",
+      "many": "{{count}} treatments",
+      "other": "{{count}} treatments"
     }
   }
 }

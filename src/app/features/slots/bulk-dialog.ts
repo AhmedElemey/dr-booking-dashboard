@@ -8,10 +8,11 @@ import { MatIcon } from '@angular/material/icon';
 import { MatInput } from '@angular/material/input';
 import { MatOption, MatSelect } from '@angular/material/select';
 import { MatTab, MatTabGroup } from '@angular/material/tabs';
-import { TranslatePipe } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 
 import { DoctorsApi } from '../../core/api/doctors.api';
 import { BulkSlotsResult, DeleteSlotsResult, Service } from '../../core/api/models';
+import { Counted } from '../../core/i18n/counted';
 import { LanguageService } from '../../core/i18n/language.service';
 import { localized } from '../../core/i18n/localized';
 import { addDays } from '../../core/time/clinic-time';
@@ -21,6 +22,7 @@ import {
   BulkIssue,
   WEEKDAYS,
   estimateBulk,
+  isValidDateKey,
   slotLengthForService,
   toBulkRequest,
   validateBulk,
@@ -36,6 +38,9 @@ export interface BulkDialogData {
 }
 
 const LENGTHS = [15, 30, 45, 60, 90, 120, 180, 240];
+
+/** What is wrong with the two dates themselves, so it reads under a date field. */
+const DATE_ISSUES: readonly BulkIssue[] = ['dates', 'rangeTooLong', 'allPast'];
 
 /** Repeat helper: bulk add slots over a date range, or remove open slots in a range (day off). */
 @Component({
@@ -65,9 +70,11 @@ export class BulkDialog {
   private readonly api = inject(DoctorsApi);
   private readonly clinicTime = inject(ClinicTime);
   private readonly languages = inject(LanguageService);
+  private readonly translate = inject(TranslateService);
 
   protected readonly weekdays = WEEKDAYS;
   protected readonly lengths = LENGTHS;
+  protected readonly counted = inject(Counted);
 
   // ---- add ----
   protected readonly fromDate = signal(this.data.startDate);
@@ -76,7 +83,6 @@ export class BulkDialog {
   protected readonly startTime = signal('09:00');
   protected readonly endTime = signal('14:00');
   protected readonly slotMinutes = signal(30);
-  protected readonly submitted = signal(false);
   protected readonly saving = signal(false);
   protected readonly addResult = signal<BulkSlotsResult | null>(null);
 
@@ -90,6 +96,19 @@ export class BulkDialog {
   }));
   protected readonly issues = computed<BulkIssue[]>(() =>
     validateBulk(this.value(), this.clinicTime.today()),
+  );
+  /** The date field edited last: a range that is wrong is explained under that one, not under both. */
+  protected readonly dateEdited = signal<'from' | 'to' | null>(null);
+  protected readonly dateError = computed<string | null>(() => {
+    const issue = this.issues().find((i) => DATE_ISSUES.includes(i));
+    if (!issue) return null;
+    const bothDates = isValidDateKey(this.fromDate()) && isValidDateKey(this.toDate());
+    const key = issue === 'dates' && bothDates ? 'endBeforeStart' : issue;
+    return this.translate.instant(`bulk.error.${key}`);
+  });
+  /** Everything else that stops the form, listed as soon as it is true: the form opens valid. */
+  protected readonly formIssues = computed(() =>
+    this.dateEdited() ? this.issues().filter((i) => !DATE_ISSUES.includes(i)) : this.issues(),
   );
   protected readonly estimate = computed(() => estimateBulk(this.value()));
 
@@ -109,6 +128,11 @@ export class BulkDialog {
     return `${localized(this.languages.language(), s.nameAr, s.nameEn)} (${s.durationMinutes})`;
   }
 
+  protected setDate(which: 'from' | 'to', value: string): void {
+    (which === 'from' ? this.fromDate : this.toDate).set(value);
+    this.dateEdited.set(which);
+  }
+
   protected toggleDay(day: number, on: boolean): void {
     this.days.update((days) => (on ? [...new Set([...days, day])] : days.filter((d) => d !== day)));
   }
@@ -122,7 +146,6 @@ export class BulkDialog {
   }
 
   protected add(): void {
-    this.submitted.set(true);
     if (this.issues().length > 0 || this.saving()) return;
     this.saving.set(true);
     this.api.bulkCreateSlots(this.data.doctorId, toBulkRequest(this.value())).subscribe({

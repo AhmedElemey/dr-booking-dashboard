@@ -37,7 +37,7 @@ export interface StaffLinkDialogData {
                 (click)="choose(p)"
               >
                 <span dir="auto">{{ p.fullName || '-' }}</span>
-                <span class="ltr-text muted">{{ p.phone | phone }}</span>
+                {{ ' ' }}<span class="ltr-text muted">{{ p.phone | phone }}</span>
                 <span class="pill info">{{ 'roles.' + p.role | translate }}</span>
               </button>
             </li>

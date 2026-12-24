@@ -213,9 +213,9 @@
       @if (features.isOn('followUpVisits') && a.followUpOn) {
         <dt><mat-icon>event_repeat</mat-icon>{{ 'followUp.label' | translate }}</dt>
         <dd>
-          <span class="ltr-text">{{ a.followUpOn }}</span>
+          <span>{{ clinicTime.keyLabel(a.followUpOn, 'ccc d LLL yyyy') }}</span>
           @if (a.followUpDays) {
-            <span class="muted"> · {{ a.followUpDays }} {{ 'followUp.dayUnit' | translate }}</span>
+            <span class="muted"> · {{ counted.text('days', a.followUpDays) }}</span>
           }
         </dd>
       }

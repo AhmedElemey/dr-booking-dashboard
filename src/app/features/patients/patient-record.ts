@@ -116,7 +116,7 @@ const ACCESS_ICONS: Record<string, string> = {
             {{ 'patients.record' | translate }}
           }
           @if (detail(); as d) {
-            <span class="phone ltr-text muted">{{ d.patient.phone | phone }}</span>
+            {{ ' ' }}<span class="phone ltr-text muted">{{ d.patient.phone | phone }}</span>
           }
           @if (detail()?.noShowAlert) {
             <span class="chip bad" [title]="noShowHint()">{{
@@ -225,7 +225,7 @@ const ACCESS_ICONS: Record<string, string> = {
                       <span dir="auto">{{ a.doctor.name }}</span>
                       @if (a.service) {
                         <span class="muted"
-                          >- <span dir="auto">{{ a.service.name }}</span></span
+                          >{{ ' - ' }}<span dir="auto">{{ a.service.name }}</span></span
                         >
                       }
                       @if (a.familyMember; as m) {
@@ -404,7 +404,8 @@ const ACCESS_ICONS: Record<string, string> = {
   styles: `
     .phone {
       font: var(--mat-sys-body-large);
-      margin-inline-start: 8px;
+      // Both sides: the number reads left to right, so on an Arabic page its own "start" is the side away from the name.
+      margin-inline: 8px;
     }
     .chip {
       display: inline-block;

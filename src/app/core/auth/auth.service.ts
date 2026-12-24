@@ -18,6 +18,7 @@ import {
 import { AuthApi } from '../api/auth.api';
 import { AppLang, CurrentUser, Membership, OtpRequested, Role, TokenResponse } from '../api/models';
 import { PermissionsService } from './permissions.service';
+import { roleKey } from './role-key';
 
 export const REFRESH_TOKEN_KEY = 'drbooking.refreshToken';
 /** Web Locks name: one refresh at a time across every tab of the dashboard. */
@@ -51,6 +52,11 @@ export class AuthService {
    * a doctor who owns the clinic is an admin too, and reception with the flag is one the same way (issue #80).
    */
   readonly isClinicAdmin = computed(() => this.user()?.isClinicAdmin === true);
+  /** The signed-in person's role as the screens name it. */
+  readonly roleKey = computed(() => {
+    const user = this.user();
+    return user ? roleKey(user) : '';
+  });
   readonly isAuthenticated = computed(() => this.user() !== null);
 
   /** The membership the session currently answers for, when there is one. */

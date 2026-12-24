@@ -321,7 +321,7 @@ const MAX_INSTALLMENTS = 60;
               <button mat-stroked-button type="button" (click)="setStatus('Completed')">{{ 'plans.complete' | translate }}</button>
             }
             @if (plan.status === 'Draft' || plan.status === 'Active') {
-              <button mat-stroked-button type="button" (click)="setStatus('Cancelled')">{{ 'plans.cancel' | translate }}</button>
+              <button mat-stroked-button type="button" (click)="cancelPlan()">{{ 'plans.cancel' | translate }}</button>
             }
             </div>
           }
@@ -739,6 +739,23 @@ export class TreatmentPlans {
 
   protected number(event: Event): number {
     return Number((event.target as HTMLInputElement).value);
+  }
+
+  /** There is no way back from a cancelled plan on this screen, so it asks first. */
+  protected cancelPlan(): void {
+    this.dialog
+      .open(ConfirmDialog, {
+        data: {
+          titleKey: 'plans.cancelTitle',
+          messageKey: 'plans.cancelBody',
+          confirmKey: 'plans.cancel',
+          cancelKey: 'plans.keep',
+          destructive: true,
+        },
+      })
+      .afterClosed()
+      .pipe(filter((yes) => yes === true))
+      .subscribe(() => this.setStatus('Cancelled'));
   }
 
   protected setStatus(status: TreatmentPlanStatus): void {

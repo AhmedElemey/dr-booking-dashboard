@@ -29,7 +29,7 @@ import { PhonePipe } from '../../shared/phone.pipe';
             <span class="ltr-text">{{ auth.user()?.phone | phone }}</span>
           </dd>
           <dt>{{ 'account.role' | translate }}</dt>
-          <dd>{{ 'roles.' + auth.role() | translate }}</dd>
+          <dd>{{ auth.roleKey() | translate }}</dd>
         </dl>
 
         <h2>{{ 'account.language' | translate }}</h2>

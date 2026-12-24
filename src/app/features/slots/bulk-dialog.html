@@ -16,13 +16,17 @@
           <div class="grid">
             <app-date-field
               [label]="'bulk.fromDate' | translate"
+              [error]="dateEdited() === 'from' ? dateError() : null"
+              subscriptSizing="dynamic"
               [ngModel]="fromDate()"
-              (ngModelChange)="fromDate.set($event)"
+              (ngModelChange)="setDate('from', $event)"
             />
             <app-date-field
               [label]="'bulk.toDate' | translate"
+              [error]="dateEdited() === 'to' ? dateError() : null"
+              subscriptSizing="dynamic"
               [ngModel]="toDate()"
-              (ngModelChange)="toDate.set($event)"
+              (ngModelChange)="setDate('to', $event)"
             />
           </div>
 
@@ -82,9 +86,9 @@
             </div>
           }
 
-          @if (submitted() && issues().length > 0) {
+          @if (formIssues().length > 0) {
             <ul class="issues" role="alert">
-              @for (issue of issues(); track issue) {
+              @for (issue of formIssues(); track issue) {
                 <li>{{ 'bulk.error.' + issue | translate }}</li>
               }
             </ul>
@@ -93,7 +97,10 @@
           <p class="preview" aria-live="polite">
             <mat-icon>info</mat-icon>
             @if (issues().length === 0) {
-              {{ 'bulk.preview' | translate: { slots: estimate().slots, days: estimate().days } }}
+              {{ 'bulk.preview' | translate: {
+                    slots: counted.text('slots', estimate().slots),
+                    days: counted.text('days', estimate().days),
+                  } }}
             } @else {
               {{ 'bulk.previewInvalid' | translate }}
             }

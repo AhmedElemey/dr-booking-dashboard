@@ -60,6 +60,9 @@ describe('F4.3 the patients due back, on the agenda', () => {
     );
 
     expect(h.el.textContent).toContain('3 days late');
+    expect(h.el.querySelector('[data-testid="due-back-date"]')?.textContent).toContain('Wed 11 Nov 2026');
+    // A real space between the two, so the name does not run into the number.
+    expect(h.el.querySelector('.due-back li')?.textContent).toMatch(/Ali Hassan\s+\S*01001234567/);
   });
 
   it('asks for nothing and shows nothing while the switch is off', async () => {

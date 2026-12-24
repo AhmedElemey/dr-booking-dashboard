@@ -21,9 +21,9 @@
                 >· {{ 'family.relation.' + visit.familyMember.relation | translate }}</span
               >
             }
-            <bdi class="ltr-text muted">{{ visit.patientPhone | phone }}</bdi>
+            {{ ' ' }}<bdi class="ltr-text muted">{{ visit.patientPhone | phone }}</bdi>
             <span class="muted">· {{ visit.doctorName }}</span>
-            <span class="muted" data-testid="due-back-date">· {{ visit.dueBackOn }}</span>
+            <span class="muted" data-testid="due-back-date">· {{ clinicTime.keyLabel(visit.dueBackOn, 'ccc d LLL yyyy') }}</span>
             <span class="due" [class.late]="visit.daysFromToday < 0">
               {{ dueBackWhen(visit) }}
             </span>
@@ -57,7 +57,7 @@
                   >· {{ 'family.relation.' + visit.familyMember.relation | translate }}</span
                 >
               }
-              <bdi class="ltr-text muted">{{ visit.patientPhone | phone }}</bdi>
+              {{ ' ' }}<bdi class="ltr-text muted">{{ visit.patientPhone | phone }}</bdi>
               <span class="muted"
                 >· {{ clinicTime.date(visit.startsAt) }} {{ clinicTime.time(visit.startsAt) }}</span
               >

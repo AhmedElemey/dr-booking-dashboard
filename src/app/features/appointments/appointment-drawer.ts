@@ -40,6 +40,7 @@ import { FeaturesService } from '../../core/config/features.service';
 import { egp } from '../../core/util/format';
 import { Rating } from '../../shared/rating';
 import { ToastService } from '../../core/http/toast.service';
+import { Counted } from '../../core/i18n/counted';
 import { isolatePhone } from '../../core/format/phone';
 import { Clock } from '../../core/time/clock';
 import { addDays, todayKey } from '../../core/time/clinic-time';
@@ -100,6 +101,7 @@ export class AppointmentDrawer implements OnInit {
   private readonly doctorsApi = inject(DoctorsApi);
   private readonly dialog = inject(MatDialog);
   private readonly toast = inject(ToastService);
+  protected readonly counted = inject(Counted);
   private readonly clock = inject(Clock);
   private readonly translate = inject(TranslateService);
   private readonly paymentsApi = inject(PaymentsApi);

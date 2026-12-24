@@ -138,7 +138,9 @@ describe('F4.2 the follow-up picker when closing a visit', () => {
       followUpDays: 14,
       followUpOn: '2026-12-04',
     });
-    expect(h.el.textContent).toContain('2026-12-04');
+    expect(h.el.textContent).toContain('Fri 4 Dec 2026');
+    expect(h.el.textContent).toContain('14 days');
+    expect(h.el.textContent).not.toContain('2026-12-04');
   });
 
   it('shows no follow-up line on a visit that has none', async () => {

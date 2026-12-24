@@ -1,3 +1,4 @@
+import en from '../../../../public/i18n/en.json';
 import { answer, internals, setupPage, texts } from '../../../testing/phase2';
 import { provideFixedClock } from '../../../testing/test-providers';
 import { PlanSummary, TreatmentPlan } from '../../core/api/phase2.models';
@@ -72,9 +73,10 @@ describe('Treatment plans', () => {
     ...over,
   });
 
-  async function open(rows: PlanSummary[], lang: 'ar' | 'en' = 'en') {
+  async function open(rows: PlanSummary[], lang: 'ar' | 'en' = 'en', dialogResults?: unknown[]) {
     const h = setupPage(TreatmentPlans, {
       lang,
+      dialogResults,
       features: ['dentalPlans'],
       role: 'Doctor',
       doctorId: 'doc-1',
@@ -117,6 +119,29 @@ describe('Treatment plans', () => {
     expect(lines[1]).toContain('Crown');
     expect(lines[1]).toContain('Whole mouth');
     expect(lines[1]).toContain('2,500');
+  });
+
+  it('asks before cancelling a plan, and cancels only on a yes', async () => {
+    const h = await open([summary({ status: 'Active' })], 'en', [false, true]);
+    (h.el.querySelector('tbody tr td button') as HTMLButtonElement).click();
+    answer(h.backend, 'GET', '/dashboard/treatment-plans/plan-1', plan({ status: 'Active' }));
+    await h.settle();
+    const cancel = () =>
+      [...h.el.querySelectorAll('button')].find((b) => b.textContent?.trim() === en.plans.cancel)!.click();
+
+    cancel();
+    expect(h.dialogOpen).toHaveBeenCalledTimes(1);
+    expect(h.dialogOpen.mock.calls[0][1].data).toMatchObject({
+      messageKey: 'plans.cancelBody',
+      destructive: true,
+    });
+    h.backend.expectNone((r) => r.url.endsWith('/dashboard/treatment-plans/plan-1'));
+
+    cancel();
+    const sent = h.backend.expectOne((r) => r.url.endsWith('/dashboard/treatment-plans/plan-1'));
+    expect(sent.request.body).toEqual({ status: 'Cancelled' });
+    sent.flush(plan({ status: 'Cancelled' }));
+    answer(h.backend, 'GET', '/dashboard/patients/patient-1/treatment-plans', [summary({ status: 'Cancelled' })]);
   });
 
   it('shows the schedule with what is paid and what is left, and records a payment', async () => {

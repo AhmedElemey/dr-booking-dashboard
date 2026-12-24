@@ -30,7 +30,7 @@
             <span class="text">
               <span class="clinic-name" dir="auto">{{ name(membership) }}</span>
               <span class="role">
-                <span class="muted">{{ 'roles.' + membership.role | translate }}</span>
+                <span class="muted">{{ roleKey(membership) | translate }}</span>
                 @if (isCurrent(membership)) {
                   <span class="current">{{ 'chooseClinic.current' | translate }}</span>
                 }

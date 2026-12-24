@@ -185,10 +185,23 @@ interface PlanFormValue {
       gap: 8px;
       flex-wrap: wrap;
     }
+    fieldset,
+    [formArrayName='items'] {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    fieldset > button {
+      align-self: flex-start;
+    }
     .stage-row mat-form-field {
       flex: 1;
     }
-    .qty {
+    .line-row mat-form-field {
+      flex: 1 1 150px;
+    }
+    .line-row .qty {
+      flex: 0 0 90px;
       width: 90px;
     }
     .line-total {

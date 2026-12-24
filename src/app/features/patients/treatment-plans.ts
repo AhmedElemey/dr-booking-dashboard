@@ -592,6 +592,7 @@ export class TreatmentPlans {
   protected openNew(): void {
     const ref = this.dialog.open<PlanDialog, PlanDialogData, PlanDialogResult>(PlanDialog, {
       width: '720px',
+      maxWidth: '96vw',
       data: {
         userId: this.userId(),
         familyMemberId: this.memberId() || null,

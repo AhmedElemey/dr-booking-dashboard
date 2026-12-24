@@ -13,6 +13,8 @@ import {
 } from './error-codes';
 
 const TOAST_DURATION_MS = 5000;
+/** The most field messages one toast carries. */
+const MAX_DETAILS = 3;
 /** Long enough to read a code and type it, and the message can still be closed by hand. */
 const REVEAL_DURATION_MS = 30000;
 
@@ -61,7 +63,8 @@ export class ToastService {
     }
     if (code === 'INVALID_TRANSITION') {
       // The API says why (for example "The visit has not started yet."). Known reasons are shown
-      // in the UI language; any other reason is shown as the API wrote it.
+      // in the UI language; any other reason is shown as the API wrote it, when it is
+      // in that language too.
       const detail = problemOf(error)?.detail;
       if (typeof detail === 'string' && detail.trim().length > 0) {
         const known = transitionDetailKey(detail);
@@ -70,20 +73,32 @@ export class ToastService {
             ? { status: this.translate.instant(`status.${known.status}`) }
             : undefined;
           this.open(this.translate.instant(known.key, params), 'toast-error');
-        } else {
-          this.open(detail, 'toast-error');
+          return;
         }
-        return;
+        if (this.readable(detail)) {
+          this.open(detail, 'toast-error');
+          return;
+        }
       }
     }
     const key = (code === 'COUPON_INVALID' && couponReasonKey(error)) || errorMessageKey(code);
     let message = this.translate.instant(key);
     if (code === 'VALIDATION_FAILED') {
       // The API names the offending field (e.g. "This date is already a holiday.").
-      const details = validationMessages(error);
+      const details = validationMessages(error, Infinity)
+        .filter((text) => this.readable(text))
+        .slice(0, MAX_DETAILS);
       if (details.length > 0) message = `${message} ${details.join(' ')}`;
     }
     this.open(message, 'toast-error');
+  }
+
+  /**
+   * Whether a text of the API's can stand in the interface as it is. Most of its field checks are written in English
+   * only, and an Arabic screen shows its own general sentence rather than an English one beside it.
+   */
+  private readable(text: string): boolean {
+    return this.translate.getCurrentLang() !== 'ar' || /\p{Script=Arabic}/u.test(text);
   }
 
   private open(message: string, panelClass: string, duration = TOAST_DURATION_MS): void {

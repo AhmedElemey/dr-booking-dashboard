@@ -158,6 +158,7 @@ import { AddDoctorDialog, AddDoctorDialogData } from './add-doctor-dialog';
     .actions {
       grid-column: 1 / -1;
       display: flex;
+      flex-wrap: wrap;
       gap: 8px;
       justify-content: flex-end;
     }

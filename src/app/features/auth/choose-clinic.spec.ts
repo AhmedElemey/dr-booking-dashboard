@@ -79,7 +79,7 @@ describe('ChooseClinic', () => {
     expect(buttons).toHaveLength(2);
     expect(el.textContent).toContain('Bakly Clinic');
     expect(el.textContent).toContain('Sara Clinic');
-    expect(el.textContent).toContain(text.roles.ClinicStaff);
+    expect(el.textContent).toContain(text.roles.ClinicAdmin);
     expect(el.textContent).toContain(text.roles.Doctor);
     expect(el.textContent).toContain(text.chooseClinic.current);
   });

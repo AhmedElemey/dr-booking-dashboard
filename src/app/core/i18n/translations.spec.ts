@@ -28,6 +28,11 @@ describe('translation files', () => {
     }
   });
 
+  it('write every number in Western digits, and Monday one way', () => {
+    expect(JSON.stringify(ar)).not.toMatch(/[٠-٩۰-۹]/);
+    expect(JSON.stringify(ar)).not.toContain('الإثنين');
+  });
+
   // The keys this round added, by name: a missing one reads as the raw key on screen.
   it('has the keys this round added', () => {
     const flat = Object.fromEntries(flatten(ar).map((k) => [k, k]));

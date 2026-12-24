@@ -30,7 +30,7 @@ export function formatTime(iso: string, tz: string, lang: Lang = 'en'): string {
   return inClinic(iso, tz, lang).toFormat('HH:mm');
 }
 
-/** Short date, e.g. `Mon, 2 Nov` / `الإثنين 2 نوفمبر`. */
+/** Short date, e.g. `Mon, 2 Nov` / `الاثنين 2 نوفمبر`. */
 export function formatDate(iso: string, tz: string, lang: Lang = 'en'): string {
   return inClinic(iso, tz, lang).toFormat('ccc d LLL');
 }

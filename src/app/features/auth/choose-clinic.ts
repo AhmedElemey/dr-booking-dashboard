@@ -6,6 +6,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 
 import { Membership } from '../../core/api/models';
+import { roleKey } from '../../core/auth/role-key';
 import { AuthService } from '../../core/auth/auth.service';
 import { homeFor } from '../../core/auth/guards';
 import { BrandService } from '../../core/config/brand.service';
@@ -27,6 +28,7 @@ import { LanguageToggle } from '../../shared/language-toggle';
   styleUrl: './choose-clinic.scss',
 })
 export class ChooseClinic {
+  protected readonly roleKey = roleKey;
   protected readonly auth = inject(AuthService);
   protected readonly brand = inject(BrandService);
   protected readonly languages = inject(LanguageService);

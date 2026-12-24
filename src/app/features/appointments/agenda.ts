@@ -25,6 +25,7 @@ import {
 import { OpenVisit } from '../../core/api/phase2.models';
 import { AuthService } from '../../core/auth/auth.service';
 import { FeaturesService } from '../../core/config/features.service';
+import { Counted } from '../../core/i18n/counted';
 import { LanguageService } from '../../core/i18n/language.service';
 import { localized } from '../../core/i18n/localized';
 import { addDays, dateRange, startOfWeek } from '../../core/time/clinic-time';
@@ -198,10 +199,12 @@ export class Agenda {
   );
 
   /** "3 days late" / "due back today" / "in 5 days", read off the server's own count so the clock cannot disagree. */
+  private readonly counted = inject(Counted);
+
   protected dueBackWhen(visit: DueBackVisit): string {
     const days = visit.daysFromToday;
     const key = days === 0 ? 'dueBack.today' : days < 0 ? 'dueBack.late' : 'dueBack.soon';
-    return this.translate.instant(key, { days: Math.abs(days) });
+    return this.translate.instant(key, { days: this.counted.text('days', Math.abs(days)) });
   }
 
   private readonly manualRefresh$ = new Subject<void>();

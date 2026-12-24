@@ -92,7 +92,7 @@
       <mat-menu #userMenu="matMenu">
         <div class="menu-head">
           <strong dir="auto">{{ auth.user()?.fullName }}</strong>
-          <span class="muted">{{ 'roles.' + auth.role() | translate }}</span>
+          <span class="muted">{{ auth.roleKey() | translate }}</span>
         </div>
         <a mat-menu-item routerLink="/account">
           <mat-icon>settings</mat-icon>

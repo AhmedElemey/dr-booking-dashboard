@@ -62,6 +62,28 @@ describe('BulkDialog', () => {
     expect(el.querySelector('.issues')?.textContent).toContain(en.bulk.error.times);
   });
 
+  it('says under the end date that it is before the start date', async () => {
+    const { fixture, el } = await setup();
+    const [, to] = el.querySelectorAll<HTMLInputElement>('app-date-field input');
+    to.value = '01/11/2026';
+    to.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const fields = [...el.querySelectorAll('app-date-field')].map((f) => f.textContent);
+    expect(fields[1]).toContain(en.bulk.error.endBeforeStart);
+    expect(fields[0]).not.toContain(en.bulk.error.endBeforeStart);
+    // Said once, under the field, and not again in the list below the form.
+    expect(el.querySelector('.issues')).toBeNull();
+  });
+
+  it('says what is wrong with the times without waiting for the save button', async () => {
+    const { fixture, el } = await setup();
+    (fixture.componentInstance as unknown as { endTime: { set(v: string): void } }).endTime.set('08:00');
+    fixture.detectChanges();
+    expect(el.querySelector('.issues')?.textContent).toContain(en.bulk.error.times);
+  });
+
   it('posts the repeat-helper request and reports created and skipped counts', async () => {
     const { fixture, el, addButton } = await setup();
     addButton().click();

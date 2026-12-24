@@ -96,6 +96,7 @@
     "Patient": "Patient",
     "Doctor": "Doctor",
     "ClinicStaff": "Clinic staff",
+    "ClinicAdmin": "Clinic admin",
     "PlatformAdmin": "Platform admin"
   },
   "status": {
@@ -544,7 +545,7 @@
     "endTime": "End time",
     "slotMinutes": "Slot length",
     "prefill": "Slot length from service:",
-    "preview": "Up to {{slots}} slots on {{days}} days will be created.",
+    "preview": "Up to {{slots}} on {{days}} will be created.",
     "previewInvalid": "Complete the form to see how many slots will be created.",
     "addAction": "Create slots",
     "created": "{{count}} slots created",
@@ -557,6 +558,7 @@
     "skippedWithVisit": "{{count}} slots were kept because a visit is on them",
     "error": {
       "dates": "Choose a valid date range (end on or after start).",
+      "endBeforeStart": "The end date is before the start date.",
       "rangeTooLong": "The range can be at most 92 days.",
       "noDays": "Select at least one weekday.",
       "times": "End time must be after start time.",
@@ -1702,6 +1704,9 @@
     "total": "Total",
     "stageCount": "{{stages}}, {{lines}}",
     "delete": "Delete draft",
+    "cancelTitle": "Cancel this treatment plan?",
+    "cancelBody": "A cancelled plan cannot be brought back from this screen.",
+    "keep": "Keep the plan",
     "deleteTitle": "Delete the plan",
     "deleteBody": "A draft is thrown away for good. A plan already under way is cancelled, not deleted.",
     "deleted": "Plan deleted.",
@@ -1935,7 +1940,6 @@
     "daysInvalid": "Enter a whole number of days from 1 to {{max}}.",
     "confirm": "Close the visit",
     "badge": "Follow-up",
-    "dayUnit": "days",
     "dueTitle": "This visit has a date to come back."
   },
   "receipt": {
@@ -1960,10 +1964,24 @@
     "hint": "Visits whose doctor asked the patient to come back, and who has not booked yet. The last 30 days and the next 30.",
     "book": "Book",
     "today": "Due back today",
-    "late": "{{days}} days late",
-    "soon": "In {{days}} days"
+    "late": "{{days}} late",
+    "soon": "In {{days}}"
   },
   "counted": {
+    "days": {
+      "one": "1 day",
+      "two": "2 days",
+      "few": "{{count}} days",
+      "many": "{{count}} days",
+      "other": "{{count}} days"
+    },
+    "slots": {
+      "one": "1 slot",
+      "two": "2 slots",
+      "few": "{{count}} slots",
+      "many": "{{count}} slots",
+      "other": "{{count}} slots"
+    },
     "patients": {
       "one": "1 patient",
       "two": "2 patients",

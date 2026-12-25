@@ -225,7 +225,7 @@ const MAX_INSTALLMENTS = 60;
                                 </button>
                               }
                             }
-                            @if (i.remainingEgp > 0) {
+                            @if (i.remainingEgp > 0 && !isDraft()) {
                               <button mat-button type="button" (click)="startPayment(i)">
                                 {{ 'plans.recordPayment' | translate }}
                               </button>
@@ -235,6 +235,9 @@ const MAX_INSTALLMENTS = 60;
                       }
                     </tbody>
                   </table>
+                  @if (isDraft()) {
+                    <p class="muted start-to-pay">{{ 'plans.startToPay' | translate }}</p>
+                  }
                 }
 
                 @if (paying(); as p) {
@@ -545,6 +548,8 @@ export class TreatmentPlans {
   protected readonly loading = signal(false);
   protected readonly procedures = signal<ClinicProcedure[]>([]);
   protected readonly money = signal<PlanMoney | null>(null);
+  /** D8: a draft takes no payment, so the money section offers none until the plan is started. */
+  protected readonly isDraft = computed(() => this.detail()?.status === 'Draft');
   protected readonly paying = signal<{ id: string; dueOn: string; remainingEgp: number } | null>(null);
   protected readonly payAmount = signal(0);
   protected readonly payMethod = signal<PlanPaymentMethod>('Cash');

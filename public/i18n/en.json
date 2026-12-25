@@ -200,7 +200,8 @@
     "PROVIDER_ERROR": "The payment or messaging provider did not respond. Please try again in a moment.",
     "PATIENT_IMPORT_FILE_UNREADABLE": "The file could not be read. Save it again as a CSV or .xlsx file and upload it.",
     "PRESCRIPTION_TEMPLATE_NAME_TAKEN": "A template with this name already exists. Choose another name.",
-    "PATIENT_IMPORT_FILE_EMPTY": "No patient rows were found in the file. Add at least one row with a name and a phone, then upload it again."
+    "PATIENT_IMPORT_FILE_EMPTY": "No patient rows were found in the file. Add at least one row with a name and a phone, then upload it again.",
+    "PLAN_NOT_STARTED": "Start the treatment plan first, then record the payment."
   },
   "transitionDetail": {
     "notStarted": "The visit has not started yet.",
@@ -1756,7 +1757,8 @@
     "cancelPayment": "Cancel the payment",
     "cancelPaymentTitle": "Cancel the payment",
     "cancelPaymentBody": "The payment stays in the record, marked cancelled, and stops counting as paid.",
-    "cancelReason": "Why it is cancelled"
+    "cancelReason": "Why it is cancelled",
+    "startToPay": "Start the plan to record payments."
   },
   "labOrders": {
     "title": "Lab orders",

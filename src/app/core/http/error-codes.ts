@@ -39,6 +39,8 @@ export const KNOWN_ERROR_CODES = [
   'PAYMENT_AMOUNT_TOO_LARGE',
   // A plan or an installment with money on it is kept (#280): the message says cancel, because a recorded
   // payment is cancelled and never deleted.
+  // D8: a draft plan takes no payment, so the API's refusal says to start the plan first.
+  'PLAN_NOT_STARTED',
   'PLAN_HAS_PAYMENTS',
   'INSTALLMENT_HAS_PAYMENTS',
   // A desk payment allocated to a plan or an installment keeps it too: the allocation would go with the plan's

@@ -33,6 +33,24 @@ describe('open visits on the agenda', () => {
     return h;
   }
 
+  it('keeps a real space before every dot and before the status chip (D4)', async () => {
+    const h = await open();
+    pendingGet(h.backend, '/dashboard/visits/open').flush([visit()]);
+    pendingGet(h.backend, '/dashboard/appointments').flush({
+      items: [],
+      page: 1,
+      pageSize: 100,
+      totalCount: 0,
+    });
+    await h.settle();
+
+    const row = h.el.querySelector('.open-visits li')!.textContent!;
+    // The dot never sits against the phone or the name beside it, and the chip keeps its own space.
+    expect(row).not.toMatch(/\S·/);
+    expect(row).not.toMatch(/·\S/);
+    expect(row).toMatch(/Dr\. Sara\s+\S/);
+  });
+
   it('lists a visit that was left open and opens it in the drawer', async () => {
     const h = await open();
     pendingGet(h.backend, '/dashboard/visits/open').flush([

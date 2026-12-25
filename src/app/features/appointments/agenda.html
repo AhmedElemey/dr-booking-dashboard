@@ -58,11 +58,11 @@
                 >
               }
               {{ ' ' }}<bdi class="ltr-text muted">{{ visit.patientPhone | phone }}</bdi>
-              <span class="muted"
+              {{ ' ' }}<span class="muted"
                 >· {{ clinicTime.date(visit.startsAt) }} {{ clinicTime.time(visit.startsAt) }}</span
               >
-              <span class="muted">· {{ visit.doctorName }}</span>
-              <app-status-chip [status]="visit.status" />
+              {{ ' ' }}<span class="muted">· {{ visit.doctorName }}</span>
+              {{ ' ' }}<app-status-chip [status]="visit.status" />
               <span class="open">{{ 'agenda.openVisits.open' | translate }}</span>
             </button>
           </li>

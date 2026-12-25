@@ -270,24 +270,40 @@ export class Agenda {
       )
       .subscribe((notices) => this.deletionNotices.set(notices));
 
-    // The open visits ride the same refresh, so closing one in the drawer takes it off the card without a reload.
-    if (this.readsDueBack()) {
-      merge(timer(0, AGENDA_REFRESH_MS), this.manualRefresh$)
-        .pipe(
-          switchMap(() => this.api.dueBack().pipe(catchError(() => of([])))),
-          takeUntilDestroyed(),
-        )
-        .subscribe((visits) => this.dueBack.set(visits));
-    }
+    // The two lists ride the same refresh, so closing a visit in the drawer takes it off the card without a reload.
+    // They follow their condition instead of reading it once here (D1): the clinic's switches and the session arrive
+    // after this page is built, so a desk that signs in and stays on the agenda used to read neither list at all.
+    toObservable(this.readsDueBack)
+      .pipe(
+        tap((on) => {
+          if (!on) this.dueBack.set([]);
+        }),
+        switchMap((on) =>
+          on
+            ? merge(timer(0, AGENDA_REFRESH_MS), this.manualRefresh$).pipe(
+                switchMap(() => this.api.dueBack().pipe(catchError(() => of([])))),
+              )
+            : EMPTY,
+        ),
+        takeUntilDestroyed(),
+      )
+      .subscribe((visits) => this.dueBack.set(visits));
 
-    if (this.readsOpenVisits()) {
-      merge(timer(0, AGENDA_REFRESH_MS), this.manualRefresh$)
-        .pipe(
-          switchMap(() => this.api.openVisits().pipe(catchError(() => of([])))),
-          takeUntilDestroyed(),
-        )
-        .subscribe((visits) => this.openVisits.set(visits));
-    }
+    toObservable(this.readsOpenVisits)
+      .pipe(
+        tap((on) => {
+          if (!on) this.openVisits.set([]);
+        }),
+        switchMap((on) =>
+          on
+            ? merge(timer(0, AGENDA_REFRESH_MS), this.manualRefresh$).pipe(
+                switchMap(() => this.api.openVisits().pipe(catchError(() => of([])))),
+              )
+            : EMPTY,
+        ),
+        takeUntilDestroyed(),
+      )
+      .subscribe((visits) => this.openVisits.set(visits));
 
     const query$ = toObservable(
       computed(() => ({

@@ -45,7 +45,8 @@
     "actions": "Actions",
     "edit": "Edit",
     "delete": "Delete",
-    "unauthorized": "Not authorized"
+    "unauthorized": "Not authorized",
+    "amountLimit": "At most {{amount}} EGP."
   },
   "nav": {
     "groups": {

@@ -45,7 +45,8 @@
     "actions": "الإجراءات",
     "edit": "تعديل",
     "delete": "حذف",
-    "unauthorized": "غير مصرح"
+    "unauthorized": "غير مصرح",
+    "amountLimit": "الحد الأقصى {{amount}} جنيه."
   },
   "nav": {
     "groups": {

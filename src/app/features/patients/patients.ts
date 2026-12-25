@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, effect, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, effect, inject, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButton, MatIconButton } from '@angular/material/button';
 import { MatFormField, MatLabel } from '@angular/material/form-field';
@@ -280,18 +280,14 @@ export class Patients {
     if (this.auth.user()?.role !== 'Doctor') {
       this.doctorsApi.list().subscribe((d) => this.doctors.set(d));
     }
+    // D2: signing out on this page sent one more list request with no token, which came back 401 and told the desk its
+    // session had ended. The read is now closed while there is no session, and it asks for nothing on the way out.
     effect(() => {
       const search = this.search();
       const page = this.page();
       const doctorId = this.doctorId();
-      this.loading.set(true);
-      this.api.list(search, page, doctorId || null).subscribe({
-        next: (result) => {
-          this.result.set(result);
-          this.loading.set(false);
-        },
-        error: () => this.loading.set(false),
-      });
+      if (this.auth.user() === null) return;
+      untracked(() => this.load(search, page, doctorId));
     });
   }
 
@@ -330,8 +326,12 @@ export class Patients {
   }
 
   private reload(): void {
+    this.load(this.search(), this.page(), this.doctorId());
+  }
+
+  private load(search: string, page: number, doctorId: string): void {
     this.loading.set(true);
-    this.api.list(this.search(), this.page(), this.doctorId() || null).subscribe({
+    this.api.list(search, page, doctorId || null).subscribe({
       next: (result) => {
         this.result.set(result);
         this.loading.set(false);

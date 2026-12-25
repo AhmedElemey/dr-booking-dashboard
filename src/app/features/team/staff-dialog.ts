@@ -9,6 +9,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { TeamApi } from '../../core/api/team.api';
 import { StaffMember, StaffRequest } from '../../core/api/team.models';
 import { numOrNull } from '../../core/util/format';
+import { MAX_AMOUNT_EGP, MAX_AMOUNT_LABEL } from '../../core/validators/amount';
 import { DateField } from '../../shared/date-field';
 
 export interface StaffDialogData {
@@ -66,6 +67,9 @@ export interface StaffDialogData {
             @if (form.controls.monthlySalaryEgp.hasError('min')) {
               <mat-error>{{ 'team.salaryInvalid' | translate }}</mat-error>
             }
+            @if (form.controls.monthlySalaryEgp.hasError('max')) {
+              <mat-error>{{ 'common.amountLimit' | translate: { amount: maxAmountLabel } }}</mat-error>
+            }
             <mat-hint>{{ 'team.salaryHint' | translate }}</mat-hint>
           </mat-form-field>
           <app-date-field [label]="'team.hiredOn' | translate" formControlName="hiredOn" />
@@ -105,10 +109,16 @@ export class StaffDialog {
       this.data.member?.phone ?? '',
       [Validators.pattern(/^(\+20|0)?1[0-9]{9}$/)],
     ],
-    monthlySalaryEgp: [this.data.member?.monthlySalaryEgp ?? null, [Validators.min(0)]],
+    monthlySalaryEgp: [
+      this.data.member?.monthlySalaryEgp ?? null,
+      [Validators.min(0), Validators.max(MAX_AMOUNT_EGP)],
+    ],
     hiredOn: [this.data.member?.hiredOn ?? ''],
     notes: [this.data.member?.notes ?? ''],
   });
+
+  /** The sentence under the salary field names the same limit the API enforces. */
+  protected readonly maxAmountLabel = MAX_AMOUNT_LABEL;
 
   protected save(): void {
     if (this.form.invalid || this.saving()) {

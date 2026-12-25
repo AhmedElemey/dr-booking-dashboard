@@ -199,6 +199,49 @@ describe('Treatment plans', () => {
     await h.settle();
   });
 
+  it('refuses a payment over a million under the amount field (D5)', async () => {
+    const h = setupPage(TreatmentPlans, {
+      features: ['dentalPlans', 'dentalInstallments'],
+      role: 'Doctor',
+      doctorId: 'doc-1',
+    });
+    h.fixture.componentRef.setInput('userId', 'patient-1');
+    h.fixture.detectChanges();
+    answer(h.backend, 'GET', '/dashboard/patients/patient-1/treatment-plans', [summary()]);
+    answer(h.backend, 'GET', '/dashboard/procedures', []);
+    answer(h.backend, 'GET', '/dashboard/patients/patient-1/chart', { entries: [] });
+    await h.settle();
+
+    (h.el.querySelector('tbody tr td button') as HTMLButtonElement).click();
+    answer(h.backend, 'GET', '/dashboard/treatment-plans/plan-1', plan());
+    answer(h.backend, 'GET', '/dashboard/treatment-plans/plan-1/installments', {
+      planId: 'plan-1',
+      totalEgp: 3550,
+      scheduledEgp: 3550,
+      paidEgp: 0,
+      remainingEgp: 3550,
+      installments: [
+        { id: 'inst-1', sortOrder: 0, amountEgp: 3550, dueOn: '2027-01-10', note: null, paidEgp: 0, remainingEgp: 3550, payments: [] },
+      ],
+    });
+    await h.settle();
+
+    const pay = [...h.el.querySelectorAll('.money button')].find((b) =>
+      b.textContent!.includes('Record payment'),
+    ) as HTMLButtonElement;
+    pay.click();
+    await h.settle();
+
+    internals(h.fixture)['payAmount'].set(2_000_000);
+    h.fixture.detectChanges();
+
+    expect(texts(h.el, '.amount-limit').join(' ')).toContain('At most 1,000,000 EGP.');
+    const save = [...h.el.querySelectorAll('.inline-form button')].find((b) =>
+      b.textContent!.includes('Save'),
+    ) as HTMLButtonElement;
+    expect(save.disabled).toBe(true);
+  });
+
   it('lets the desk read the plans but not write one', async () => {
     const h = setupPage(TreatmentPlans, {
       features: ['dentalPlans'],

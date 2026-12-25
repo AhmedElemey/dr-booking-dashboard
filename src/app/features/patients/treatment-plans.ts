@@ -3,7 +3,7 @@ import { MatButton, MatIconButton } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatIcon } from '@angular/material/icon';
 import { MatProgressBar } from '@angular/material/progress-bar';
-import { MatFormField, MatLabel } from '@angular/material/form-field';
+import { MatFormField, MatHint, MatLabel } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { MatOption, MatSelect } from '@angular/material/select';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -33,6 +33,7 @@ import { LanguageService } from '../../core/i18n/language.service';
 import { localized } from '../../core/i18n/localized';
 import { ClinicTime } from '../../core/time/clinic-time.service';
 import { egp } from '../../core/util/format';
+import { MAX_AMOUNT_LABEL, overLimit } from '../../core/validators/amount';
 import { ConfirmDialog } from '../../shared/confirm-dialog';
 import { PlanDialog, PlanDialogData, PlanDialogResult } from './plan-dialog';
 
@@ -46,7 +47,7 @@ const MAX_INSTALLMENTS = 60;
  */
 @Component({
   selector: 'app-treatment-plans',
-  imports: [MatButton, MatIconButton, MatIcon, MatProgressBar, MatFormField, MatLabel, MatInput, MatSelect, MatOption, TranslatePipe],
+  imports: [MatButton, MatIconButton, MatIcon, MatProgressBar, MatFormField, MatHint, MatLabel, MatInput, MatSelect, MatOption, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="panel box" aria-labelledby="plans-h">
@@ -241,6 +242,9 @@ const MAX_INSTALLMENTS = 60;
                     <mat-form-field appearance="outline" subscriptSizing="dynamic">
                       <mat-label>{{ 'plans.amount' | translate }}</mat-label>
                       <input matInput type="number" min="1" [value]="payAmount()" (input)="payAmount.set(number($event))" />
+                      @if (payTooLarge()) {
+                        <mat-hint class="amount-limit">{{ 'common.amountLimit' | translate: { amount: maxAmountLabel } }}</mat-hint>
+                      }
                     </mat-form-field>
                     <mat-form-field appearance="outline" subscriptSizing="dynamic">
                       <mat-label>{{ 'plans.method' | translate }}</mat-label>
@@ -256,7 +260,9 @@ const MAX_INSTALLMENTS = 60;
                         <input matInput maxlength="100" [value]="payReference()" (input)="payReference.set(value($event))" />
                       </mat-form-field>
                     }
-                    <button mat-flat-button type="button" (click)="recordPayment()">{{ 'plans.save' | translate }}</button>
+                    <button mat-flat-button type="button" [disabled]="payTooLarge()" (click)="recordPayment()">
+                      {{ 'plans.save' | translate }}
+                    </button>
                     <button mat-button type="button" (click)="paying.set(null)">{{ 'common.cancel' | translate }}</button>
                     <span class="muted small">{{ p.dueOn }} · {{ egp(p.remainingEgp) }}</span>
                   </div>
@@ -330,6 +336,11 @@ const MAX_INSTALLMENTS = 60;
     </section>
   `,
   styles: `
+    /* D5: an amount over the API's limit reads as a refusal under the field, not as a hint. */
+    .amount-limit {
+      color: var(--ml-noshow, #b3261e);
+    }
+
     // The card sits in the patient page beside the other panels, so it takes the same padding and
     // spacing they do: 20px inside, 16px between cards (patient-record's own .box rule does not
     // reach a child component's template).
@@ -692,10 +703,17 @@ export class TreatmentPlans {
     this.payReference.set('');
   }
 
+  protected readonly maxAmountLabel = MAX_AMOUNT_LABEL;
+
+  /** D5: a payment over a million is refused by the API, so the field says so before the form is sent. */
+  protected payTooLarge(): boolean {
+    return overLimit(this.payAmount());
+  }
+
   protected recordPayment(): void {
     const plan = this.detail();
     const installment = this.paying();
-    if (!plan || !installment) return;
+    if (!plan || !installment || this.payTooLarge()) return;
     this.moneyApi
       .pay(plan.id, installment.id, {
         amountEgp: Number(this.payAmount()),

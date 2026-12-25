@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
-import { MatFormField, MatLabel } from '@angular/material/form-field';
+import { MatFormField, MatHint, MatLabel } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { MatOption, MatSelect } from '@angular/material/select';
 import { MatProgressBar } from '@angular/material/progress-bar';
@@ -13,6 +13,7 @@ import { isForbidden } from '../../core/http/error-codes';
 import { ToastService } from '../../core/http/toast.service';
 import { ClinicTime } from '../../core/time/clinic-time.service';
 import { egp, numOrNull } from '../../core/util/format';
+import { MAX_AMOUNT_LABEL, overLimit } from '../../core/validators/amount';
 import { DateField } from '../../shared/date-field';
 
 /** clinicFinance: what the clinic spent and what left it. Clinic admin only, and the backend enforces the same. */
@@ -23,6 +24,7 @@ import { DateField } from '../../shared/date-field';
     FormsModule,
     MatButton,
     MatFormField,
+    MatHint,
     MatLabel,
     MatInput,
     MatOption,
@@ -255,6 +257,9 @@ import { DateField } from '../../shared/date-field';
               [ngModel]="draft().amount"
               (ngModelChange)="patch({ amount: numOrNull($event) })"
             />
+            @if (amountTooLarge()) {
+              <mat-hint class="amount-limit">{{ 'common.amountLimit' | translate: { amount: maxAmountLabel } }}</mat-hint>
+            }
           </mat-form-field>
           <app-date-field
             [label]="'expenses.date' | translate"
@@ -292,6 +297,11 @@ import { DateField } from '../../shared/date-field';
     </div>
   `,
   styles: `
+    /* D5: an amount over the API's limit reads as a refusal under the field, not as a hint. */
+    .amount-limit {
+      color: var(--ml-noshow, #b3261e);
+    }
+
     .tiles {
       display: flex;
       flex-wrap: wrap;
@@ -371,9 +381,22 @@ export class Expenses {
     return this.categories().filter((category) => !category.isSystem);
   }
 
+  protected readonly maxAmountLabel = MAX_AMOUNT_LABEL;
+
+  /** D5: the API refuses an amount over a million, so the field says so before the form is sent. */
+  protected amountTooLarge(): boolean {
+    return overLimit(this.draft().amount);
+  }
+
   protected canSave(): boolean {
     const draft = this.draft();
-    return draft.amount !== null && draft.amount > 0 && draft.categoryId !== null && draft.spentOn !== '';
+    return (
+      draft.amount !== null &&
+      draft.amount > 0 &&
+      !this.amountTooLarge() &&
+      draft.categoryId !== null &&
+      draft.spentOn !== ''
+    );
   }
 
   constructor() {

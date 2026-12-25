@@ -186,6 +186,12 @@ tbody tr {
     text-align: start;
   }
 
+  /* D4: the status chip sat against the doctor's name. It keeps a real space of its own, whatever the gap does when
+     the line wraps. */
+  app-status-chip {
+    margin-inline-start: 4px;
+  }
+
   .open {
     margin-inline-start: auto;
     font-weight: 500;

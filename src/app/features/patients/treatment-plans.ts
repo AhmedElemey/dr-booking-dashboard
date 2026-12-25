@@ -207,7 +207,7 @@ const MAX_INSTALLMENTS = 60;
                     <tbody>
                       @for (i of m.installments; track i.id) {
                         <tr>
-                          <td><span class="ltr-text">{{ i.dueOn }}</span></td>
+                          <td><span class="ltr-text">{{ clinicTime.keyLabel(i.dueOn) }}</span></td>
                           <td><span class="ltr-text">{{ egp(i.amountEgp) }}</span></td>
                           <td><span class="ltr-text">{{ egp(i.paidEgp) }}</span></td>
                           <td><span class="ltr-text">{{ egp(i.remainingEgp) }}</span></td>
@@ -545,7 +545,8 @@ export class TreatmentPlans {
     return Number.isInteger(count) && count >= 1 && count <= MAX_INSTALLMENTS;
   });
   /** The clinic's day, not the UTC one: between midnight and 2 AM in Cairo the UTC day is still yesterday. */
-  protected readonly firstDueOn = signal(inject(ClinicTime).today());
+  protected readonly clinicTime = inject(ClinicTime);
+  protected readonly firstDueOn = signal(this.clinicTime.today());
   protected readonly installmentsOn = computed(() => this.features.features().dentalInstallments === true);
   /** Writing a plan is the doctor's or the admin's work; the desk reads plans and records the money (Ahmed, Dec 19, 2026). */
   protected readonly canPlan = computed(() => this.auth.role() === 'Doctor' || this.auth.isClinicAdmin() === true);

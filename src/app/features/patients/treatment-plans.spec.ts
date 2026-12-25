@@ -173,7 +173,9 @@ describe('Treatment plans', () => {
     await h.settle();
 
     const rows = texts(h.el, '.money tbody tr');
-    expect(rows[0]).toContain('2027-01-10');
+    // D3: the due date reads like every other date on the record, not as the raw ISO key.
+    expect(rows[0]).toContain('10 Jan');
+    expect(rows[0]).not.toContain('2027-01-10');
     expect(rows[0]).toContain('400');
     expect(rows[0]).toContain('783.33');
     expect(rows[1]).toContain('Record payment');

@@ -173,7 +173,10 @@ describe('Treatment plans', () => {
     await h.settle();
 
     const rows = texts(h.el, '.money tbody tr');
-    expect(rows[0]).toContain('2027-01-10');
+    // D3: the due date reads like a date on the record, not as the raw ISO key. A plan runs up to 60 instalments, so
+    // the year has to be there: the same day and month can come round again.
+    expect(rows[0]).toContain('10 Jan 2027');
+    expect(rows[0]).not.toContain('2027-01-10');
     expect(rows[0]).toContain('400');
     expect(rows[0]).toContain('783.33');
     expect(rows[1]).toContain('Record payment');
@@ -197,6 +200,40 @@ describe('Treatment plans', () => {
     expect(req.request.body).toEqual({ amountEgp: 1183.33, method: 'Cash', referenceNumber: null });
     req.flush({ planId: 'plan-1', totalEgp: 3550, scheduledEgp: 3550, paidEgp: 1583.33, remainingEgp: 1966.67, installments: [] });
     await h.settle();
+  });
+
+  it('writes the due date in Arabic with its year', async () => {
+    const h = setupPage(TreatmentPlans, {
+      lang: 'ar',
+      features: ['dentalPlans', 'dentalInstallments'],
+      role: 'Doctor',
+      doctorId: 'doc-1',
+    });
+    h.fixture.componentRef.setInput('userId', 'patient-1');
+    h.fixture.detectChanges();
+    answer(h.backend, 'GET', '/dashboard/patients/patient-1/treatment-plans', [summary()]);
+    answer(h.backend, 'GET', '/dashboard/procedures', []);
+    answer(h.backend, 'GET', '/dashboard/patients/patient-1/chart', { entries: [] });
+    await h.settle();
+
+    (h.el.querySelector('tbody tr td button') as HTMLButtonElement).click();
+    answer(h.backend, 'GET', '/dashboard/treatment-plans/plan-1', plan());
+    answer(h.backend, 'GET', '/dashboard/treatment-plans/plan-1/installments', {
+      planId: 'plan-1',
+      totalEgp: 3550,
+      scheduledEgp: 3550,
+      paidEgp: 400,
+      remainingEgp: 3150,
+      installments: [
+        { id: 'inst-1', sortOrder: 0, amountEgp: 1183.33, dueOn: '2027-01-10', note: null, paidEgp: 400, remainingEgp: 783.33, payments: [] },
+      ],
+    });
+    await h.settle();
+
+    const row = texts(h.el, '.money tbody tr')[0];
+    expect(row).toContain('يناير');
+    expect(row).toContain('2027');
+    expect(row).not.toContain('2027-01-10');
   });
 
   it('refuses a payment over a million under the amount field (D5)', async () => {

@@ -207,7 +207,7 @@ const MAX_INSTALLMENTS = 60;
                     <tbody>
                       @for (i of m.installments; track i.id) {
                         <tr>
-                          <td><span class="ltr-text">{{ clinicTime.keyLabel(i.dueOn) }}</span></td>
+                          <td>{{ clinicTime.keyLabel(i.dueOn, 'd LLL yyyy') }}</td>
                           <td><span class="ltr-text">{{ egp(i.amountEgp) }}</span></td>
                           <td><span class="ltr-text">{{ egp(i.paidEgp) }}</span></td>
                           <td><span class="ltr-text">{{ egp(i.remainingEgp) }}</span></td>

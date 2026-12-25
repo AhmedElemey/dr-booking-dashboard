@@ -248,7 +248,7 @@ describe('Messages', () => {
 
 describe('Patients', () => {
   it('searches by name or phone', async () => {
-    const h = setupPage(Patients);
+    const h = setupPage(Patients, { role: 'ClinicStaff' });
     h.fixture.detectChanges();
     pendingGet(h.backend, '/dashboard/patients').flush([
       { id: 'u1', fullName: 'Hoda', phone: '+201000000009', appointmentsCount: 3 },
@@ -272,7 +272,7 @@ describe('Patients', () => {
     }));
 
   it('pages from the X-Total-Count header', async () => {
-    const h = setupPage(Patients);
+    const h = setupPage(Patients, { role: 'ClinicStaff' });
     h.fixture.detectChanges();
     pendingGet(h.backend, '/dashboard/patients').flush(rows(20), {
       headers: { 'X-Total-Count': '45' },
@@ -290,7 +290,7 @@ describe('Patients', () => {
   });
 
   it('treats a full page as "maybe more" when the header is hidden', async () => {
-    const h = setupPage(Patients);
+    const h = setupPage(Patients, { role: 'ClinicStaff' });
     h.fixture.detectChanges();
     pendingGet(h.backend, '/dashboard/patients').flush(rows(20));
     await h.settle();
@@ -298,7 +298,7 @@ describe('Patients', () => {
   });
 
   it('has no next page when a short page arrives without the header', async () => {
-    const h = setupPage(Patients);
+    const h = setupPage(Patients, { role: 'ClinicStaff' });
     h.fixture.detectChanges();
     pendingGet(h.backend, '/dashboard/patients').flush(rows(7));
     await h.settle();

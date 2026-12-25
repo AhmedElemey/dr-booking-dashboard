@@ -158,7 +158,7 @@ describe('Treatment plans', () => {
     await h.settle();
 
     (h.el.querySelector('tbody tr td button') as HTMLButtonElement).click();
-    answer(h.backend, 'GET', '/dashboard/treatment-plans/plan-1', plan());
+    answer(h.backend, 'GET', '/dashboard/treatment-plans/plan-1', plan({ status: 'Active' }));
     answer(h.backend, 'GET', '/dashboard/treatment-plans/plan-1/installments', {
       planId: 'plan-1',
       totalEgp: 3550,
@@ -250,7 +250,7 @@ describe('Treatment plans', () => {
     await h.settle();
 
     (h.el.querySelector('tbody tr td button') as HTMLButtonElement).click();
-    answer(h.backend, 'GET', '/dashboard/treatment-plans/plan-1', plan());
+    answer(h.backend, 'GET', '/dashboard/treatment-plans/plan-1', plan({ status: 'Active' }));
     answer(h.backend, 'GET', '/dashboard/treatment-plans/plan-1/installments', {
       planId: 'plan-1',
       totalEgp: 3550,
@@ -277,6 +277,70 @@ describe('Treatment plans', () => {
       b.textContent!.includes('Save'),
     ) as HTMLButtonElement;
     expect(save.disabled).toBe(true);
+  });
+
+  // D8: a draft plan takes no payment — the API refuses it, because the money would sit in the cash close and not in
+  // the patient's balance. The money section says so and offers no "Record payment" until the plan is started.
+  it('offers no payment on a draft, and says why', async () => {
+    const h = setupPage(TreatmentPlans, {
+      features: ['dentalPlans', 'dentalInstallments'],
+      role: 'Doctor',
+      doctorId: 'doc-1',
+    });
+    h.fixture.componentRef.setInput('userId', 'patient-1');
+    h.fixture.detectChanges();
+    answer(h.backend, 'GET', '/dashboard/patients/patient-1/treatment-plans', [summary()]);
+    answer(h.backend, 'GET', '/dashboard/procedures', []);
+    answer(h.backend, 'GET', '/dashboard/patients/patient-1/chart', { entries: [] });
+    await h.settle();
+
+    (h.el.querySelector('tbody tr td button') as HTMLButtonElement).click();
+    answer(h.backend, 'GET', '/dashboard/treatment-plans/plan-1', plan());
+    answer(h.backend, 'GET', '/dashboard/treatment-plans/plan-1/installments', {
+      planId: 'plan-1',
+      totalEgp: 3550,
+      scheduledEgp: 3550,
+      paidEgp: 0,
+      remainingEgp: 3550,
+      installments: [
+        { id: 'inst-1', sortOrder: 0, amountEgp: 3550, dueOn: '2027-01-10', note: null, paidEgp: 0, remainingEgp: 3550, payments: [] },
+      ],
+    });
+    await h.settle();
+
+    expect(texts(h.el, '.money button').some((t) => t.includes('Record payment'))).toBe(false);
+    expect(texts(h.el, '.money .start-to-pay').join(' ')).toContain('Start the plan to record payments.');
+  });
+
+  it('offers the payment once the plan is active', async () => {
+    const h = setupPage(TreatmentPlans, {
+      features: ['dentalPlans', 'dentalInstallments'],
+      role: 'Doctor',
+      doctorId: 'doc-1',
+    });
+    h.fixture.componentRef.setInput('userId', 'patient-1');
+    h.fixture.detectChanges();
+    answer(h.backend, 'GET', '/dashboard/patients/patient-1/treatment-plans', [summary()]);
+    answer(h.backend, 'GET', '/dashboard/procedures', []);
+    answer(h.backend, 'GET', '/dashboard/patients/patient-1/chart', { entries: [] });
+    await h.settle();
+
+    (h.el.querySelector('tbody tr td button') as HTMLButtonElement).click();
+    answer(h.backend, 'GET', '/dashboard/treatment-plans/plan-1', plan({ status: 'Active' }));
+    answer(h.backend, 'GET', '/dashboard/treatment-plans/plan-1/installments', {
+      planId: 'plan-1',
+      totalEgp: 3550,
+      scheduledEgp: 3550,
+      paidEgp: 0,
+      remainingEgp: 3550,
+      installments: [
+        { id: 'inst-1', sortOrder: 0, amountEgp: 3550, dueOn: '2027-01-10', note: null, paidEgp: 0, remainingEgp: 3550, payments: [] },
+      ],
+    });
+    await h.settle();
+
+    expect(texts(h.el, '.money button').some((t) => t.includes('Record payment'))).toBe(true);
+    expect(texts(h.el, '.money .start-to-pay')).toHaveLength(0);
   });
 
   it('lets the desk read the plans but not write one', async () => {

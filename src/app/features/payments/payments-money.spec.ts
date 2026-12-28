@@ -25,6 +25,7 @@ describe('the payments list total', () => {
     h.fixture.detectChanges();
     answer(h.backend, 'GET', '/dashboard/doctors', []);
     answer(h.backend, 'GET', '/dashboard/payments', payments);
+    answer(h.backend, 'GET', '/dashboard/payments/plan', []);
     return h;
   }
 

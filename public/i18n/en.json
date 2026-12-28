@@ -769,12 +769,7 @@
     "collected": "Collected in this list",
     "empty": "No payments in this period.",
     "loadFailed": "Could not load both payment lists. Check the connection and try again.",
-    "planLabel": "Treatment plan",
-    "installment": "Installment",
-    "planStatus": {
-      "Recorded": "Recorded",
-      "Cancelled": "Cancelled"
-    },
+    "planInstallmentLabel": "Treatment plan installment",
     "col": {
       "date": "Date",
       "patient": "Patient",

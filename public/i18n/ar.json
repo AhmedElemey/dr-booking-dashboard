@@ -769,12 +769,7 @@
     "collected": "المحصّل في هذه القائمة",
     "empty": "لا توجد مدفوعات في هذه الفترة.",
     "loadFailed": "تعذّر تحميل قائمتي المدفوعات. تأكد من الاتصال ثم أعد المحاولة.",
-    "planLabel": "خطة العلاج",
-    "installment": "القسط",
-    "planStatus": {
-      "Recorded": "مسجّل",
-      "Cancelled": "ملغى"
-    },
+    "planInstallmentLabel": "قسط خطة علاج",
     "col": {
       "date": "التاريخ",
       "patient": "المريض",

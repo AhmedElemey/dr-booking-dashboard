@@ -5,7 +5,15 @@ import { Observable, map } from 'rxjs';
 import { apiUrl } from '../config/api-url';
 import { toPage, paramsOf } from './paging';
 import { DashboardAppointment } from './models';
-import { DashboardPayment, MaybePaged, PageResult, PatientBalance, PaymentMethod, PaymentsQuery } from './phase2.models';
+import {
+  DashboardPayment,
+  DashboardPlanPayment,
+  MaybePaged,
+  PageResult,
+  PatientBalance,
+  PaymentMethod,
+  PaymentsQuery,
+} from './phase2.models';
 import { PaymentReceipt } from '../../features/payments/payment-receipt';
 
 /** Cash payments at the desk: `/dashboard/payments`, mark-paid and refund. The online checkout is the patient's own. */
@@ -19,6 +27,15 @@ export class PaymentsApi {
         params: paramsOf({ ...query }),
       })
       .pipe(map((raw) => toPage(raw)));
+  }
+
+  /** Treatment-plan payments share the Payments screen's date and doctor filters. */
+  planPayments(
+    query: Pick<PaymentsQuery, 'from' | 'to' | 'doctorId'>,
+  ): Observable<DashboardPlanPayment[]> {
+    return this.http.get<DashboardPlanPayment[]>(apiUrl('/dashboard/payments/plan'), {
+      params: paramsOf({ ...query }),
+    });
   }
 
   /** Money recorded at the desk: cash when nothing is sent, else the method and the transfer number it came with. */

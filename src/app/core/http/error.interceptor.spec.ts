@@ -66,7 +66,7 @@ describe('errorInterceptor', () => {
     translate.use('ar');
     fail('VISIT_NOT_OPEN', 409);
     expect(open).toHaveBeenCalledTimes(1);
-    expect(open.mock.calls[0][0]).toBe((ar.errors as Record<string, string>).VISIT_NOT_OPEN);
+    expect(open.mock.calls[0][0]).toBe((ar.errors as Record<string, string>)['VISIT_NOT_OPEN']);
     expect(open.mock.calls[0][0]).not.toBe(ar.errors.UNKNOWN);
   });
 

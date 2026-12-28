@@ -55,10 +55,19 @@ describe('errorInterceptor', () => {
     ['INVALID_TRANSITION', 409],
     ['PHONE_IN_USE', 409],
     ['BOOKING_LIMIT', 409],
+    ['VISIT_NOT_OPEN', 409],
   ])('shows the localized message for %s in English', (code, status) => {
     fail(code, status);
     expect(open).toHaveBeenCalledTimes(1);
     expect(open.mock.calls[0][0]).toBe((en.errors as Record<string, string>)[code]);
+  });
+
+  it('shows the early check-in message in Arabic instead of the generic error', () => {
+    translate.use('ar');
+    fail('VISIT_NOT_OPEN', 409);
+    expect(open).toHaveBeenCalledTimes(1);
+    expect(open.mock.calls[0][0]).toBe((ar.errors as Record<string, string>)['VISIT_NOT_OPEN']);
+    expect(open.mock.calls[0][0]).not.toBe(ar.errors.UNKNOWN);
   });
 
   it.each(['PLAN_HAS_ALLOCATIONS', 'INSTALLMENT_HAS_ALLOCATIONS'])(

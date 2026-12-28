@@ -1,3 +1,5 @@
+import { formatDateKey } from '../../core/time/clinic-time';
+
 /**
  * The receipt a patient takes away (F5.2, Dec 22, 2026). The backend answers everything it shows in one call, in both
  * languages, so the sheet on the screen and the printed page are drawn from the same numbers: the clinic, the patient,
@@ -72,6 +74,11 @@ export function money(value: number): string {
   return (Math.round((value + Number.EPSILON) * 100) / 100).toFixed(2);
 }
 
+/** A date-only payment date, localized like the dashboard's other date keys. */
+export function formatReceiptDate(paidOn: string, lang: string): string {
+  return formatDateKey(paidOn, 'ccc d LLL yyyy', lang === 'ar' ? 'ar' : 'en');
+}
+
 /**
  * What it was for, in the language being printed: the backend answers both, the page shows one. A date after Arabic
  * words reads backwards (23-12-2026) unless it is isolated as left-to-right.
@@ -132,7 +139,7 @@ export function receiptHtml(receipt: PaymentReceipt, lang: string, labels: Recei
 <p class="id">${escapeHtml(labels.receiptId)}: <span dir="ltr">${escapeHtml(receipt.receiptId)}</span></p>
 <dl class="meta">
   ${row(labels.patient, receipt.patientName)}
-  ${row(labels.date, receipt.paidOn)}
+  ${row(labels.date, formatReceiptDate(receipt.paidOn, lang))}
   ${row(labels.method, labels.methodName)}
 </dl>
 <p class="amount" dir="ltr">${money(receipt.amountEgp)} ${ar ? 'جنيه' : 'EGP'}</p>

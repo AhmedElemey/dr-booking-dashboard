@@ -4,7 +4,16 @@ import { vi } from 'vitest';
 
 import { internals, setupPage, texts } from '../../../testing/phase2';
 import { LanguageService } from '../../core/i18n/language.service';
-import { PaymentReceipt, ReceiptLabels, escapeHtml, forLines, money, receiptHtml } from './payment-receipt';
+import { formatDateKey } from '../../core/time/clinic-time';
+import {
+  PaymentReceipt,
+  ReceiptLabels,
+  escapeHtml,
+  forLines,
+  formatReceiptDate,
+  money,
+  receiptHtml,
+} from './payment-receipt';
 import { PaymentReceiptSheet } from './payment-receipt-sheet';
 
 const labels: ReceiptLabels = {
@@ -113,6 +122,27 @@ describe('payment receipt print', () => {
 });
 
 describe('the receipt on the screen', () => {
+  it.each(['en', 'ar'] as const)(
+    'formats the receipt date in %s on screen and on paper',
+    (lang) => {
+      const formatted = formatDateKey(receipt.paidOn, 'ccc d LLL yyyy', lang);
+      expect(formatReceiptDate(receipt.paidOn, lang)).toBe(formatted);
+      expect(formatted).not.toBe(receipt.paidOn);
+      expect(receiptHtml(receipt, lang, labels)).toContain(`<dd>${formatted}</dd>`);
+
+      const h = setupPage(PaymentReceiptSheet, {
+        lang,
+        providers: [
+          { provide: MAT_DIALOG_DATA, useValue: receipt },
+          { provide: MatDialogRef, useValue: { close: vi.fn() } },
+        ],
+      });
+      TestBed.inject(LanguageService).language.set(lang);
+      h.fixture.detectChanges();
+      expect(texts(h.el, '.meta dd')).toContain(formatted);
+    },
+  );
+
   it.each([
     ['ar', 'Cash', 'نقدًا'],
     ['ar', 'InstaPay', 'إنستاباي'],

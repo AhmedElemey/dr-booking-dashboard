@@ -131,6 +131,47 @@ describe('treatment-plan payments in the Payments list', () => {
     expect(texts(h.el, 'tbody tr')).toHaveLength(0);
   });
 
+  it('does not call either payments API while either date bound is blank', async () => {
+    const h = start();
+    initialLists(h, [], []);
+    await h.settle();
+
+    const state = h.fixture.componentInstance as unknown as {
+      from: { set(value: string): void };
+      to: { set(value: string): void };
+    };
+    state.from.set('');
+    await h.settle();
+    h.backend.expectNone((request) => request.url.includes('/dashboard/payments'));
+
+    state.from.set('2026-11-01');
+    await h.settle();
+    const visits = pendingGet(h.backend, '/dashboard/payments');
+    const plans = pendingGet(h.backend, '/dashboard/payments/plan');
+    visits.flush([]);
+    plans.flush([]);
+    await h.settle();
+
+    state.to.set('');
+    await h.settle();
+    h.backend.expectNone((request) => request.url.includes('/dashboard/payments'));
+  });
+
+  it('shows the source marker and uses the shared payment status labels and tones', async () => {
+    const h = start();
+    initialLists(h, [], [planPayment(), planPayment({ id: 'cancelled', status: 'Cancelled' })]);
+    await h.settle();
+
+    const rows = h.el.querySelectorAll('tbody tr');
+    expect(rows[0].textContent).toContain(en.payments.planInstallmentLabel);
+    expect(rows[0].textContent).toContain('Root canal');
+    expect(rows[0].textContent).toContain('#2');
+    expect(rows[0].querySelector('.pill')?.textContent).toContain(en.payments.status.Paid);
+    expect(rows[0].querySelector('.pill')?.className).toContain('pill ok');
+    expect(rows[1].querySelector('.pill')?.textContent).toContain(en.payments.status.Cancelled);
+    expect(rows[1].querySelector('.pill')?.className).toBe('pill');
+  });
+
   it('does not let an older filter response replace the newer list', async () => {
     const h = start();
     initialLists(h, [], []);

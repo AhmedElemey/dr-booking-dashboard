@@ -17,7 +17,18 @@ import { MatIcon } from '@angular/material/icon';
 import { MatProgressBar } from '@angular/material/progress-bar';
 import { MatOption, MatSelect } from '@angular/material/select';
 import { TranslatePipe } from '@ngx-translate/core';
-import { catchError, filter, forkJoin, map, merge, of, Subject, switchMap, tap } from 'rxjs';
+import {
+  catchError,
+  defaultIfEmpty,
+  filter,
+  forkJoin,
+  map,
+  merge,
+  of,
+  Subject,
+  switchMap,
+  tap,
+} from 'rxjs';
 
 import { AuthService } from '../../core/auth/auth.service';
 import { DoctorsApi } from '../../core/api/doctors.api';
@@ -181,9 +192,8 @@ const STATUSES: PaymentRecordStatus[] = ['Pending', 'Paid', 'Failed', 'Refunded'
                         } @else {
                           <span dir="auto">{{ row.payment.patientName || '-' }}</span>
                           <span class="muted plan-detail" dir="auto">
-                            {{ 'payments.planLabel' | translate }}: {{ row.payment.planTitle }} ·
-                            {{ 'payments.installment' | translate }}
-                            {{ row.payment.installmentNumber }}
+                            {{ 'payments.planInstallmentLabel' | translate }}:
+                            {{ row.payment.planTitle }} · #{{ row.payment.installmentNumber }}
                           </span>
                         }
                       </td>
@@ -230,13 +240,13 @@ const STATUSES: PaymentRecordStatus[] = ['Pending', 'Paid', 'Failed', 'Refunded'
                             'payments.status.' + row.payment.status | translate
                           }}</span>
                         } @else {
-                          <span
-                            class="pill"
-                            [class]="
-                              'pill ' + (row.payment.status === 'Recorded' ? 'success' : 'muted')
-                            "
-                          >
-                            {{ 'payments.planStatus.' + row.payment.status | translate }}
+                          <span class="pill" [class]="'pill ' + tone(row.payment.status)">
+                            {{
+                              (row.payment.status === 'Recorded'
+                                ? 'payments.status.Paid'
+                                : 'payments.status.Cancelled'
+                              ) | translate
+                            }}
                           </span>
                         }
                       </td>
@@ -510,23 +520,33 @@ export class Payments {
       ),
     )
       .pipe(
-        tap(() => {
-          this.loading.set(true);
-          this.loadFailed.set(false);
-        }),
         switchMap((query) =>
-          forkJoin({
-            visits: this.api.list(query),
-            plan: this.api.planPayments({
-              from: query.from,
-              to: query.to,
-              doctorId: query.doctorId,
+          of(query).pipe(
+            filter((q) => !!q.from && !!q.to),
+            tap(() => {
+              this.loading.set(true);
+              this.loadFailed.set(false);
             }),
-          }).pipe(catchError(() => of(null))),
+            switchMap((validQuery) =>
+              forkJoin({
+                visits: this.api.list(validQuery),
+                plan: this.api.planPayments({
+                  from: validQuery.from,
+                  to: validQuery.to,
+                  doctorId: validQuery.doctorId,
+                }),
+              }).pipe(catchError(() => of(null))),
+            ),
+            defaultIfEmpty(undefined),
+          ),
         ),
         takeUntilDestroyed(),
       )
       .subscribe((result) => {
+        if (result === undefined) {
+          this.loading.set(false);
+          return;
+        }
         if (result === null) {
           // The two ledgers are one view: never leave a partial list or total on screen.
           this.payments.set([]);
@@ -609,8 +629,15 @@ export class Payments {
     return localized(this.languages.language(), d.nameAr, d.nameEn);
   }
 
-  protected tone(status: PaymentRecordStatus): string {
-    return { Paid: 'ok', Pending: 'info', Failed: 'bad', Refunded: 'warn', Cancelled: '' }[status];
+  protected tone(status: PaymentRecordStatus | 'Recorded'): string {
+    return {
+      Paid: 'ok',
+      Pending: 'info',
+      Failed: 'bad',
+      Refunded: 'warn',
+      Cancelled: '',
+      Recorded: 'ok',
+    }[status];
   }
 
   /** What has already gone back of this payment, whatever its status. */

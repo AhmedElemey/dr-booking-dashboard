@@ -29,6 +29,7 @@ describe('patient balances on the payments screen', () => {
     h.fixture.detectChanges();
     h.backend.expectOne((r) => r.url.endsWith('/dashboard/doctors')).flush([]);
     h.backend.expectOne((r) => r.url.endsWith('/dashboard/payments')).flush([paid]);
+    h.backend.expectOne((r) => r.url.endsWith('/dashboard/payments/plan')).flush([]);
     return h;
   }
 
@@ -78,6 +79,7 @@ describe('patient balances on the payments screen', () => {
     expect(request.request.body).toEqual({ method: 'InstaPay', transactionRef: 'TRX-9', reason: 'x' });
     request.flush(paid);
     answer(h.backend, 'GET', '/dashboard/payments', [paid]);
+    answer(h.backend, 'GET', '/dashboard/payments/plan', []);
     await h.settle();
   });
 });

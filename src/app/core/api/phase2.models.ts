@@ -138,6 +138,25 @@ export interface DashboardPayment {
   remainingEgp?: number;
 }
 
+/** One treatment-plan installment payment as listed on the dashboard Payments screen. */
+export interface DashboardPlanPayment {
+  id: string;
+  planId: string;
+  planTitle: string;
+  installmentId: string;
+  installmentNumber: number;
+  patientId: string;
+  familyMemberId: string | null;
+  patientName: string;
+  doctor: { id: string; name: string } | null;
+  amountEgp: number;
+  method: 'Cash' | 'InstaPay' | 'Wallet';
+  referenceNumber: string | null;
+  /** Clinic-local calendar day; deliberately has no time. */
+  paidOn: string;
+  status: 'Recorded' | 'Cancelled';
+}
+
 /** What one patient owes: everything the visits charge, what was paid, and the difference. */
 export interface PatientBalance {
   userId: string;

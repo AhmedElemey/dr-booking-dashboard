@@ -69,6 +69,7 @@ describe('Payments', () => {
     expect(req.request.params.get('from')).toBe('2026-10-16');
     expect(req.request.params.get('to')).toBe('2026-11-14');
     req.flush([payment('Paid')]);
+    pendingGet(h.backend, '/dashboard/payments/plan').flush([]);
     await h.settle();
     expect(h.el.querySelector('tbody')?.textContent).toContain('Mona');
   });
@@ -82,6 +83,7 @@ describe('Payments', () => {
     h.fixture.detectChanges();
     flushDoctors(h.backend);
     pendingGet(h.backend, '/dashboard/payments').flush([payment('Paid')]);
+    pendingGet(h.backend, '/dashboard/payments/plan').flush([]);
     internals(h.fixture)['refund'](payment('Paid'));
     const refund = h.backend.expectOne(
       (r) => r.method === 'POST' && r.url.endsWith('/payments/pay1/refund'),
@@ -89,6 +91,7 @@ describe('Payments', () => {
     expect(refund.request.body).toEqual({ reason: 'Wrong amount' });
     refund.flush(null);
     pendingGet(h.backend, '/dashboard/payments').flush([payment('Refunded')]);
+    pendingGet(h.backend, '/dashboard/payments/plan').flush([]);
     expect(h.snackOpen).toHaveBeenCalled();
   });
 
@@ -103,6 +106,7 @@ describe('Payments', () => {
       h.fixture.detectChanges();
       flushDoctors(h.backend);
       pendingGet(h.backend, '/dashboard/payments').flush([payment('Paid')]);
+      pendingGet(h.backend, '/dashboard/payments/plan').flush([]);
       await h.settle();
       expect(h.el.querySelector('tbody .danger-outline') !== null).toBe(shown);
     }
@@ -113,6 +117,7 @@ describe('Payments', () => {
     h.fixture.detectChanges();
     flushDoctors(h.backend);
     pendingGet(h.backend, '/dashboard/payments').flush([]);
+    pendingGet(h.backend, '/dashboard/payments/plan').flush([]);
     internals(h.fixture)['refund'](payment('Paid'));
     h.backend.expectNone((r) => r.method === 'POST');
   });

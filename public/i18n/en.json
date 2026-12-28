@@ -768,6 +768,8 @@
     "to": "To",
     "collected": "Collected in this list",
     "empty": "No payments in this period.",
+    "loadFailed": "Could not load both payment lists. Check the connection and try again.",
+    "planInstallmentLabel": "Treatment plan installment",
     "col": {
       "date": "Date",
       "patient": "Patient",

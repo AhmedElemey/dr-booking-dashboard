@@ -30,6 +30,7 @@ describe('the receipt button', () => {
     h.fixture.detectChanges();
     answer(h.backend, 'GET', '/dashboard/doctors', []);
     answer(h.backend, 'GET', '/dashboard/payments', payments);
+    answer(h.backend, 'GET', '/dashboard/payments/plan', []);
     await h.settle();
     return h;
   }

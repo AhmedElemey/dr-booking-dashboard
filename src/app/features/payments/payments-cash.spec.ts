@@ -134,6 +134,7 @@ describe('cash payments with online payments off', () => {
           doctor: { id: 'd1', name: 'Dr. Sara' },
         },
       ]);
+    h.backend.expectOne((r) => r.url.endsWith('/dashboard/payments/plan')).flush([]);
     await h.settle();
 
     expect(h.el.textContent).toContain(en.payments.title);
@@ -168,6 +169,7 @@ describe('the refund line under a payment', () => {
     h.fixture.detectChanges();
     h.backend.expectOne((r) => r.url.endsWith('/dashboard/doctors')).flush([]);
     h.backend.expectOne((r) => r.url.endsWith('/dashboard/payments')).flush([row]);
+    h.backend.expectOne((r) => r.url.endsWith('/dashboard/payments/plan')).flush([]);
     await h.settle();
     return h;
   };

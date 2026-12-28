@@ -6,6 +6,7 @@ import {
   inject,
   signal,
 } from '@angular/core';
+import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
@@ -16,14 +17,19 @@ import { MatIcon } from '@angular/material/icon';
 import { MatProgressBar } from '@angular/material/progress-bar';
 import { MatOption, MatSelect } from '@angular/material/select';
 import { TranslatePipe } from '@ngx-translate/core';
-import { filter, switchMap } from 'rxjs';
+import { catchError, filter, forkJoin, map, merge, of, Subject, switchMap, tap } from 'rxjs';
 
 import { AuthService } from '../../core/auth/auth.service';
 import { DoctorsApi } from '../../core/api/doctors.api';
 import { Doctor } from '../../core/api/models';
 import { PaymentsApi } from '../../core/api/payments.api';
 import { PaymentReceiptSheet } from './payment-receipt-sheet';
-import { DashboardPayment, PatientBalance, PaymentRecordStatus } from '../../core/api/phase2.models';
+import {
+  DashboardPayment,
+  DashboardPlanPayment,
+  PatientBalance,
+  PaymentRecordStatus,
+} from '../../core/api/phase2.models';
 import { FeaturesService } from '../../core/config/features.service';
 import { ToastService } from '../../core/http/toast.service';
 import { LanguageService } from '../../core/i18n/language.service';
@@ -33,7 +39,11 @@ import { ClinicTime } from '../../core/time/clinic-time.service';
 import { egp } from '../../core/util/format';
 import { ConfirmDialog, ConfirmDialogData } from '../../shared/confirm-dialog';
 import { DateField } from '../../shared/date-field';
-import { MarkPaidDialog, MarkPaidDialogData, MarkPaidDialogResult } from '../../shared/mark-paid-dialog';
+import {
+  MarkPaidDialog,
+  MarkPaidDialogData,
+  MarkPaidDialogResult,
+} from '../../shared/mark-paid-dialog';
 import {
   PartialRefundDialog,
   PartialRefundDialogData,
@@ -86,159 +96,214 @@ const STATUSES: PaymentRecordStatus[] = ['Pending', 'Paid', 'Failed', 'Refunded'
       </div>
 
       @if (view() === 'payments') {
-      <div class="filters">
-        <app-date-field
-          [label]="'payments.from' | translate"
-          subscriptSizing="dynamic"
-          [ngModel]="from()"
-          (ngModelChange)="from.set($event)"
-        />
-        <app-date-field
-          [label]="'payments.to' | translate"
-          subscriptSizing="dynamic"
-          [ngModel]="to()"
-          (ngModelChange)="to.set($event)"
-        />
-        <mat-form-field appearance="outline" subscriptSizing="dynamic">
-          <mat-label>{{ 'agenda.status' | translate }}</mat-label>
-          <mat-select [value]="status()" (selectionChange)="status.set($event.value)">
-            <mat-option value="">{{ 'common.all' | translate }}</mat-option>
-            @for (s of statuses; track s) {
-              <mat-option [value]="s">{{ 'payments.status.' + s | translate }}</mat-option>
-            }
-          </mat-select>
-        </mat-form-field>
-        @if (doctors().length > 1) {
+        <div class="filters">
+          <app-date-field
+            [label]="'payments.from' | translate"
+            subscriptSizing="dynamic"
+            [ngModel]="from()"
+            (ngModelChange)="from.set($event)"
+          />
+          <app-date-field
+            [label]="'payments.to' | translate"
+            subscriptSizing="dynamic"
+            [ngModel]="to()"
+            (ngModelChange)="to.set($event)"
+          />
           <mat-form-field appearance="outline" subscriptSizing="dynamic">
-            <mat-label>{{ 'agenda.doctor' | translate }}</mat-label>
-            <mat-select [value]="doctorId()" (selectionChange)="doctorId.set($event.value)">
+            <mat-label>{{ 'agenda.status' | translate }}</mat-label>
+            <mat-select [value]="status()" (selectionChange)="status.set($event.value)">
               <mat-option value="">{{ 'common.all' | translate }}</mat-option>
-              @for (d of doctors(); track d.id) {
-                <mat-option [value]="d.id">{{ doctorName(d) }}</mat-option>
+              @for (s of statuses; track s) {
+                <mat-option [value]="s">{{ 'payments.status.' + s | translate }}</mat-option>
               }
             </mat-select>
           </mat-form-field>
-        }
-        <span class="grow"></span>
-        <p class="total">
-          {{ 'payments.collected' | translate }}:
-          <strong class="num">{{ collected() }} {{ 'common.egp' | translate }}</strong>
-        </p>
-      </div>
+          @if (doctors().length > 1) {
+            <mat-form-field appearance="outline" subscriptSizing="dynamic">
+              <mat-label>{{ 'agenda.doctor' | translate }}</mat-label>
+              <mat-select [value]="doctorId()" (selectionChange)="doctorId.set($event.value)">
+                <mat-option value="">{{ 'common.all' | translate }}</mat-option>
+                @for (d of doctors(); track d.id) {
+                  <mat-option [value]="d.id">{{ doctorName(d) }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+          }
+          <span class="grow"></span>
+          @if (!loadFailed()) {
+            <p class="total">
+              {{ 'payments.collected' | translate }}:
+              <strong class="num">{{ collected() }} {{ 'common.egp' | translate }}</strong>
+            </p>
+          }
+        </div>
 
-      <section class="panel">
-        @if (loading()) {
-          <mat-progress-bar mode="indeterminate" />
-        }
-        @if (payments().length === 0 && !loading()) {
-          <p class="empty-state">{{ 'payments.empty' | translate }}</p>
-        } @else {
-          <div class="table-wrap">
-            <table class="data-table">
-              <thead>
-                <tr>
-                  <th scope="col">{{ 'payments.col.date' | translate }}</th>
-                  <th scope="col">{{ 'payments.col.patient' | translate }}</th>
-                  <th scope="col">{{ 'agenda.col.doctor' | translate }}</th>
-                  <th scope="col">{{ 'payments.col.method' | translate }}</th>
-                  <th scope="col">{{ 'payments.col.amount' | translate }}</th>
-                  <th scope="col">{{ 'agenda.col.status' | translate }}</th>
-                  <th scope="col">
-                    <span class="sr-only">{{ 'common.actions' | translate }}</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (p of payments(); track p.id) {
+        <section class="panel">
+          @if (loading()) {
+            <mat-progress-bar mode="indeterminate" />
+          }
+          @if (loadFailed() && !loading()) {
+            <p class="empty-state">{{ 'payments.loadFailed' | translate }}</p>
+          } @else if (listRows().length === 0 && !loading()) {
+            <p class="empty-state">{{ 'payments.empty' | translate }}</p>
+          } @else {
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
                   <tr>
-                    <td [attr.data-label]="'payments.col.date' | translate">
-                      {{ clinicTime.date(p.paidAt || p.createdAt) }}
-                      <span class="ltr-text muted">{{
-                        clinicTime.time(p.paidAt || p.createdAt)
-                      }}</span>
-                    </td>
-                    <td [attr.data-label]="'payments.col.patient' | translate">
-                      <span dir="auto">
-                        {{ p.patient?.fullName || '-' }}
-                      </span>
-                    </td>
-                    <td [attr.data-label]="'agenda.col.doctor' | translate">
-                      <span dir="auto">
-                        {{ p.doctor?.name || ('payments.noDoctor' | translate) }}
-                      </span>
-                    </td>
-                    <td [attr.data-label]="'payments.col.method' | translate">
-                      {{ 'payments.method.' + p.method | translate }}
-                      @if (p.transactionRef) {
-                        <span class="ltr-text muted">{{ p.transactionRef }}</span>
-                      }
-                    </td>
-                    <td class="num" [attr.data-label]="'payments.col.amount' | translate">
-                      {{ amount(p.amountEgp) }} {{ 'common.egp' | translate }}
-                      @if (isPartlyRefunded(p)) {
-                        <span class="muted partial">
-                          {{
-                            'payments.partiallyRefunded'
-                              | translate
-                                : { refunded: amount(refundedOf(p)), total: amount(p.amountEgp) }
-                          }}
+                    <th scope="col">{{ 'payments.col.date' | translate }}</th>
+                    <th scope="col">{{ 'payments.col.patient' | translate }}</th>
+                    <th scope="col">{{ 'agenda.col.doctor' | translate }}</th>
+                    <th scope="col">{{ 'payments.col.method' | translate }}</th>
+                    <th scope="col">{{ 'payments.col.amount' | translate }}</th>
+                    <th scope="col">{{ 'agenda.col.status' | translate }}</th>
+                    <th scope="col">
+                      <span class="sr-only">{{ 'common.actions' | translate }}</span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (row of listRows(); track row.kind + row.payment.id) {
+                    <tr>
+                      <td [attr.data-label]="'payments.col.date' | translate">
+                        @if (row.kind === 'visit') {
+                          {{ clinicTime.date(row.payment.paidAt || row.payment.createdAt) }}
+                          <span class="ltr-text muted">{{
+                            clinicTime.time(row.payment.paidAt || row.payment.createdAt)
+                          }}</span>
+                        } @else {
+                          {{ clinicTime.keyLabel(row.payment.paidOn, 'd LLL yyyy') }}
+                        }
+                      </td>
+                      <td [attr.data-label]="'payments.col.patient' | translate">
+                        @if (row.kind === 'visit') {
+                          <span dir="auto">{{ row.payment.patient?.fullName || '-' }}</span>
+                        } @else {
+                          <span dir="auto">{{ row.payment.patientName || '-' }}</span>
+                          <span class="muted plan-detail" dir="auto">
+                            {{ 'payments.planLabel' | translate }}: {{ row.payment.planTitle }} ·
+                            {{ 'payments.installment' | translate }}
+                            {{ row.payment.installmentNumber }}
+                          </span>
+                        }
+                      </td>
+                      <td [attr.data-label]="'agenda.col.doctor' | translate">
+                        <span dir="auto">
+                          @if (row.kind === 'visit') {
+                            {{ row.payment.doctor?.name || ('payments.noDoctor' | translate) }}
+                          } @else {
+                            {{ row.payment.doctor?.name || ('payments.noDoctor' | translate) }}
+                          }
                         </span>
-                      }
-                    </td>
-                    <td [attr.data-label]="'agenda.col.status' | translate">
-                      <span class="pill" [class]="'pill ' + tone(p.status)">{{
-                        'payments.status.' + p.status | translate
-                      }}</span>
-                    </td>
-                    <td class="end">
-                      @if (paymentReceiptsEnabled() && receiptable(p.status)) {
-                        <button
-                          mat-stroked-button
-                          type="button"
-                          [disabled]="busyId() === p.id"
-                          (click)="openReceipt(p)"
-                        >
-                          <mat-icon>receipt_long</mat-icon>{{ 'receipt.action' | translate }}
-                        </button>
-                      }
-                      @if (p.status === 'Paid' && canRefund()) {
-                        <button
-                          mat-stroked-button
-                          type="button"
-                          [disabled]="busyId() === p.id"
-                          (click)="correctMethod(p)"
-                        >
-                          <mat-icon>edit</mat-icon>{{ 'payments.correct' | translate }}
-                        </button>
-                        @if (partialRefundEnabled()) {
+                      </td>
+                      <td [attr.data-label]="'payments.col.method' | translate">
+                        @if (row.kind === 'visit') {
+                          {{ 'payments.method.' + row.payment.method | translate }}
+                          @if (row.payment.transactionRef) {
+                            <span class="ltr-text muted">{{ row.payment.transactionRef }}</span>
+                          }
+                        } @else {
+                          {{ 'payments.method.' + row.payment.method | translate }}
+                          @if (row.payment.referenceNumber) {
+                            <span class="ltr-text muted">{{ row.payment.referenceNumber }}</span>
+                          }
+                        }
+                      </td>
+                      <td class="num" [attr.data-label]="'payments.col.amount' | translate">
+                        {{ amount(row.payment.amountEgp) }} {{ 'common.egp' | translate }}
+                        @if (row.kind === 'visit' && isPartlyRefunded(row.payment)) {
+                          <span class="muted partial">
+                            {{
+                              'payments.partiallyRefunded'
+                                | translate
+                                  : {
+                                      refunded: amount(refundedOf(row.payment)),
+                                      total: amount(row.payment.amountEgp),
+                                    }
+                            }}
+                          </span>
+                        }
+                      </td>
+                      <td [attr.data-label]="'agenda.col.status' | translate">
+                        @if (row.kind === 'visit') {
+                          <span class="pill" [class]="'pill ' + tone(row.payment.status)">{{
+                            'payments.status.' + row.payment.status | translate
+                          }}</span>
+                        } @else {
+                          <span
+                            class="pill"
+                            [class]="
+                              'pill ' + (row.payment.status === 'Recorded' ? 'success' : 'muted')
+                            "
+                          >
+                            {{ 'payments.planStatus.' + row.payment.status | translate }}
+                          </span>
+                        }
+                      </td>
+                      <td class="end">
+                        @if (row.kind === 'visit') {
+                          @if (paymentReceiptsEnabled() && receiptable(row.payment.status)) {
+                            <button
+                              mat-stroked-button
+                              type="button"
+                              [disabled]="busyId() === row.payment.id"
+                              (click)="openReceipt(row.payment)"
+                            >
+                              <mat-icon>receipt_long</mat-icon>{{ 'receipt.action' | translate }}
+                            </button>
+                          }
+                          @if (row.payment.status === 'Paid' && canRefund()) {
+                            <button
+                              mat-stroked-button
+                              type="button"
+                              [disabled]="busyId() === row.payment.id"
+                              (click)="correctMethod(row.payment)"
+                            >
+                              <mat-icon>edit</mat-icon>{{ 'payments.correct' | translate }}
+                            </button>
+                            @if (partialRefundEnabled()) {
+                              <button
+                                mat-stroked-button
+                                type="button"
+                                class="danger-outline"
+                                [disabled]="
+                                  busyId() === row.payment.id ||
+                                  refundedOf(row.payment) >= row.payment.amountEgp
+                                "
+                                (click)="partialRefund(row.payment)"
+                              >
+                                <mat-icon>exposure_minus_2</mat-icon
+                                >{{ 'payments.partialRefund' | translate }}
+                              </button>
+                            }
+                            <button
+                              mat-stroked-button
+                              type="button"
+                              class="danger-outline"
+                              [disabled]="busyId() === row.payment.id"
+                              (click)="refund(row.payment)"
+                            >
+                              <mat-icon>undo</mat-icon>{{ 'payments.refund' | translate }}
+                            </button>
+                          }
+                        } @else if (paymentReceiptsEnabled() && row.payment.status === 'Recorded') {
                           <button
                             mat-stroked-button
                             type="button"
-                            class="danger-outline"
-                            [disabled]="busyId() === p.id || refundedOf(p) >= p.amountEgp"
-                            (click)="partialRefund(p)"
+                            [disabled]="busyId() === row.payment.id"
+                            (click)="openReceipt(row.payment)"
                           >
-                            <mat-icon>exposure_minus_2</mat-icon>{{ 'payments.partialRefund' | translate }}
+                            <mat-icon>receipt_long</mat-icon>{{ 'receipt.action' | translate }}
                           </button>
                         }
-                        <button
-                          mat-stroked-button
-                          type="button"
-                          class="danger-outline"
-                          [disabled]="busyId() === p.id"
-                          (click)="refund(p)"
-                        >
-                          <mat-icon>undo</mat-icon>{{ 'payments.refund' | translate }}
-                        </button>
-                      }
-                    </td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-          </div>
-        }
-      </section>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </section>
       } @else {
         <div class="filters">
           <mat-form-field appearance="outline" subscriptSizing="dynamic">
@@ -311,7 +376,8 @@ const STATUSES: PaymentRecordStatus[] = ['Pending', 'Paid', 'Failed', 'Refunded'
     .views .active {
       --mat-button-outlined-label-text-color: #0e9f9a;
     }
-    .partial {
+    .partial,
+    .plan-detail {
       display: block;
       font-size: 12px;
     }
@@ -362,6 +428,42 @@ export class Payments {
   protected readonly status = signal<PaymentRecordStatus | ''>('');
   protected readonly doctorId = signal('');
   protected readonly payments = signal<DashboardPayment[]>([]);
+  protected readonly planPayments = signal<DashboardPlanPayment[]>([]);
+  protected readonly loadFailed = signal(false);
+  private readonly refreshPayments$ = new Subject<void>();
+  protected readonly visiblePlanPayments = computed(() => {
+    const selected = this.status();
+    if (!selected) return this.planPayments();
+    return selected === 'Paid'
+      ? this.planPayments().filter((payment) => payment.status === 'Recorded')
+      : [];
+  });
+  protected readonly listRows = computed(() => {
+    const rows: (
+      | {
+          kind: 'visit';
+          payment: DashboardPayment;
+          day: string;
+        }
+      | {
+          kind: 'plan';
+          payment: DashboardPlanPayment;
+          day: string;
+        }
+    )[] = [
+      ...this.payments().map((payment) => ({
+        kind: 'visit' as const,
+        payment,
+        day: this.clinicTime.dateKey(payment.paidAt || payment.createdAt),
+      })),
+      ...this.visiblePlanPayments().map((payment) => ({
+        kind: 'plan' as const,
+        payment,
+        day: payment.paidOn,
+      })),
+    ];
+    return rows.sort((a, b) => b.day.localeCompare(a.day));
+  });
   protected readonly view = signal<'payments' | 'balances'>('payments');
   protected readonly balances = signal<PatientBalance[]>([]);
   protected readonly onlyOwing = signal(true);
@@ -379,21 +481,63 @@ export class Payments {
     egp(
       this.payments()
         .filter((p) => p.status === 'Paid')
-        .reduce((sum, p) => sum + p.amountEgp - this.refundedOf(p), 0),
+        .reduce((sum, p) => sum + p.amountEgp - this.refundedOf(p), 0) +
+        this.visiblePlanPayments()
+          .filter((p) => p.status === 'Recorded')
+          .reduce((sum, p) => sum + p.amountEgp, 0),
     ),
   );
 
   constructor() {
     this.doctorsApi.list().subscribe((d) => this.doctors.set(d));
-    effect(() => {
-      const query = {
+    const query$ = toObservable(
+      computed(() => ({
         from: this.from(),
         to: this.to(),
         status: this.status(),
         doctorId: this.doctorId(),
-      };
-      if (query.from && query.to) this.load(query);
-    });
+      })),
+    );
+    merge(
+      query$,
+      this.refreshPayments$.pipe(
+        map(() => ({
+          from: this.from(),
+          to: this.to(),
+          status: this.status(),
+          doctorId: this.doctorId(),
+        })),
+      ),
+    )
+      .pipe(
+        tap(() => {
+          this.loading.set(true);
+          this.loadFailed.set(false);
+        }),
+        switchMap((query) =>
+          forkJoin({
+            visits: this.api.list(query),
+            plan: this.api.planPayments({
+              from: query.from,
+              to: query.to,
+              doctorId: query.doctorId,
+            }),
+          }).pipe(catchError(() => of(null))),
+        ),
+        takeUntilDestroyed(),
+      )
+      .subscribe((result) => {
+        if (result === null) {
+          // The two ledgers are one view: never leave a partial list or total on screen.
+          this.payments.set([]);
+          this.planPayments.set([]);
+          this.loadFailed.set(true);
+        } else {
+          this.payments.set(result.visits.items);
+          this.planPayments.set(result.plan);
+        }
+        this.loading.set(false);
+      });
     effect(() => {
       const query = { search: this.search(), onlyOwing: this.onlyOwing() };
       if (this.view() === 'balances') this.loadBalances(query);
@@ -416,7 +560,7 @@ export class Payments {
    * The receipt for one payment, on the screen and on paper from the same answer: the desk payment or the plan
    * installment payment, whichever this row is (F5.2, Dec 22, 2026).
    */
-  protected openReceipt(payment: DashboardPayment): void {
+  protected openReceipt(payment: DashboardPayment | DashboardPlanPayment): void {
     this.busyId.set(payment.id);
     this.api.receipt(payment.id).subscribe({
       next: (receipt) => {
@@ -453,22 +597,8 @@ export class Payments {
       });
   }
 
-  private load(
-    query = {
-      from: this.from(),
-      to: this.to(),
-      status: this.status(),
-      doctorId: this.doctorId(),
-    },
-  ): void {
-    this.loading.set(true);
-    this.api.list(query).subscribe({
-      next: (page) => {
-        this.payments.set(page.items);
-        this.loading.set(false);
-      },
-      error: () => this.loading.set(false),
-    });
+  private load(): void {
+    this.refreshPayments$.next();
   }
 
   protected amount(value: number): string {
@@ -517,7 +647,9 @@ export class Payments {
       )
       .afterClosed()
       .pipe(
-        filter((answer): answer is PartialRefundDialogResult => answer !== null && answer !== undefined),
+        filter(
+          (answer): answer is PartialRefundDialogResult => answer !== null && answer !== undefined,
+        ),
         switchMap((answer) => {
           this.busyId.set(payment.id);
           return this.api.partialRefund(payment.id, {
@@ -555,7 +687,9 @@ export class Payments {
       })
       .afterClosed()
       .pipe(
-        filter((reason): reason is string => typeof reason === 'string' && reason.trim().length > 0),
+        filter(
+          (reason): reason is string => typeof reason === 'string' && reason.trim().length > 0,
+        ),
         switchMap((reason) => {
           this.busyId.set(payment.id);
           return this.api.refund(payment.id, reason.trim());

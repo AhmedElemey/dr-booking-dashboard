@@ -9,6 +9,7 @@ import {
   PaymentReceipt,
   ReceiptLabels,
   forLines,
+  formatReceiptDate,
   methodKey,
   money,
   printReceipt,
@@ -35,7 +36,7 @@ import {
         <dt>{{ 'receipt.patient' | translate }}</dt>
         <dd dir="auto">{{ receipt.patientName }}</dd>
         <dt>{{ 'receipt.date' | translate }}</dt>
-        <dd>{{ receipt.paidOn }}</dd>
+        <dd>{{ paidOn() }}</dd>
         <dt>{{ 'receipt.method' | translate }}</dt>
         <dd>{{ methodKey(receipt.method) | translate }}</dd>
         <dt>{{ 'receipt.receiptId' | translate }}</dt>
@@ -125,6 +126,10 @@ export class PaymentReceiptSheet {
 
   protected money = money;
   protected methodKey = methodKey;
+
+  protected paidOn(): string {
+    return formatReceiptDate(this.receipt.paidOn, this.language.language());
+  }
 
   protected lines(): string[] {
     return forLines(this.receipt, this.language.language());

@@ -24,6 +24,7 @@ import { errorInterceptor } from './error.interceptor';
 
 const NEW_CODES = [
   'CLINIC_CLOSED',
+  'DOCTOR_ON_LEAVE',
   'COUPON_INVALID',
   'ALREADY_REVIEWED',
   'NOT_REVIEWABLE',

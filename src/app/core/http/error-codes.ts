@@ -28,6 +28,7 @@ export const KNOWN_ERROR_CODES = [
   'FEATURE_DISABLED',
   'DEMO_UPLOADS_DISABLED',
   'CLINIC_CLOSED',
+  'DOCTOR_ON_LEAVE',
   'COUPON_INVALID',
   // A coupon that only works on a patient's first booking (Ahmed, Dec 22, 2026): a refusal the patient can act on,
   // so it says why instead of the generic message.

@@ -60,4 +60,16 @@ describe('permissionGuard', () => {
     const { result } = await run('payments.view', null);
     expect(result).toBe(true);
   });
+
+  // The doctor's own list (the owner's decision, 29 Dec 2026): the lab is his, the shelf is not, so the stock page is
+  // closed to him by the key the server answers with and the lab page opens.
+  it('closes the stock to a doctor and opens the lab orders', async () => {
+    const doctorKeys = ['lab.view', 'lab.edit', 'patients.view', 'chart.view'];
+
+    const stock = await run('inventory.view', doctorKeys);
+    expect(stock.result).toBeInstanceOf(UrlTree);
+    expect(stock.router.serializeUrl(stock.result as UrlTree)).toBe('/agenda');
+
+    expect((await run('lab.view', doctorKeys)).result).toBe(true);
+  });
 });

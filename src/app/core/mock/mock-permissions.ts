@@ -86,9 +86,9 @@ export const PERMISSION_CATALOG: MockPermission[] = [
   permission('lab.edit', 'lab', 'إدارة طلبات المعمل', 'Manage lab orders',
     'كتابة طلب معمل وتعديله وتغيير حالته.', 'Write a lab order, change it and move it along.', true, true),
   permission('inventory.view', 'inventory', 'عرض المخزون', 'View the stock',
-    'فتح المخزون وحركته.', 'Open the stock and its movements.', true, true),
+    'فتح المخزون وحركته.', 'Open the stock and its movements.', false, true),
   permission('inventory.edit', 'inventory', 'إدارة المخزون', 'Manage the stock',
-    'إضافة صنف وتعديله والصرف منه وتسجيل حركة.', 'Add an item, change it, take from it and record a movement.', true, true),
+    'إضافة صنف وتعديله والصرف منه وتسجيل حركة.', 'Add an item, change it, take from it and record a movement.', false, true),
   permission('finance.cashClose', 'finance', 'إغلاق صندوق اليوم', 'Close the cash box',
     'عدّ النقد في الدرج في نهاية اليوم وإغلاق الصندوق، ومقارنته بما توقعه النظام.', 'Count the drawer at the end of the day, close it, and compare it with what the system expected.', false, false),
 ];

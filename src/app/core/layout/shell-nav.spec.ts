@@ -223,6 +223,20 @@ describe('Shell navigation (phase 2)', () => {
     expect(l).not.toContain('/inventory');
   });
 
+  // The doctor's own list (the owner's decision, 29 Dec 2026): the lab is his work and the shelf is the clinic's stock,
+  // so a doctor signed in with the keys the server answers for him sees the lab orders and no stock at all.
+  it('shows a doctor the lab orders and not the stock', () => {
+    const h = setupPage(Shell, { features: [...PHASE2_FEATURE_KEYS, 'labOrders', 'inventory'] });
+    TestBed_auth(h).user.set(user('Doctor') as never);
+    (internals(h.fixture)['permissions'] as PermissionsService).keys.set(
+      new Set(['lab.view', 'lab.edit', 'patients.view', 'chart.view', 'payments.view']),
+    );
+
+    const l = (internals(h.fixture)['nav']() as { link: string }[]).map((i) => i.link);
+    expect(l).toContain('/lab-orders');
+    expect(l).not.toContain('/inventory');
+  });
+
   it('turns a single page on with its own switch only', () => {
     const l = links('ClinicStaff', ['holidayCalendar']);
     expect(l).toContain('/holidays');

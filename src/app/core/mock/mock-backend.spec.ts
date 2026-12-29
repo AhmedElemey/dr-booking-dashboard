@@ -442,4 +442,14 @@ describe('mock backend (phase 2)', () => {
     const busy = await fail(call('POST', `/dashboard/appointments/${next.id}/start`));
     expect(busy.status).toBe(409);
   });
+
+  // The demo build's doctor follows the backend's catalog (the owner's decision, 29 Dec 2026): the lab orders are his,
+  // the stock is not.
+  it('gives the demo doctor the lab and no stock', async () => {
+    const keys = await call<string[]>('GET', '/dashboard/permissions/me', null, 'doctor');
+    expect(keys).toContain('lab.view');
+    expect(keys).toContain('lab.edit');
+    expect(keys).not.toContain('inventory.view');
+    expect(keys).not.toContain('inventory.edit');
+  });
 });

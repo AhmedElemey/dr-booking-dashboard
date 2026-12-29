@@ -109,7 +109,7 @@ interface CampaignDialogData {
               }
             </mat-select>
           </mat-form-field>
-          <mat-form-field appearance="outline">
+          <mat-form-field appearance="outline" class="months-field">
             <mat-label>{{ 'recall.months' | translate }}</mat-label>
             <input matInput type="number" formControlName="monthsSinceLastVisit" min="1" max="60" />
             <mat-hint>{{ 'recall.monthsHint' | translate }}</mat-hint>
@@ -155,6 +155,9 @@ interface CampaignDialogData {
     </form>
   `,
   styles: `
+    .months-field {
+      margin-block-end: 20px;
+    }
     .placeholders {
       margin: -8px 0 12px;
       font-size: 12px;

@@ -235,6 +235,22 @@ export class MockBackend {
     return a;
   }
 
+  /** The clinic-local days a doctor is away inside a window, in order: a cancelled leave answers nothing. */
+  private leaveDates(doctorId: string, from: string, to: string): string[] {
+    const days = new Set<string>();
+    for (const leave of this.state.p2.doctorLeaves) {
+      if (leave.doctorId !== doctorId || leave.cancelledAt) continue;
+      let day = DateTime.fromISO(leave.fromDate);
+      const last = DateTime.fromISO(leave.toDate);
+      while (day <= last) {
+        const key = day.toFormat('yyyy-MM-dd');
+        if (key >= from && key <= to) days.add(key);
+        day = day.plus({ days: 1 });
+      }
+    }
+    return [...days].sort();
+  }
+
   localDate(iso: string): string {
     return DateTime.fromISO(iso, { zone: MOCK_TZ }).toFormat('yyyy-MM-dd');
   }
@@ -639,11 +655,15 @@ export class MockBackend {
         const from = query.get('from')!;
         const to = query.get('to')!;
         const status = query.get('status');
-        return this.state.slots
+        const rows = this.state.slots
           .filter((s) => s.doctorId === doctor.id && (!status || s.status === status))
           .filter((s) => this.localDate(s.startsAt) >= from && this.localDate(s.startsAt) <= to)
           .sort((a, b) => a.startsAt.localeCompare(b.startsAt))
           .map((s) => this.slotWithPatient(s));
+        // The days the doctor is away inside the window, as the API answers them: dates only, no reason, and nothing at
+        // all when there are none (the owner's decision, 29 Dec 2026).
+        const leaveDates = this.leaveDates(doctor.id, from, to);
+        return leaveDates.length === 0 ? rows : new WithHeaders(rows, { 'X-Leave-Dates': leaveDates.join(',') });
       },
     ],
     [

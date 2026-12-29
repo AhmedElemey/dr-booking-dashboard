@@ -187,7 +187,7 @@ export class NewAppointment {
     const today = this.clinicTime.today();
     this.doctorsApi
       .slots(doctorId, { from: today, to: addDays(today, LOOKAHEAD_DAYS - 1), status: 'Open' })
-      .subscribe((slots) => {
+      .subscribe(({ slots }) => {
         // Like the public site, hide slots whose start time has already passed.
         this.openSlots.set(futureSlots(slots, this.clock.now()));
         this.slotsLoaded.set(true);

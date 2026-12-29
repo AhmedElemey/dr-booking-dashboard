@@ -90,6 +90,8 @@ export class SlotCalendar implements OnDestroy {
   protected readonly view = signal<'day' | 'week'>('week');
   protected readonly anchor = signal(this.clinicTime.today());
   protected readonly slots = signal<Slot[]>([]);
+  /** The days this doctor is away inside the loaded window, as the API named them (clinic-local `yyyy-MM-dd`). */
+  protected readonly leaveDates = signal<string[]>([]);
   protected readonly loading = signal(false);
   /** True when the slots request kept failing after all retries; the panel shows an error with retry instead of an empty week. */
   protected readonly loadError = signal(false);
@@ -183,6 +185,7 @@ export class SlotCalendar implements OnDestroy {
       this.loadError.set(false);
       this.retrying.set(false);
       this.slots.set([]);
+      this.leaveDates.set([]);
       if (this.retryTimer) {
         clearTimeout(this.retryTimer);
         this.retryTimer = null;
@@ -190,9 +193,10 @@ export class SlotCalendar implements OnDestroy {
     }
     this.loading.set(true);
     this.api.slots(doctorId, { from, to }, { skipErrorToast: true }).subscribe({
-      next: (slots) => {
+      next: ({ slots, leaveDates }) => {
         if (seq !== this.loadSeq) return;
         this.slots.set(slots);
+        this.leaveDates.set(leaveDates);
         this.loading.set(false);
         this.retrying.set(false);
       },

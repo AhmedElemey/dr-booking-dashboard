@@ -453,7 +453,7 @@ export class AppointmentDrawer implements OnInit {
     this.doctorsApi
       .slots(doctorId, { from: today, to: addDays(today, 13), status: 'Open' })
       .subscribe({
-        next: (slots) => {
+        next: ({ slots }) => {
           // The availability answer starts at the beginning of today, so it still holds the slots
           // that have already gone; offering one of those fails with "this slot's time has passed".
           this.openSlots.set(futureSlots(slots, this.clock.now()));

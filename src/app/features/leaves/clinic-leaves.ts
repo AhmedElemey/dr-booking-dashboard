@@ -1,5 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { ChangeDetectionStrategy, Component, computed, inject, signal, ViewChild } from '@angular/core';
+import { FormBuilder, FormGroupDirective, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButton, MatIconButton } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatError, MatFormField, MatLabel } from '@angular/material/form-field';
@@ -290,6 +290,8 @@ export class ClinicLeaves {
     reason: [''],
   });
 
+  @ViewChild(FormGroupDirective) private formDirective!: FormGroupDirective;
+
   constructor() {
     this.doctorsApi.list().subscribe((list) => this.doctors.set(list));
     this.load();
@@ -328,7 +330,7 @@ export class ClinicLeaves {
         next: () => {
           this.saving.set(false);
           this.toast.success('leaves.created');
-          this.form.reset({ doctorId: '', fromDate: '', toDate: '', reason: '' });
+          this.formDirective.resetForm({ doctorId: '', fromDate: '', toDate: '', reason: '' });
           this.load();
         },
         error: () => this.saving.set(false),

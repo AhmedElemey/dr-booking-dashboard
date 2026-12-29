@@ -75,6 +75,8 @@ export class NewAppointment {
   protected readonly doctors = signal<Doctor[]>([]);
   protected readonly services = signal<Service[]>([]);
   protected readonly openSlots = signal<Slot[]>([]);
+  /** The days this doctor is away in the same window: the picker never offers his times on them. */
+  protected readonly leaveDates = signal<string[]>([]);
   protected readonly selectedSlot = signal<Slot | null>(null);
   protected readonly slotsLoaded = signal(false);
   protected readonly saving = signal(false);
@@ -187,8 +189,9 @@ export class NewAppointment {
     const today = this.clinicTime.today();
     this.doctorsApi
       .slots(doctorId, { from: today, to: addDays(today, LOOKAHEAD_DAYS - 1), status: 'Open' })
-      .subscribe(({ slots }) => {
-        // Like the public site, hide slots whose start time has already passed.
+      .subscribe(({ slots, leaveDates }) => {
+        // Like the public site, hide slots whose start time has already passed, and never offer a day the doctor is away.
+        this.leaveDates.set(leaveDates);
         this.openSlots.set(futureSlots(slots, this.clock.now()));
         this.slotsLoaded.set(true);
       });

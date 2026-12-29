@@ -120,15 +120,22 @@ export class SlotPicker {
   protected readonly clinicTime = inject(ClinicTime);
 
   readonly slots = input.required<Slot[]>();
+  /**
+   * Clinic-local `yyyy-MM-dd` days the doctor is away. His slots on those days are never offered, even when the API still
+   * lists them: the day of a leave is not a day the desk can book.
+   */
+  readonly leaveDates = input<string[]>([]);
   readonly selectedId = input<string | null>(null);
   readonly selected = output<Slot>();
 
   protected readonly activeDayKey = signal<string | null>(null);
 
   protected readonly days = computed<Day[]>(() => {
+    const away = new Set(this.leaveDates());
     const byDay = new Map<string, Slot[]>();
     for (const slot of [...this.slots()].sort((a, b) => a.startsAt.localeCompare(b.startsAt))) {
       const key = this.clinicTime.dateKey(slot.startsAt);
+      if (away.has(key)) continue;
       byDay.set(key, [...(byDay.get(key) ?? []), slot]);
     }
     return [...byDay].map(([key, slots]) => ({ key, slots }));

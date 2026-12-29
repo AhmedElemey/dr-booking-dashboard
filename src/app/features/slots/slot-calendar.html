@@ -91,6 +91,12 @@
         </button>
       </div>
     } @else {
+    @if (leaveBanner(); as days) {
+      <div class="leave-banner" role="status">
+        <mat-icon aria-hidden="true">beach_access</mat-icon>
+        <p>{{ 'slots.leaveBanner' | translate: { days } }}</p>
+      </div>
+    }
     <div class="columns" [class.single]="view() === 'day'">
       @for (col of columns(); track col.key) {
         <div class="column" [class.today]="col.key === clinicTime.today()">
@@ -102,6 +108,11 @@
             @if (col.holiday) {
               <span class="holiday" [title]="col.holiday">
                 <mat-icon aria-hidden="true">beach_access</mat-icon>{{ col.holiday }}
+              </span>
+            }
+            @if (col.leave) {
+              <span class="on-leave">
+                <mat-icon aria-hidden="true">event_busy</mat-icon>{{ 'slots.onLeave' | translate }}
               </span>
             }
             <span class="muted tally">

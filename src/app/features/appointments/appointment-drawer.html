@@ -377,6 +377,7 @@
           } @else {
             <app-slot-picker
               [slots]="openSlots()"
+              [leaveDates]="slotLeaveDates()"
               [selectedId]="targetSlot()?.id ?? null"
               (selected)="targetSlot.set($event)"
             />

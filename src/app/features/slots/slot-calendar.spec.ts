@@ -7,6 +7,7 @@ import en from '../../../../public/i18n/en.json';
 import { provideTestTranslations } from '../../../testing/test-providers';
 import { Doctor, Slot } from '../../core/api/models';
 import { API_ROOT } from '../../core/config/api-url';
+import { ClinicTime } from '../../core/time/clinic-time.service';
 import { SKIP_ERROR_TOAST } from '../../core/http/http-context';
 import { SlotCalendar } from './slot-calendar';
 
@@ -112,6 +113,37 @@ describe('SlotCalendar load retry', () => {
 
     await wait(30);
     backend.expectNone((r) => r.url.includes('/slots'));
+    fixture.destroy();
+  });
+
+  it('marks the days the doctor is away and says so above the calendar', async () => {
+    const fixture = await setup();
+    // The banner only names the days inside the window on screen, so the leave has to be in this week.
+    const leaveDay = TestBed.inject(ClinicTime).today();
+    slotsRequest().flush([slot], {
+      headers: { 'X-Leave-Dates': leaveDay },
+    });
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const el = fixture.nativeElement as HTMLElement;
+    // The banner names the day in the calendar's own words, and the day's column carries the leave chip.
+    const banner = el.querySelector('.leave-banner');
+    expect(banner).not.toBeNull();
+    expect(banner!.textContent).toContain(en.slots.leaveBanner.split('{{days}}')[0].trim());
+    expect(el.querySelectorAll('.on-leave').length).toBe(1);
+    fixture.destroy();
+  });
+
+  it('shows no leave banner for a window the doctor is not away in', async () => {
+    const fixture = await setup();
+    slotsRequest().flush([slot]);
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('.leave-banner')).toBeNull();
+    expect(el.querySelectorAll('.on-leave').length).toBe(0);
     fixture.destroy();
   });
 });

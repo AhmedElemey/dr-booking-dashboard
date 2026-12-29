@@ -5,6 +5,7 @@ import { firstValueFrom } from 'rxjs';
 import { API_ROOT } from '../config/api-url';
 import { PHASE2_FEATURE_KEYS } from '../config/brand';
 import { MockBackend } from './mock-backend';
+import { DOCTOR_ID } from './mock-core';
 import { MOCK_TZ } from './mock-data';
 
 describe('mock backend (phase 2)', () => {
@@ -441,5 +442,31 @@ describe('mock backend (phase 2)', () => {
     await call('POST', `/dashboard/appointments/${next.id}/check-in`);
     const busy = await fail(call('POST', `/dashboard/appointments/${next.id}/start`));
     expect(busy.status).toBe(409);
+  });
+
+  it('names the days a doctor is away in X-Leave-Dates, and drops a cancelled leave', async () => {
+    const today = DateTime.now().setZone(MOCK_TZ).startOf('day');
+    const from = today.toFormat('yyyy-MM-dd');
+    const to = today.plus({ days: 9 }).toFormat('yyyy-MM-dd');
+    const req = new HttpRequest('GET', `${API_ROOT}/dashboard/doctors/${DOCTOR_ID}/slots`, null, {
+      params: new HttpParams({ fromString: `from=${from}&to=${to}` }),
+    }).clone({ setHeaders: { Authorization: 'Bearer mock-access-admin' } });
+    const res = (await firstValueFrom(backend.handle(req))) as HttpResponse<unknown[]>;
+    const header = res.headers.get('X-Leave-Dates') ?? '';
+    // The seeded leave is the two days after tomorrow; the seeded cancelled leave is further out and must not appear.
+    expect(header.split(',').filter(Boolean)).toEqual([
+      today.plus({ days: 3 }).toFormat('yyyy-MM-dd'),
+      today.plus({ days: 4 }).toFormat('yyyy-MM-dd'),
+    ]);
+  });
+
+  it('answers no X-Leave-Dates header for a window with no leave in it', async () => {
+    const today = DateTime.now().setZone(MOCK_TZ).startOf('day');
+    const from = today.toFormat('yyyy-MM-dd');
+    const req = new HttpRequest('GET', `${API_ROOT}/dashboard/doctors/${DOCTOR_ID}/slots`, null, {
+      params: new HttpParams({ fromString: `from=${from}&to=${from}` }),
+    }).clone({ setHeaders: { Authorization: 'Bearer mock-access-admin' } });
+    const res = (await firstValueFrom(backend.handle(req))) as HttpResponse<unknown[]>;
+    expect(res.headers.has('X-Leave-Dates')).toBe(false);
   });
 });

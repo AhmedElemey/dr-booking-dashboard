@@ -94,6 +94,9 @@ export interface Phase2State {
   templates: WorkingHoursTemplate[];
   waiting: (WaitingListEntry & { doctorId: string; patientId: string })[];
   payments: DashboardPayment[];
+  // The doctor's days away, in clinic-local yyyy-MM-dd, as the API keeps them. A cancelled leave keeps its row and the
+  // calendar stops answering with it (the owner's decision, 29 Dec 2026).
+  doctorLeaves: { id: string; doctorId: string; fromDate: string; toDate: string; cancelledAt: string | null }[];
   insuranceProviders: InsuranceProvider[];
   /** doctor id to accepted insurance provider ids */
   doctorInsurance: Record<string, string[]>;
@@ -1125,5 +1128,11 @@ export function seedPhase2(input: SeedInput): Phase2State {
       'u-doc2': { 'payments.refund': true, 'reports.revenue': true },
       'u-staff2': { 'expenses.view': false },
     },
+    // One doctor away for two days next week, so the demo has a leave the desk can see on the calendar, and one cancelled
+    // leave that gives its days back (the owner's decision, 29 Dec 2026).
+    doctorLeaves: [
+      { id: 'leave-1', doctorId: 'doc-sara', fromDate: dayKey(3), toDate: dayKey(4), cancelledAt: null },
+      { id: 'leave-2', doctorId: 'doc-sara', fromDate: dayKey(6), toDate: dayKey(6), cancelledAt: now.toISO()! },
+    ],
   };
 }

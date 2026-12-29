@@ -1,6 +1,6 @@
-import { HttpClient, HttpContext, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpContext, HttpHeaders, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, map } from 'rxjs';
 
 import { apiUrl } from '../config/api-url';
 import { SKIP_ERROR_TOAST } from '../http/http-context';
@@ -103,16 +103,24 @@ export class DoctorsApi {
 
   // ---- slots ----
 
+  /**
+   * The doctor's slots in a window, and the days he is away inside it. The leave days come back in the `X-Leave-Dates`
+   * response header (clinic-local `yyyy-MM-dd`, comma separated) because reception may not read the leaves themselves and
+   * still has to know which days to grey out (the owner's decision, 29 Dec 2026), so the answer is read with its headers
+   * rather than as a bare body.
+   */
   slots(
     doctorId: string,
     query: SlotQuery,
     opts?: { skipErrorToast?: boolean },
-  ): Observable<Slot[]> {
+  ): Observable<SlotCalendar> {
     let params = new HttpParams().set('from', query.from).set('to', query.to);
     if (query.status) params = params.set('status', query.status);
     const context = new HttpContext();
     if (opts?.skipErrorToast) context.set(SKIP_ERROR_TOAST, true);
-    return this.http.get<Slot[]>(`${this.base(doctorId)}/slots`, { params, context });
+    return this.http
+      .get<Slot[]>(`${this.base(doctorId)}/slots`, { params, context, observe: 'response' })
+      .pipe(map((response) => ({ slots: response.body ?? [], leaveDates: leaveDatesOf(response.headers) })));
   }
 
   createSlot(doctorId: string, body: CreateSlotRequest): Observable<Slot> {
@@ -139,4 +147,24 @@ export class DoctorsApi {
     const params = new HttpParams().set('from', from).set('to', to);
     return this.http.delete<DeleteSlotsResult>(`${this.base(doctorId)}/slots`, { params });
   }
+}
+
+/** One answer from the slot calendar: the slots, and the days the doctor is away inside the same window. */
+export interface SlotCalendar {
+  slots: Slot[];
+  /** Clinic-local `yyyy-MM-dd` days the doctor is on leave: dates only, never the reason. */
+  leaveDates: string[];
+}
+
+/**
+ * The leave days the API named in `X-Leave-Dates`. An absent header, or one with nothing usable in it, is no leave days
+ * at all: a calendar that never heard of a leave draws exactly as it did before.
+ */
+export function leaveDatesOf(headers: HttpHeaders): string[] {
+  const raw = headers.get('X-Leave-Dates');
+  if (!raw) return [];
+  return raw
+    .split(',')
+    .map((day) => day.trim())
+    .filter((day) => /^\d{4}-\d{2}-\d{2}$/.test(day));
 }

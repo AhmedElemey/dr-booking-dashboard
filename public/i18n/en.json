@@ -541,7 +541,7 @@
     "serverWaking": "The server is waking up, a few seconds…",
     "retry": "Retry",
     "onLeave": "On leave",
-    "leaveBanner": "The doctor is on leave on {{days}}. His times cannot be booked on those days."
+    "leaveBanner": "Doctor's leave: {{days}}. No appointments can be booked on these days."
   },
   "bulk": {
     "title": "Bulk slots",

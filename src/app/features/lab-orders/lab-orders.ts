@@ -1,12 +1,14 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
-import { MatFormField, MatLabel } from '@angular/material/form-field';
+import { MatFormField, MatHint, MatLabel } from '@angular/material/form-field';
 import { MatIcon } from '@angular/material/icon';
 import { MatInput } from '@angular/material/input';
 import { MatOption, MatSelect } from '@angular/material/select';
 import { MatProgressBar } from '@angular/material/progress-bar';
 import { TranslatePipe } from '@ngx-translate/core';
+import { catchError, distinctUntilChanged, map, of, Subject, switchMap } from 'rxjs';
 
 import { LabOrdersApi } from '../../core/api/lab-orders.api';
 import { LabOrder, LabOrderStatus } from '../../core/api/lab-orders.models';
@@ -28,6 +30,7 @@ import { DateField } from '../../shared/date-field';
     FormsModule,
     MatButton,
     MatFormField,
+    MatHint,
     MatIcon,
     MatLabel,
     MatInput,
@@ -133,6 +136,13 @@ import { DateField } from '../../shared/date-field';
           <mat-form-field appearance="outline" subscriptSizing="dynamic">
             <mat-label>{{ 'labOrders.searchPatient' | translate }}</mat-label>
             <input matInput [ngModel]="patientSearch()" (ngModelChange)="searchPatients($event)" />
+            @if (patientSearchState() === 'loading') {
+              <mat-hint role="status">{{ 'labOrders.searching' | translate }}</mat-hint>
+            } @else if (patientSearchState() === 'empty') {
+              <mat-hint role="status">{{ 'labOrders.noPatientsFound' | translate }}</mat-hint>
+            } @else if (patientSearchState() === 'error') {
+              <mat-hint role="alert">{{ 'labOrders.searchFailed' | translate }}</mat-hint>
+            }
           </mat-form-field>
           <mat-form-field appearance="outline" subscriptSizing="dynamic">
             <mat-label>{{ 'labOrders.col.patient' | translate }}</mat-label>
@@ -194,6 +204,7 @@ export class LabOrders {
   private readonly patientsApi = inject(PatientsApi);
   private readonly permissions = inject(PermissionsService);
   private readonly toast = inject(ToastService);
+  private readonly patientSearchTerms = new Subject<string>();
 
   protected readonly statuses: LabOrderStatus[] = ['Draft', 'Sent', 'Received', 'Fitted', 'Cancelled'];
   /**
@@ -210,6 +221,7 @@ export class LabOrders {
   protected readonly status = signal<LabOrderStatus | ''>('');
 
   protected readonly patientSearch = signal('');
+  protected readonly patientSearchState = signal<'idle' | 'loading' | 'results' | 'empty' | 'error'>('idle');
   protected readonly patientUserId = signal('');
   protected readonly workType = signal('');
   protected readonly tooth = signal<number | null>(null);
@@ -222,6 +234,34 @@ export class LabOrders {
       const query = { status: this.status() };
       this.load(query);
     });
+    this.patientSearchTerms
+      .pipe(
+        map((term) => term.trim()),
+        distinctUntilChanged(),
+        switchMap((term) => {
+          this.patients.set([]);
+          this.patientUserId.set('');
+          if (!term) {
+            this.patientSearchState.set('idle');
+            return of({ items: [], error: false, term });
+          }
+          this.patientSearchState.set('loading');
+          return this.patientsApi.list(term).pipe(
+            map((page) => ({ items: page.items, error: false, term })),
+            catchError(() => of({ items: [], error: true, term })),
+          );
+        }),
+        takeUntilDestroyed(),
+      )
+      .subscribe(({ items, error, term }) => {
+        if (term !== this.patientSearch().trim()) return;
+        if (error) {
+          this.patientSearchState.set('error');
+          return;
+        }
+        this.patients.set(items);
+        this.patientSearchState.set(term ? (items.length ? 'results' : 'empty') : 'idle');
+      });
   }
 
   protected load(query = { status: this.status() }): void {
@@ -237,7 +277,7 @@ export class LabOrders {
 
   protected searchPatients(term: string): void {
     this.patientSearch.set(term);
-    this.patientsApi.list(term).subscribe((page) => this.patients.set(page.items));
+    this.patientSearchTerms.next(term);
   }
 
   /** The two moves a desk makes from here: to the lab, and back. The rest are done where the work happens. */

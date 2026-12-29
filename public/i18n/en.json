@@ -205,7 +205,8 @@
     "PATIENT_IMPORT_FILE_EMPTY": "No patient rows were found in the file. Add at least one row with a name and a phone, then upload it again.",
     "PATIENT_ALREADY_BLOCKED": "This patient is already blocked at this clinic.",
     "PLAN_NOT_STARTED": "Start the treatment plan first, then record the payment.",
-    "DOCTOR_ON_LEAVE": "This doctor is not available on the selected date. Please choose another date."
+    "DOCTOR_ON_LEAVE": "This doctor is not available on the selected date. Please choose another date.",
+    "PATIENT_BLOCKED_AT_CLINIC": "This patient is blocked at this clinic and cannot be booked."
   },
   "transitionDetail": {
     "notStarted": "The visit has not started yet.",

@@ -25,6 +25,7 @@ import { errorInterceptor } from './error.interceptor';
 const NEW_CODES = [
   'CLINIC_CLOSED',
   'DOCTOR_ON_LEAVE',
+  'PATIENT_BLOCKED_AT_CLINIC',
   'COUPON_INVALID',
   'ALREADY_REVIEWED',
   'NOT_REVIEWABLE',
@@ -62,6 +63,7 @@ describe('phase 2 error codes', () => {
 
   it.each(NEW_CODES)('knows %s and has both translations', (code) => {
     expect(KNOWN_ERROR_CODES).toContain(code);
+    expect(errorMessageKey(code)).toBe(`errors.${code}`);
     expect((en.errors as Record<string, string>)[code]).toBeTruthy();
     expect((ar.errors as Record<string, string>)[code]).toBeTruthy();
   });

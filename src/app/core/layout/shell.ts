@@ -261,7 +261,8 @@ export class Shell implements OnInit {
         icon: 'science',
         group: 'money',
         link: '/lab-orders',
-        roles: CLINIC_ROLES,
+        // A doctor reads and writes his own lab orders; the stock below stays the clinic's, not his (Claude's review of #190).
+        roles: STAFF_ROLES,
         feature: 'labOrders',
         permission: 'lab.view',
       },

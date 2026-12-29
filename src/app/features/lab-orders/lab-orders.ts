@@ -10,12 +10,18 @@ import { MatProgressBar } from '@angular/material/progress-bar';
 import { TranslatePipe } from '@ngx-translate/core';
 import { catchError, distinctUntilChanged, map, of, Subject, switchMap } from 'rxjs';
 
+import { DoctorsApi } from '../../core/api/doctors.api';
 import { LabOrdersApi } from '../../core/api/lab-orders.api';
 import { LabOrder, LabOrderStatus } from '../../core/api/lab-orders.models';
+import { Doctor } from '../../core/api/models';
 import { PatientRow } from '../../core/api/phase2.models';
 import { PatientsApi } from '../../core/api/patients.api';
+import { AuthService } from '../../core/auth/auth.service';
 import { PermissionsService } from '../../core/auth/permissions.service';
+import { HttpErrorResponse } from '@angular/common/http';
 import { ToastService } from '../../core/http/toast.service';
+import { LanguageService } from '../../core/i18n/language.service';
+import { localized } from '../../core/i18n/localized';
 import { egp } from '../../core/util/format';
 import { DateField } from '../../shared/date-field';
 
@@ -59,6 +65,12 @@ import { DateField } from '../../shared/date-field';
         </mat-form-field>
       </div>
 
+      @if (notLinked()) {
+        <div class="panel notice" role="alert">
+          <mat-icon aria-hidden="true">link_off</mat-icon>
+          <p>{{ 'labOrders.error.notLinked' | translate }}</p>
+        </div>
+      } @else {
       <section class="panel">
         @if (loading()) {
           <mat-progress-bar mode="indeterminate" />
@@ -101,7 +113,10 @@ import { DateField } from '../../shared/date-field';
                       </span>
                     </td>
                     <td class="end">
-                      @for (next of nextStates(order); track next) {
+                      @if (!canEdit()) {
+                        <span class="muted">-</span>
+                      }
+                      @for (next of canEdit() ? nextStates(order) : []; track next) {
                         <button
                           mat-stroked-button
                           type="button"
@@ -111,7 +126,7 @@ import { DateField } from '../../shared/date-field';
                           {{ 'labOrders.to.' + next | translate }}
                         </button>
                       }
-                      @if (canRecordCost() && order.costEgp) {
+                      @if (canEdit() && canRecordCost() && order.costEgp) {
                         <button
                           mat-stroked-button
                           type="button"
@@ -129,7 +144,9 @@ import { DateField } from '../../shared/date-field';
           </div>
         }
       </section>
+      }
 
+      @if (canEdit() && !notLinked()) {
       <section class="panel form-panel">
         <h2>{{ 'labOrders.addTitle' | translate }}</h2>
         <div class="row">
@@ -152,6 +169,17 @@ import { DateField } from '../../shared/date-field';
               }
             </mat-select>
           </mat-form-field>
+          @if (!isDoctor()) {
+            <mat-form-field appearance="outline" subscriptSizing="dynamic">
+              <mat-label>{{ 'labOrders.doctor' | translate }}</mat-label>
+              <mat-select [ngModel]="doctorId()" (ngModelChange)="pickDoctor($event)">
+                <mat-option [value]="null">{{ 'labOrders.noDoctor' | translate }}</mat-option>
+                @for (d of doctors(); track d.id) {
+                  <mat-option [value]="d.id">{{ doctorName(d) }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+          }
           <mat-form-field appearance="outline" subscriptSizing="dynamic">
             <mat-label>{{ 'labOrders.col.work' | translate }}</mat-label>
             <input matInput [ngModel]="workType()" (ngModelChange)="workType.set($event)" />
@@ -174,11 +202,17 @@ import { DateField } from '../../shared/date-field';
             <mat-label>{{ 'labOrders.col.cost' | translate }}</mat-label>
             <input matInput type="number" [ngModel]="cost()" (ngModelChange)="cost.set($event)" />
           </mat-form-field>
-          <button mat-flat-button type="button" [disabled]="busy() || !patientUserId() || !workType().trim()" (click)="add()">
+          <button
+            mat-flat-button
+            type="button"
+            [disabled]="busy() || !patientUserId() || !workType().trim()"
+            (click)="add()"
+          >
             {{ 'common.save' | translate }}
           </button>
         </div>
       </section>
+      }
     </div>
   `,
   styles: `
@@ -194,6 +228,19 @@ import { DateField } from '../../shared/date-field';
     .intro {
       margin-bottom: 12px;
     }
+    .notice {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .notice p {
+      margin: 0;
+    }
+    .error {
+      color: var(--mat-sys-error);
+      margin: 8px 0 0;
+    }
     .end button + button {
       margin-inline-start: 6px;
     }
@@ -202,9 +249,12 @@ import { DateField } from '../../shared/date-field';
 export class LabOrders {
   private readonly api = inject(LabOrdersApi);
   private readonly patientsApi = inject(PatientsApi);
+  private readonly doctorsApi = inject(DoctorsApi);
+  private readonly auth = inject(AuthService);
   private readonly permissions = inject(PermissionsService);
   private readonly toast = inject(ToastService);
   private readonly patientSearchTerms = new Subject<string>();
+  private readonly languages = inject(LanguageService);
 
   protected readonly statuses: LabOrderStatus[] = ['Draft', 'Sent', 'Received', 'Fitted', 'Cancelled'];
   /**
@@ -213,12 +263,29 @@ export class LabOrders {
    */
   protected readonly canRecordCost = computed(() => this.permissions.can('expenses.edit'));
 
+  /** Writing an order, moving it and recording its cost are the matrix's lab.edit; the API checks the same key. */
+  protected readonly canEdit = computed(() => this.permissions.can('lab.edit'));
+  /**
+   * A doctor who is not the clinic's admin: his orders are his own, so the form never names a doctor and the API fills in
+   * his name (the owner's decision, 29 Dec 2026).
+   */
+  protected readonly isDoctor = computed(
+    () => this.auth.role() === 'Doctor' && !this.auth.isClinicAdmin(),
+  );
+
   protected readonly orders = signal<LabOrder[]>([]);
   protected readonly patients = signal<PatientRow[]>([]);
   protected readonly loading = signal(false);
   protected readonly busy = signal(false);
   protected readonly busyId = signal<string | null>(null);
   protected readonly status = signal<LabOrderStatus | ''>('');
+
+  /** The doctors the desk and the clinic admin may name on an order. */
+  protected readonly doctors = signal<Doctor[]>([]);
+  /** The doctor named on the order; empty is allowed, so the order carries no doctor. */
+  protected readonly doctorId = signal<string | null>(null);
+  /** The API refused with 403: this account is not linked to a doctor, so it cannot read or write the clinic's orders. */
+  protected readonly notLinked = signal(false);
 
   protected readonly patientSearch = signal('');
   protected readonly patientSearchState = signal<'idle' | 'loading' | 'results' | 'empty' | 'error'>('idle');
@@ -262,17 +329,43 @@ export class LabOrders {
         this.patients.set(items);
         this.patientSearchState.set(term ? (items.length ? 'results' : 'empty') : 'idle');
       });
+    // Only the desk and the clinic admin name a doctor; a doctor's own orders carry his name from the API.
+    if (!this.isDoctor()) {
+      this.doctorsApi.list().subscribe((rows) => this.doctors.set(rows));
+    }
+  }
+
+  protected pickDoctor(id: string | null): void {
+    this.doctorId.set(id);
+  }
+
+  protected doctorName(d: Doctor): string {
+    return localized(this.languages.language(), d.nameAr, d.nameEn);
   }
 
   protected load(query = { status: this.status() }): void {
     this.loading.set(true);
-    this.api.list(query).subscribe({
+    // The refusal is read here so a doctor whose account is not linked hears what is wrong, not a generic failure.
+    this.api.list(query, { skipErrorToast: true }).subscribe({
       next: (rows) => {
         this.orders.set(rows);
+        this.notLinked.set(false);
         this.loading.set(false);
       },
-      error: () => this.loading.set(false),
+      error: (error: unknown) => {
+        this.loading.set(false);
+        // Only a doctor's 403 means "your account is not linked to a doctor"; the desk hears the API's own reason.
+        if (this.isDoctor() && this.isForbidden(error)) {
+          this.notLinked.set(true);
+          return;
+        }
+        this.toast.error(error);
+      },
     });
+  }
+
+  private isForbidden(error: unknown): boolean {
+    return error instanceof HttpErrorResponse && error.status === 403;
   }
 
   protected searchPatients(term: string): void {
@@ -324,16 +417,22 @@ export class LabOrders {
   }
 
   protected add(): void {
+    // A doctor never names a doctor: the API puts his own name on the order. The desk may name one or leave it empty.
+    const doctorId = this.isDoctor() ? null : this.doctorId();
     this.busy.set(true);
     this.api
-      .create({
-        patientUserId: this.patientUserId(),
-        workType: this.workType().trim(),
-        tooth: this.tooth() === null ? null : Number(this.tooth()),
-        labName: this.labName().trim() || null,
-        dueOn: this.dueOn() || null,
-        costEgp: this.cost() === null ? null : Number(this.cost()),
-      })
+      .create(
+        {
+          patientUserId: this.patientUserId(),
+          doctorId,
+          workType: this.workType().trim(),
+          tooth: this.tooth() === null ? null : Number(this.tooth()),
+          labName: this.labName().trim() || null,
+          dueOn: this.dueOn() || null,
+          costEgp: this.cost() === null ? null : Number(this.cost()),
+        },
+        { skipErrorToast: true },
+      )
       .subscribe({
         next: () => {
           this.busy.set(false);
@@ -343,7 +442,15 @@ export class LabOrders {
           this.toast.success('labOrders.added');
           this.load();
         },
-        error: () => this.busy.set(false),
+        error: (error: unknown) => {
+          this.busy.set(false);
+          // A doctor the clinic has not linked gets the reason; anything else keeps the API's own words.
+          if (this.isDoctor() && this.isForbidden(error)) {
+            this.notLinked.set(true);
+            return;
+          }
+          this.toast.error(error);
+        },
       });
   }
 }

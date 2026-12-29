@@ -208,6 +208,19 @@ describe('Shell navigation (phase 2)', () => {
     expect(l).toContain('/lab-orders');
   });
 
+  // A doctor writes his own lab orders, so the page is his too; the stock below stays the clinic's (Claude's review of #190).
+  it('shows the lab orders page to a plain doctor with lab.view, and never the stock', () => {
+    const h = setupPage(Shell, { features: [...PHASE2_FEATURE_KEYS, 'labOrders', 'inventory'] });
+    TestBed_auth(h).user.set(user('Doctor', false) as never);
+    (internals(h.fixture)['permissions'] as PermissionsService).keys.set(
+      new Set(['lab.view', 'inventory.view']),
+    );
+
+    const l = (internals(h.fixture)['nav']() as { link: string }[]).map((i) => i.link);
+    expect(l).toContain('/lab-orders');
+    expect(l).not.toContain('/inventory');
+  });
+
   it('hides the lab orders page when the matrix does not give lab.view', () => {
     const h = setupPage(Shell, { features: [...PHASE2_FEATURE_KEYS, 'labOrders'] });
     TestBed_auth(h).user.set(user('ClinicStaff', true) as never);

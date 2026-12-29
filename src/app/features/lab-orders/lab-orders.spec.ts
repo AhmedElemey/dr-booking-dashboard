@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 
 import en from '../../../../public/i18n/en.json';
 import { answer, internals, setupPage, texts } from '../../../testing/phase2';
+import { clinicAccessGuard } from '../../core/auth/guards';
 import { PermissionsService } from '../../core/auth/permissions.service';
 import { routes } from '../../app.routes';
 import { LabOrders } from './lab-orders';
@@ -154,11 +155,16 @@ describe('the lab-orders screen', () => {
     expect(h.el.textContent).not.toContain(en.labOrders.noPatientsFound);
   });
 
-  it('is a clinic feature route, behind its own switch and the matrix', () => {
-    const labOrders = (routes[2].children ?? []).find((r) => r.path === 'lab-orders');
+  it('is a staff feature route: a plain doctor opens it with lab.view, and the stock stays shut', () => {
+    const children = routes[2].children ?? [];
+    const labOrders = children.find((r) => r.path === 'lab-orders');
+    const inventory = children.find((r) => r.path === 'inventory');
     expect(labOrders).toBeTruthy();
-    // role + clinic access + the feature guard + lab.view.
-    expect(labOrders!.canActivate).toHaveLength(4);
+    // role + the feature guard + lab.view, and NOT the clinic-access guard that sends a plain doctor home.
+    expect(labOrders!.canActivate).toHaveLength(3);
+    expect(labOrders!.canActivate).not.toContain(clinicAccessGuard);
+    // The stock is still the whole clinic's screen.
+    expect(inventory!.canActivate).toContain(clinicAccessGuard);
   });
 
   // The owner's decision, 29 Dec 2026: a doctor's order is his own. He never picks a doctor, and the API fills his name.
@@ -195,14 +201,33 @@ describe('the lab-orders screen', () => {
     await h.settle();
   });
 
-  it('asks the desk to name the doctor, and sends the one it named', async () => {
+  // The desk may write an order with no doctor on it (Claude's review of #190): the field is a choice, not a gate.
+  it('lets the desk save an order with no doctor named', async () => {
     const h = open();
     await h.settle();
+
+    const form = h.fixture.componentInstance as unknown as {
+      patientUserId: { set: (v: string) => void };
+      workType: { set: (v: string) => void };
+    };
+    form.patientUserId.set('p1');
+    form.workType.set('Zirconia crown');
+    h.fixture.detectChanges();
 
     const save = [...h.el.querySelectorAll<HTMLButtonElement>('button')].find((b) =>
       b.textContent!.includes(en.common.save),
     )!;
-    expect(save.disabled).toBe(true);
+    expect(save.disabled).toBe(false);
+
+    save.click();
+    h.fixture.detectChanges();
+    const request = h.backend.expectOne(
+      (r) => r.method === 'POST' && r.url.endsWith('/dashboard/lab-orders'),
+    );
+    expect(request.request.body.doctorId).toBeNull();
+    request.flush({ ...order, doctorId: null, doctorName: null });
+    answer(h.backend, 'GET', '/dashboard/lab-orders', [order]);
+    await h.settle();
   });
 
   // A doctor whose account the clinic has not linked is refused with 403: the screen says why instead of an empty list.
@@ -218,6 +243,21 @@ describe('the lab-orders screen', () => {
     expect(h.el.textContent).toContain(en.labOrders.error.notLinked);
     // Nothing to write against, so the form is not offered either.
     expect(texts(h.el, 'section.form-panel')).toHaveLength(0);
+  });
+
+  // The same 403 on the desk is the API's own reason, not the doctor's "not linked" message.
+  it("keeps the not-linked message for a doctor and leaves the desk the API's own words", async () => {
+    const h = setupPage(LabOrders, { role: 'ClinicStaff', isClinicAdmin: true });
+    TestBed.inject(PermissionsService).keys.set(new Set(['lab.view', 'lab.edit']));
+    h.fixture.detectChanges();
+    h.backend.expectOne((r) => r.url.endsWith('/dashboard/doctors')).flush([]);
+    h.backend
+      .expectOne((r) => r.url.endsWith('/dashboard/lab-orders'))
+      .flush({ code: 'FORBIDDEN' }, { status: 403, statusText: 'Forbidden' });
+    await h.settle();
+
+    expect(h.el.textContent).not.toContain(en.labOrders.error.notLinked);
+    expect(h.snackOpen).toHaveBeenCalled();
   });
 
   it('hides the write form from a member without lab.edit', async () => {

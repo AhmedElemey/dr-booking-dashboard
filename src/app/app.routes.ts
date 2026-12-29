@@ -222,7 +222,9 @@ export const routes: Routes = [
       {
         path: 'lab-orders',
         // Ahmed, Dec 20, 2026: the lab is the clinic's matrix, not the admin flag, so lab.view decides the page.
-        ...withPermission(clinicFeature('labOrders'), 'lab.view'),
+        // A plain doctor holds lab.view by default and writes his own orders, so the page is not the whole clinic's:
+        // it is staffFeature, not clinicFeature, and the API answers him only his own orders (Claude's review of #190).
+        ...withPermission(staffFeature('labOrders'), 'lab.view'),
         loadComponent: () => import('./features/lab-orders/lab-orders').then((m) => m.LabOrders),
       },
       {

@@ -173,6 +173,7 @@ import { DateField } from '../../shared/date-field';
             <mat-form-field appearance="outline" subscriptSizing="dynamic">
               <mat-label>{{ 'labOrders.doctor' | translate }}</mat-label>
               <mat-select [ngModel]="doctorId()" (ngModelChange)="pickDoctor($event)">
+                <mat-option [value]="null">{{ 'labOrders.noDoctor' | translate }}</mat-option>
                 @for (d of doctors(); track d.id) {
                   <mat-option [value]="d.id">{{ doctorName(d) }}</mat-option>
                 }
@@ -204,15 +205,12 @@ import { DateField } from '../../shared/date-field';
           <button
             mat-flat-button
             type="button"
-            [disabled]="busy() || !patientUserId() || !workType().trim() || (!isDoctor() && !doctorId())"
+            [disabled]="busy() || !patientUserId() || !workType().trim()"
             (click)="add()"
           >
             {{ 'common.save' | translate }}
           </button>
         </div>
-        @if (doctorMissing()) {
-          <p class="error" role="alert">{{ 'labOrders.pickDoctor' | translate }}</p>
-        }
       </section>
       }
     </div>
@@ -284,8 +282,8 @@ export class LabOrders {
 
   /** The doctors the desk and the clinic admin may name on an order. */
   protected readonly doctors = signal<Doctor[]>([]);
+  /** The doctor named on the order; empty is allowed, so the order carries no doctor. */
   protected readonly doctorId = signal<string | null>(null);
-  protected readonly doctorMissing = signal(false);
   /** The API refused with 403: this account is not linked to a doctor, so it cannot read or write the clinic's orders. */
   protected readonly notLinked = signal(false);
 
@@ -337,9 +335,8 @@ export class LabOrders {
     }
   }
 
-  protected pickDoctor(id: string): void {
+  protected pickDoctor(id: string | null): void {
     this.doctorId.set(id);
-    this.doctorMissing.set(false);
   }
 
   protected doctorName(d: Doctor): string {
@@ -357,7 +354,8 @@ export class LabOrders {
       },
       error: (error: unknown) => {
         this.loading.set(false);
-        if (this.isForbidden(error)) {
+        // Only a doctor's 403 means "your account is not linked to a doctor"; the desk hears the API's own reason.
+        if (this.isDoctor() && this.isForbidden(error)) {
           this.notLinked.set(true);
           return;
         }
@@ -419,10 +417,8 @@ export class LabOrders {
   }
 
   protected add(): void {
-    // A doctor never names a doctor: the API puts his own name on the order.
+    // A doctor never names a doctor: the API puts his own name on the order. The desk may name one or leave it empty.
     const doctorId = this.isDoctor() ? null : this.doctorId();
-    this.doctorMissing.set(!this.isDoctor() && !doctorId);
-    if (this.doctorMissing()) return;
     this.busy.set(true);
     this.api
       .create(
@@ -449,7 +445,7 @@ export class LabOrders {
         error: (error: unknown) => {
           this.busy.set(false);
           // A doctor the clinic has not linked gets the reason; anything else keeps the API's own words.
-          if (this.isForbidden(error)) {
+          if (this.isDoctor() && this.isForbidden(error)) {
             this.notLinked.set(true);
             return;
           }

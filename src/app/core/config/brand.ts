@@ -23,6 +23,9 @@ export const PHASE2_FEATURE_KEYS = [
   'reports',
   'liveQueue',
   'teamManagement',
+  // The lab orders page: off in the template, on in the demo so a doctor and the desk can see it (the owner's decision,
+  // 29 Dec 2026). The stock below stays off for a doctor: he holds no inventory.view.
+  'labOrders',
 ] as const satisfies readonly FeatureKey[];
 
 export type FeatureFlags = Record<FeatureKey, boolean>;

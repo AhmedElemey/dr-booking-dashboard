@@ -27,9 +27,23 @@ describe('the lab-orders screen', () => {
 
   function open(options: Parameters<typeof setupPage>[1] = {}) {
     const h = setupPage(LabOrders, { role: 'ClinicStaff', isClinicAdmin: true, ...options });
-    // The matrix the server answers with: expenses.edit is what the cost button asks for.
-    TestBed.inject(PermissionsService).keys.set(new Set(['lab.view', 'expenses.edit']));
+    // The matrix the server answers with: lab.edit is what the write form and the moves ask for, expenses.edit the cost.
+    TestBed.inject(PermissionsService).keys.set(new Set(['lab.view', 'lab.edit', 'expenses.edit']));
     h.fixture.detectChanges();
+    // The desk names the doctor on an order, so the screen reads the clinic's doctors; a doctor's screen never asks.
+    if (options.role !== 'Doctor') {
+      h.backend.expectOne((r) => r.url.endsWith('/dashboard/doctors')).flush([
+        {
+          id: 'd1',
+          clinicId: 'c1',
+          specialtyId: 'sp1',
+          slug: 'dr-sara',
+          nameAr: 'سارة',
+          nameEn: 'Sara',
+          isPublished: true,
+        },
+      ]);
+    }
     h.backend.expectOne((r) => r.url.endsWith('/dashboard/lab-orders')).flush([order]);
     return h;
   }
@@ -84,7 +98,7 @@ describe('the lab-orders screen', () => {
 
   it('keeps the cost recording from a member the matrix refuses expenses.edit', async () => {
     const h = open();
-    TestBed.inject(PermissionsService).keys.set(new Set(['lab.view']));
+    TestBed.inject(PermissionsService).keys.set(new Set(['lab.view', 'lab.edit']));
     h.fixture.detectChanges();
     await h.settle();
 
@@ -145,5 +159,74 @@ describe('the lab-orders screen', () => {
     expect(labOrders).toBeTruthy();
     // role + clinic access + the feature guard + lab.view.
     expect(labOrders!.canActivate).toHaveLength(4);
+  });
+
+  // The owner's decision, 29 Dec 2026: a doctor's order is his own. He never picks a doctor, and the API fills his name.
+  it("writes a doctor's order without a doctorId and without a doctor picker", async () => {
+    const h = open({ role: 'Doctor', isClinicAdmin: false, doctorId: 'd1' });
+    await h.settle();
+    // A doctor is not offered the clinic's doctors at all.
+    h.backend.expectNone((r) => r.url.endsWith('/dashboard/doctors'));
+
+    const select = [...h.el.querySelectorAll('mat-label')].map((l) => l.textContent);
+    expect(select).not.toContain(en.labOrders.doctor);
+
+    // The form's own state, as the fields fill it: a patient and the work.
+    const form = h.fixture.componentInstance as unknown as {
+      patientUserId: { set: (v: string) => void };
+      workType: { set: (v: string) => void };
+    };
+    form.patientUserId.set('p1');
+    form.workType.set('Zirconia crown');
+    h.fixture.detectChanges();
+
+    const save = [...h.el.querySelectorAll<HTMLButtonElement>('button')].find((b) =>
+      b.textContent!.includes(en.common.save),
+    )!;
+    save.click();
+    h.fixture.detectChanges();
+
+    const request = h.backend.expectOne(
+      (r) => r.method === 'POST' && r.url.endsWith('/dashboard/lab-orders'),
+    );
+    expect(request.request.body.doctorId).toBeNull();
+    request.flush({ ...order, doctorId: 'd1', doctorName: 'Sara' });
+    answer(h.backend, 'GET', '/dashboard/lab-orders', [order]);
+    await h.settle();
+  });
+
+  it('asks the desk to name the doctor, and sends the one it named', async () => {
+    const h = open();
+    await h.settle();
+
+    const save = [...h.el.querySelectorAll<HTMLButtonElement>('button')].find((b) =>
+      b.textContent!.includes(en.common.save),
+    )!;
+    expect(save.disabled).toBe(true);
+  });
+
+  // A doctor whose account the clinic has not linked is refused with 403: the screen says why instead of an empty list.
+  it('says the account is not linked when the API refuses with 403', async () => {
+    const h = setupPage(LabOrders, { role: 'Doctor', isClinicAdmin: false });
+    TestBed.inject(PermissionsService).keys.set(new Set(['lab.view', 'lab.edit']));
+    h.fixture.detectChanges();
+    h.backend
+      .expectOne((r) => r.url.endsWith('/dashboard/lab-orders'))
+      .flush({ code: 'FORBIDDEN' }, { status: 403, statusText: 'Forbidden' });
+    await h.settle();
+
+    expect(h.el.textContent).toContain(en.labOrders.error.notLinked);
+    // Nothing to write against, so the form is not offered either.
+    expect(texts(h.el, 'section.form-panel')).toHaveLength(0);
+  });
+
+  it('hides the write form from a member without lab.edit', async () => {
+    const h = open();
+    TestBed.inject(PermissionsService).keys.set(new Set(['lab.view']));
+    h.fixture.detectChanges();
+    await h.settle();
+
+    expect(texts(h.el, 'section.form-panel')).toHaveLength(0);
+    expect(texts(h.el, 'tbody button')).toHaveLength(0);
   });
 });

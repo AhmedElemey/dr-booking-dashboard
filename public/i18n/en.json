@@ -1801,6 +1801,11 @@
       "Received": "Back from the lab",
       "Fitted": "Fitted",
       "Cancelled": "Cancel"
+    },
+    "doctor": "Doctor",
+    "pickDoctor": "Choose the doctor.",
+    "error": {
+      "notLinked": "Your account is not linked to a doctor in this clinic. Ask the clinic admin to link it, then try again."
     }
   },
   "inventory": {

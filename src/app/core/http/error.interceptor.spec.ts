@@ -55,6 +55,7 @@ describe('errorInterceptor', () => {
     ['INVALID_TRANSITION', 409],
     ['PHONE_IN_USE', 409],
     ['BOOKING_LIMIT', 409],
+    ['PATIENT_BLOCKED_AT_CLINIC', 409],
     ['VISIT_NOT_OPEN', 409],
   ])('shows the localized message for %s in English', (code, status) => {
     fail(code, status);
@@ -134,6 +135,14 @@ describe('errorInterceptor', () => {
     flushTransition('Something the dashboard has no text for.');
     expect(open.mock.calls).toHaveLength(1);
     expect(open.mock.calls[0][0]).toBe(ar.errors.INVALID_TRANSITION);
+  });
+
+  it('shows the blocked-patient booking message in Arabic instead of the generic error', () => {
+    translate.use('ar');
+    fail('PATIENT_BLOCKED_AT_CLINIC', 409);
+    expect(open).toHaveBeenCalledTimes(1);
+    expect(open.mock.calls[0][0]).toBe(ar.errors.PATIENT_BLOCKED_AT_CLINIC);
+    expect(open.mock.calls[0][0]).not.toBe(ar.errors.UNKNOWN);
   });
 
   it('shows Arabic messages when the UI language is Arabic', () => {

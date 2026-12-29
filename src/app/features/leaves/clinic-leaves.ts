@@ -68,7 +68,7 @@ import { AppointmentDrawer } from '../appointments/appointment-drawer';
                 <mat-option [value]="doctor.id">{{ name(doctor) }}</mat-option>
               }
             </mat-select>
-            @if (form.controls.doctorId.hasError('required')) {
+            @if (form.controls.doctorId.hasError('required') && form.controls.doctorId.touched) {
               <mat-error>{{ 'validation.required' | translate }}</mat-error>
             }
           </mat-form-field>

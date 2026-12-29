@@ -539,7 +539,9 @@
     },
     "loadError": "Couldn't load the slots. Check the connection and try again.",
     "serverWaking": "The server is waking up, a few seconds…",
-    "retry": "Retry"
+    "retry": "Retry",
+    "onLeave": "On leave",
+    "leaveBanner": "Doctor's leave: {{days}}. No appointments can be booked on these days."
   },
   "bulk": {
     "title": "Bulk slots",

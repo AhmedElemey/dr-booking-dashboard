@@ -43,6 +43,8 @@ interface Column {
   slots: Slot[];
   /** Name of the clinic holiday on this day (holidayCalendar), if any. */
   holiday?: string;
+  /** The doctor is away on this day, so none of his times can be booked on it. */
+  leave?: boolean;
 }
 
 const STATUSES: SlotStatus[] = ['Open', 'Reserved', 'Blocked'];
@@ -127,11 +129,27 @@ export class SlotCalendar implements OnDestroy {
         localized(this.languages.language(), h.nameAr, h.nameEn),
       ]),
     );
+    const away = new Set(this.leaveDates());
     return dateRange(from, to).map((key) => ({
       key,
       slots: byDay.get(key) ?? [],
       holiday: holidayByDay.get(key),
+      leave: away.has(key),
     }));
+  });
+
+  /** The days the doctor is away inside the window on screen, named the way the calendar names its days. */
+  protected readonly leaveDays = computed(() =>
+    this.columns()
+      .filter((c) => c.leave)
+      .map((c) => this.clinicTime.keyLabel(c.key, 'cccc d LLL')),
+  );
+
+  /** The banner above the calendar, or null when the doctor is not away in the window on screen. */
+  protected readonly leaveBanner = computed(() => {
+    const days = this.leaveDays();
+    if (days.length === 0) return null;
+    return days.join(this.languages.language() === 'ar' ? '، ' : ', ');
   });
 
   constructor() {

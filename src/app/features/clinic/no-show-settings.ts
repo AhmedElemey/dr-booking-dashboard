@@ -4,6 +4,7 @@ import { MatButton } from '@angular/material/button';
 import { MatError, MatFormField, MatLabel } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { MatSlideToggle } from '@angular/material/slide-toggle';
+import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 
 import { ClinicApi } from '../../core/api/clinic.api';
@@ -18,7 +19,7 @@ import { ToastService } from '../../core/http/toast.service';
  */
 @Component({
   selector: 'app-no-show-settings',
-  imports: [FormsModule, MatButton, MatFormField, MatLabel, MatError, MatInput, MatSlideToggle, TranslatePipe],
+  imports: [FormsModule, MatButton, MatFormField, MatLabel, MatError, MatInput, MatSlideToggle, RouterLink, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="panel box">
@@ -65,7 +66,11 @@ import { ToastService } from '../../core/http/toast.service';
         {{ 'clinic.noShowAutoBlock' | translate }}
       </mat-slide-toggle>
       <p class="muted">
-        {{ (patientBlockOn() ? 'clinic.noShowAutoBlockHint' : 'clinic.noShowAutoBlockNeedsBlock') | translate }}
+        @if (patientBlockOn()) {
+          <a routerLink="/patient-blocks">{{ 'clinic.noShowAutoBlockHint' | translate }}</a>
+        } @else {
+          {{ 'clinic.noShowAutoBlockNeedsBlock' | translate }}
+        }
       </p>
 
       <p class="muted over">

@@ -43,6 +43,12 @@ describe('translation files', () => {
     expect(value(ar, 'common.unauthorized')).toBe('غير مصرح');
     expect(value(en, 'common.unauthorized')).toBe('Not authorized');
     expect(value(ar, 'plans.empty').trim()).not.toBe('');
+    expect(value(ar, 'features.names.patientBlock')).toBe('حظر المرضى');
+    expect(value(en, 'features.names.patientBlock')).toBe('Patient blocking');
+    expect(value(ar, 'errors.PATIENT_ALREADY_BLOCKED')).toBeTruthy();
+    expect(value(en, 'errors.PATIENT_ALREADY_BLOCKED')).toBeTruthy();
+    expect(value(ar, 'blocks.cancelUpcomingReason')).toBe('سبب الإلغاء (اختياري، يراه المريض)');
+    expect(value(en, 'blocks.cancelUpcomingReason')).toBe('Reason (optional, the patient sees it)');
   });
 
   it('calls the payroll screen «المرتبات»', () => {

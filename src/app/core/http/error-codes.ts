@@ -70,6 +70,7 @@ export const KNOWN_ERROR_CODES = [
   // A file with a header and nothing under it, or only blank lines, is refused by the API (D6): the desk is told the
   // file has no patients, not that something went wrong.
   'PATIENT_IMPORT_FILE_EMPTY',
+  'PATIENT_ALREADY_BLOCKED',
   'PRESCRIPTION_TEMPLATE_NAME_TAKEN',
 ] as const;
 

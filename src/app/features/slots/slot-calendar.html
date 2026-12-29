@@ -105,20 +105,27 @@
               <span class="dow">{{ clinicTime.keyLabel(col.key, 'ccc') }}</span>
               <span class="dom">{{ clinicTime.keyLabel(col.key, 'd LLL') }}</span>
             </button>
-            @if (col.holiday) {
-              <span class="holiday" [title]="col.holiday">
-                <mat-icon aria-hidden="true">beach_access</mat-icon>{{ col.holiday }}
+            @if (col.holiday || col.leave) {
+              <div class="day-chips">
+                @if (col.leave) {
+                  <span class="on-leave">
+                    <mat-icon aria-hidden="true">event_busy</mat-icon>{{ 'slots.onLeave' | translate }}
+                  </span>
+                }
+                @if (col.holiday) {
+                  <span class="holiday" [title]="col.holiday">
+                    <mat-icon aria-hidden="true">beach_access</mat-icon>{{ col.holiday }}
+                  </span>
+                }
+              </div>
+            }
+            <!-- A day the doctor is away carries no count: there is nothing to count, and the chips say why. -->
+            @if (!col.leave) {
+              <span class="muted tally">
+                {{ countOf(col, 'Open') }} / {{ countOf(col, 'Reserved') }} /
+                {{ countOf(col, 'Blocked') }}
               </span>
             }
-            @if (col.leave) {
-              <span class="on-leave">
-                <mat-icon aria-hidden="true">event_busy</mat-icon>{{ 'slots.onLeave' | translate }}
-              </span>
-            }
-            <span class="muted tally">
-              {{ countOf(col, 'Open') }} / {{ countOf(col, 'Reserved') }} /
-              {{ countOf(col, 'Blocked') }}
-            </span>
           </header>
           <div class="slot-list">
             @for (slot of col.slots; track slot.id) {

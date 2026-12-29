@@ -218,6 +218,15 @@ header {
   font-weight: 500;
 }
 
+.day-chips {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  max-inline-size: 100%;
+  min-inline-size: 0;
+}
+
 .on-leave {
   display: inline-flex;
   align-items: center;
@@ -229,6 +238,8 @@ header {
   background: var(--ml-blocked-bg);
   color: var(--ml-blocked);
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 
   mat-icon {
     font-size: 13px;

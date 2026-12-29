@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 
 import en from '../../../../public/i18n/en.json';
-import { answer, setupPage, texts } from '../../../testing/phase2';
+import { answer, internals, setupPage, texts } from '../../../testing/phase2';
 import { PermissionsService } from '../../core/auth/permissions.service';
 import { routes } from '../../app.routes';
 import { LabOrders } from './lab-orders';
@@ -89,6 +89,55 @@ describe('the lab-orders screen', () => {
     await h.settle();
 
     expect(texts(h.el, 'tbody button').join('|')).not.toContain(en.labOrders.recordCost);
+  });
+
+  it('cancels the previous patient search and shows only the newest results', async () => {
+    const h = open();
+    const c = internals(h.fixture);
+    c['patientUserId'].set('p-old');
+    c['searchPatients']('Mon');
+    const previous = h.backend.expectOne(
+      (r) => r.method === 'GET' && r.url.endsWith('/dashboard/patients') && r.params.get('search') === 'Mon',
+    );
+
+    c['searchPatients']('Mona');
+    expect(previous.cancelled).toBe(true);
+    const current = h.backend.expectOne(
+      (r) => r.method === 'GET' && r.url.endsWith('/dashboard/patients') && r.params.get('search') === 'Mona',
+    );
+    expect(c['patientUserId']()).toBe('');
+    current.flush(
+      [{ id: 'p1', fullName: 'Mona Patient', phone: '+201000000010', appointmentsCount: 1, noShowCount: 0 }],
+      { headers: { 'X-Total-Count': '1' } },
+    );
+    await h.settle();
+    expect(c['patients']()).toEqual([
+      { id: 'p1', fullName: 'Mona Patient', phone: '+201000000010', appointmentsCount: 1, noShowCount: 0 },
+    ]);
+    expect(h.el.textContent).not.toContain(en.labOrders.noPatientsFound);
+  });
+
+  it('shows a no-results hint only after an empty successful patient search', async () => {
+    const h = open();
+    internals(h.fixture)['searchPatients']('Nobody');
+    const request = h.backend.expectOne(
+      (r) => r.method === 'GET' && r.url.endsWith('/dashboard/patients') && r.params.get('search') === 'Nobody',
+    );
+    request.flush([], { headers: { 'X-Total-Count': '0' } });
+    await h.settle();
+    expect(h.el.textContent).toContain(en.labOrders.noPatientsFound);
+    expect(h.el.querySelector('mat-hint[role="status"]')).not.toBeNull();
+  });
+
+  it('does not label a failed patient search as no matches', async () => {
+    const h = open();
+    internals(h.fixture)['searchPatients']('Mona');
+    h.backend.expectOne(
+      (r) => r.method === 'GET' && r.url.endsWith('/dashboard/patients') && r.params.get('search') === 'Mona',
+    ).flush({ code: 'UNAVAILABLE' }, { status: 503, statusText: 'Service unavailable' });
+    await h.settle();
+    expect(h.el.textContent).toContain(en.labOrders.searchFailed);
+    expect(h.el.textContent).not.toContain(en.labOrders.noPatientsFound);
   });
 
   it('is a clinic feature route, behind its own switch and the matrix', () => {

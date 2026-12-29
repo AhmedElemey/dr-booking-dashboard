@@ -169,6 +169,15 @@ export class Shell implements OnInit {
         feature: 'patientRecords',
       },
       {
+        labelKey: 'nav.patientBlocks',
+        icon: 'block',
+        group: 'patients',
+        link: '/patient-blocks',
+        roles: CLINIC_ROLES,
+        feature: 'patientBlock',
+        clinicAdminOnly: true,
+      },
+      {
         // F3.3: the doctor's own wording, so the record write key decides it, not the admin flag.
         labelKey: 'nav.prescriptionTemplates',
         icon: 'medication',

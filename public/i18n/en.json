@@ -91,7 +91,8 @@
     "permissions": "Permissions",
     "labOrders": "Lab orders",
     "inventory": "Inventory",
-    "prescriptionTemplates": "Prescription templates"
+    "prescriptionTemplates": "Prescription templates",
+    "patientBlocks": "Patient blocking"
   },
   "roles": {
     "Patient": "Patient",
@@ -202,6 +203,7 @@
     "PATIENT_IMPORT_FILE_UNREADABLE": "The file could not be read. Save it again as a CSV or .xlsx file and upload it.",
     "PRESCRIPTION_TEMPLATE_NAME_TAKEN": "A template with this name already exists. Choose another name.",
     "PATIENT_IMPORT_FILE_EMPTY": "No patient rows were found in the file. Add at least one row with a name and a phone, then upload it again.",
+    "PATIENT_ALREADY_BLOCKED": "This patient is already blocked at this clinic.",
     "PLAN_NOT_STARTED": "Start the treatment plan first, then record the payment.",
     "DOCTOR_ON_LEAVE": "This doctor is not available on the selected date. Please choose another date."
   },
@@ -241,7 +243,8 @@
       "promotions": "Promotions and coupons",
       "recallCampaigns": "Recall campaigns",
       "reports": "Reports",
-      "liveQueue": "Live queue"
+      "liveQueue": "Live queue",
+      "patientBlock": "Patient blocking"
     }
   },
   "account": {
@@ -1871,6 +1874,45 @@
   },
   "whatsapp": {
     "remind": "WhatsApp reminder"
+  },
+  "blocks": {
+    "title": "Patient blocking",
+    "intro": "These patients cannot book at this clinic. The block covers the whole account, including family members, and stops new bookings and the waiting list. It does not affect the medical record or past visits. Existing bookings stay until you cancel them.",
+    "empty": "No patients are blocked right now.",
+    "loadFailed": "The blocked-patient list could not be loaded.",
+    "retry": "Try again",
+    "patient": "Patient",
+    "phone": "Phone",
+    "reason": "Block reason",
+    "sourceLabel": "Source",
+    "source": {
+      "Manual": "Manual",
+      "AutoNoShow": "Automatic: no-show rule"
+    },
+    "blockedBy": "Blocked by",
+    "byAutomatic": "Automatic",
+    "upcoming": "Upcoming bookings",
+    "cancelUpcoming": "Cancel upcoming bookings",
+    "cancelUpcomingTitle": "Cancel upcoming bookings",
+    "cancelUpcomingMessage": "This will cancel {{count}} booking(s) at this clinic. The patient will receive the usual cancellation notice. Any reason you enter below will be shown to the patient; the block itself will not be disclosed.",
+    "cancelUpcomingReason": "Reason (optional, the patient sees it)",
+    "cancelUpcomingDone": "{{count}} booking(s) cancelled.",
+    "cancelUpcomingNone": "There are no upcoming bookings to cancel.",
+    "keepBookings": "Keep bookings",
+    "unblock": "Lift the block",
+    "unblockTitle": "Lift the block on {{name}}",
+    "unblockMessage": "The account can book at this clinic again. You can leave a note for the clinic's record.",
+    "unblockNote": "Note (optional)",
+    "unblocked": "The block is lifted.",
+    "block": "Block",
+    "blockTitle": "Block {{name}} from booking at this clinic",
+    "blockMessage": "This stops the whole account, including family members, from booking or joining the waiting list at this clinic. It does not affect the medical record. Existing bookings stay until you cancel them.",
+    "blockReason": "Reason (required)",
+    "blocked": "The patient is blocked.",
+    "badge": "Blocked",
+    "upcomingCount": "Upcoming bookings: {{count}}",
+    "notBlocked": "This patient is not blocked right now.",
+    "openRecord": "Open record"
   },
   "patientImport": {
     "title": "Import patients",

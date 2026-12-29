@@ -1,3 +1,5 @@
+import { TestBed } from '@angular/core/testing';
+
 import { internals, setupPage } from '../../../testing/phase2';
 import { PHASE2_FEATURE_KEYS } from '../config/brand';
 import { AuthService } from '../auth/auth.service';
@@ -61,6 +63,18 @@ describe('Shell navigation (phase 2)', () => {
     ]) {
       expect(l).toContain(path);
     }
+  });
+
+  it('shows patient blocks only to clinic admins while the switch is on', () => {
+    const navLinks = (role: string, on: string[], isAdmin: boolean) => {
+      TestBed.resetTestingModule();
+      return links(role, on, isAdmin);
+    };
+    expect(navLinks('ClinicStaff', ['patientBlock'], false)).not.toContain('/patient-blocks');
+    expect(navLinks('ClinicStaff', ['patientBlock'], true)).toContain('/patient-blocks');
+    expect(navLinks('Doctor', ['patientBlock'], true)).toContain('/patient-blocks');
+    expect(navLinks('Doctor', ['patientBlock'], false)).not.toContain('/patient-blocks');
+    expect(navLinks('ClinicStaff', [], true)).not.toContain('/patient-blocks');
   });
 
   // Coupons and recall campaigns are the clinic admin's on the API (backend #135): reception keeps the rest of the

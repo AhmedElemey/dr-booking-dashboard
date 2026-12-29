@@ -19,6 +19,8 @@ export interface ConfirmDialogData {
    * required there). The dialog then closes with the reason text instead of `true`.
    */
   reason?: { labelKey: string; required?: boolean; maxLength?: number };
+  /** Focus the non-destructive choice when confirming a destructive follow-up. */
+  focusCancel?: boolean;
 }
 
 /** Generic yes/no dialog. Closes with `true` when confirmed, or with the typed reason when one is asked for. */
@@ -44,19 +46,37 @@ export interface ConfirmDialogData {
       }
     </mat-dialog-content>
     <mat-dialog-actions align="end">
-      <button mat-button type="button" [mat-dialog-close]="false">
-        {{ data.cancelKey ?? 'common.cancel' | translate }}
-      </button>
-      <button
-        mat-flat-button
-        type="button"
-        [class.destructive]="data.destructive"
-        [disabled]="data.reason ? (data.reason.required !== false && !text().trim()) : false"
-        (click)="confirm()"
-        cdkFocusInitial
-      >
-        {{ data.confirmKey ?? 'common.confirm' | translate }}
-      </button>
+      @if (data.focusCancel) {
+        <button mat-button type="button" [mat-dialog-close]="false" cdkFocusInitial>
+          {{ data.cancelKey ?? 'common.cancel' | translate }}
+        </button>
+      } @else {
+        <button mat-button type="button" [mat-dialog-close]="false">
+          {{ data.cancelKey ?? 'common.cancel' | translate }}
+        </button>
+      }
+      @if (data.focusCancel) {
+        <button
+          mat-flat-button
+          type="button"
+          [class.destructive]="data.destructive"
+          [disabled]="data.reason ? (data.reason.required !== false && !text().trim()) : false"
+          (click)="confirm()"
+        >
+          {{ data.confirmKey ?? 'common.confirm' | translate }}
+        </button>
+      } @else {
+        <button
+          mat-flat-button
+          type="button"
+          [class.destructive]="data.destructive"
+          [disabled]="data.reason ? (data.reason.required !== false && !text().trim()) : false"
+          (click)="confirm()"
+          cdkFocusInitial
+        >
+          {{ data.confirmKey ?? 'common.confirm' | translate }}
+        </button>
+      }
     </mat-dialog-actions>
   `,
   styles: `

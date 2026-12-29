@@ -4,16 +4,23 @@ import { Observable } from 'rxjs';
 
 import { apiUrl } from '../config/api-url';
 
-/**
- * Who put the patient on the clinic's list: the clinic itself (Manual), or the clinic's own no-show rule when the count reached
- * the limit and the automatic block is on.
- */
+/** Who put the patient on the clinic's list. */
 export type PatientBlockSource = 'Manual' | 'AutoNoShow';
 
-/**
- * Whether one patient is blocked at this clinic, and why. The reason is the clinic admin's to read: the API leaves it
- * out for everyone else.
- */
+/** One active block in this clinic, with the upcoming bookings left for the admin to decide about. */
+export interface BlockedPatient {
+  patientUserId: string;
+  fullName: string | null;
+  phone: string | null;
+  reason: string;
+  source: PatientBlockSource;
+  blockedByUserId: string | null;
+  blockedByName: string | null;
+  blockedAt: string;
+  upcomingCount: number;
+}
+
+/** Whether one patient is blocked at this clinic. The API withholds the reason from non-admins. */
 export interface PatientBlockState {
   blocked: boolean;
   reason: string | null;
@@ -28,11 +35,31 @@ export interface PatientBlockState {
 export class PatientBlocksApi {
   private readonly http = inject(HttpClient);
 
-  /**
-   * One patient's block at this clinic. The endpoint needs the patientBlock switch on, and answers an error for a
-   * patient this clinic does not know, so callers read a failure as "no block to show".
-   */
+  /** Admin-only list of current blocks. */
+  list(): Observable<BlockedPatient[]> {
+    return this.http.get<BlockedPatient[]>(apiUrl('/dashboard/patient-blocks'));
+  }
+
+  /** One patient's block at this clinic. A failure means there is no visible block to show. */
   state(patientUserId: string): Observable<PatientBlockState> {
     return this.http.get<PatientBlockState>(apiUrl(`/dashboard/patient-blocks/${patientUserId}`));
+  }
+
+  /** Block one of the clinic's patients. */
+  block(patientUserId: string, reason: string): Observable<BlockedPatient> {
+    return this.http.post<BlockedPatient>(apiUrl(`/dashboard/patient-blocks/${patientUserId}`), { reason });
+  }
+
+  /** Lift the block, with an optional note for the clinic audit trail. */
+  unblock(patientUserId: string, note: string | null): Observable<PatientBlockState> {
+    return this.http.post<PatientBlockState>(apiUrl(`/dashboard/patient-blocks/${patientUserId}/unblock`), { note });
+  }
+
+  /** Cancel upcoming bookings through the usual clinic cancellation flow. The optional reason is sent to the patient. */
+  cancelUpcoming(patientUserId: string, reason: string | null): Observable<{ cancelled: number }> {
+    return this.http.post<{ cancelled: number }>(
+      apiUrl(`/dashboard/patient-blocks/${patientUserId}/cancel-upcoming`),
+      { reason },
+    );
   }
 }

@@ -187,7 +187,7 @@
     "ALREADY_REVIEWED": "This visit has already been reviewed.",
     "NOT_REVIEWABLE": "Only completed visits can be reviewed.",
     "PAYMENT_AMOUNT_TOO_LARGE": "A single payment can be at most 1,000,000 EGP. Split the amount or check what was typed.",
-    "PAYMENT_NOT_ALLOWED": "Payment is not possible for this appointment (it must be confirmed, upcoming, unpaid and have a price).",
+    "PAYMENT_NOT_ALLOWED": "A payment cannot be taken for this booking. It may already be paid, have nothing due, or be in a state that does not allow payment.",
     "PLAN_HAS_PAYMENTS": "Money is recorded against this plan, so it cannot be deleted. Cancel the plan instead; a recorded payment is cancelled, never deleted.",
     "INSTALLMENT_HAS_PAYMENTS": "Money is recorded against this installment, so it cannot be removed. Cancel the payment instead; a recorded payment is cancelled, never deleted.",
     "PLAN_HAS_ALLOCATIONS": "A recorded payment is allocated to this plan, so it cannot be deleted. Money that touched the plan is never deleted.",

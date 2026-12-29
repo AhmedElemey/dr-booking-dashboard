@@ -29,7 +29,7 @@ export interface ConfirmDialogData {
   imports: [MatDialogModule, MatButton, MatFormField, MatLabel, MatInput, FormsModule, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <h2 mat-dialog-title>{{ data.titleKey | translate }}</h2>
+    <h2 mat-dialog-title>{{ data.titleKey | translate: data.messageParams }}</h2>
     <mat-dialog-content>
       {{ data.messageKey | translate: data.messageParams }}
       @if (data.reason; as reason) {

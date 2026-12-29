@@ -154,42 +154,56 @@ const ACCESS_ICONS: Record<string, string> = {
       }
 
       @if (detail(); as d) {
-        @if (patientBlockOn()) {
+        @if (patientBlockOn() && (isClinicAdmin() || patientBlockForCurrentPatient()?.blocked)) {
           <section class="panel box patient-block-panel" aria-labelledby="patient-block-h">
             <div class="row between">
               <h2 id="patient-block-h">{{ 'blocks.title' | translate }}</h2>
-              @if (patientBlockLoading()) {
+              @if (patientBlockLoadingForCurrentPatient()) {
                 <mat-progress-bar mode="indeterminate" />
               }
             </div>
-            @if (patientBlockLoaded()) {
-              @if (patientBlock()?.blocked) {
+            @if (patientBlockLoadFailedForCurrentPatient()) {
+              <div role="alert">
+                <p>{{ 'blocks.stateLoadFailed' | translate }}</p>
+                <button mat-button type="button" (click)="retryPatientBlockLoad()">
+                  {{ 'blocks.retry' | translate }}
+                </button>
+              </div>
+            } @else if (patientBlockLoadedForCurrentPatient()) {
+              @if (patientBlockForCurrentPatient()?.blocked) {
                 <p><span class="chip bad">{{ 'patients.blocked' | translate }}</span></p>
                 @if (isClinicAdmin()) {
-                  @if (patientBlock()?.reason; as reason) {
+                  @if (patientBlockForCurrentPatient()?.reason; as reason) {
                     <p><strong>{{ 'blocks.reason' | translate }}:</strong> <span dir="auto">{{ reason }}</span></p>
                   }
-                  @if (patientBlock()?.source; as source) {
+                  @if (patientBlockForCurrentPatient()?.source; as source) {
                     <p><strong>{{ 'blocks.sourceLabel' | translate }}:</strong> {{ ('blocks.source.' + source) | translate }}</p>
                   }
-                  @if (patientBlock()?.blockedByName; as name) {
+                  @if (patientBlockForCurrentPatient()?.blockedByName; as name) {
                     <p><strong>{{ 'blocks.blockedBy' | translate }}:</strong> <span dir="auto">{{ name }}</span>
-                      @if (patientBlock()?.blockedAt; as at) {
+                      @if (patientBlockForCurrentPatient()?.blockedAt; as at) {
                         <span class="muted"> · {{ clinicTime.date(at) }} · {{ clinicTime.time(at) }}</span>
                       }
                     </p>
-                  } @else if (patientBlock()?.blockedAt; as at) {
+                  } @else if (patientBlockForCurrentPatient()?.blockedAt; as at) {
                     <p><strong>{{ 'blocks.blockedBy' | translate }}:</strong> {{ 'blocks.byAutomatic' | translate }}
                       <span class="muted"> · {{ clinicTime.date(at) }} · {{ clinicTime.time(at) }}</span>
                     </p>
                   }
-                  @if (upcomingCount() !== null) {
-                    <p class="muted">{{ 'blocks.upcomingCount' | translate: { count: upcomingCount() } }}</p>
-                    @if ((upcomingCount() ?? 0) > 0) {
+                  @if (upcomingCountForCurrentPatient() !== null) {
+                    <p class="muted">{{ 'blocks.upcomingCount' | translate: { count: upcomingCountForCurrentPatient() } }}</p>
+                    @if ((upcomingCountForCurrentPatient() ?? 0) > 0) {
                       <button mat-button type="button" [disabled]="blockBusy()" (click)="askPatientCancelUpcoming()">
                         {{ 'blocks.cancelUpcoming' | translate }}
                       </button>
                     }
+                  } @else if (upcomingLoadFailedForCurrentPatient()) {
+                    <div role="alert">
+                      <p>{{ 'blocks.upcomingLoadFailed' | translate }}</p>
+                      <button mat-button type="button" (click)="retryPatientBlockLoad()">
+                        {{ 'blocks.retry' | translate }}
+                      </button>
+                    </div>
                   } @else {
                     <mat-progress-bar mode="indeterminate" />
                   }
@@ -641,7 +655,29 @@ export class PatientRecord {
   protected readonly patientBlock = signal<PatientBlockState | null>(null);
   protected readonly patientBlockLoaded = signal(false);
   protected readonly patientBlockLoading = signal(false);
+  protected readonly patientBlockLoadFailed = signal(false);
   protected readonly upcomingCount = signal<number | null>(null);
+  protected readonly upcomingLoadFailed = signal(false);
+  private readonly blockDataPatientId = signal<string | null>(null);
+  private readonly blockLoadRetry = signal(0);
+  protected readonly patientBlockForCurrentPatient = computed(() =>
+    this.blockDataPatientId() === this.id() ? this.patientBlock() : null,
+  );
+  protected readonly patientBlockLoadedForCurrentPatient = computed(
+    () => this.blockDataPatientId() === this.id() && this.patientBlockLoaded(),
+  );
+  protected readonly patientBlockLoadingForCurrentPatient = computed(
+    () => this.blockDataPatientId() === this.id() && this.patientBlockLoading(),
+  );
+  protected readonly patientBlockLoadFailedForCurrentPatient = computed(
+    () => this.blockDataPatientId() === this.id() && this.patientBlockLoadFailed(),
+  );
+  protected readonly upcomingCountForCurrentPatient = computed(
+    () => (this.blockDataPatientId() === this.id() ? this.upcomingCount() : null),
+  );
+  protected readonly upcomingLoadFailedForCurrentPatient = computed(
+    () => this.blockDataPatientId() === this.id() && this.upcomingLoadFailed(),
+  );
   protected readonly blockBusy = signal(false);
   protected readonly accessLog = signal<RecordAccessRow[]>([]);
   protected readonly accessTotal = signal(0);
@@ -672,33 +708,46 @@ export class PatientRecord {
     effect(() => {
       this.load(this.id(), this.memberId());
     });
-    effect(() => {
+    effect((onCleanup) => {
       const patientId = this.id();
       const enabled = this.patientBlockOn();
       const admin = this.isClinicAdmin();
+      this.blockLoadRetry();
+      this.blockDataPatientId.set(patientId);
       this.patientBlock.set(null);
       this.upcomingCount.set(null);
       this.patientBlockLoaded.set(false);
+      this.patientBlockLoadFailed.set(false);
+      this.upcomingLoadFailed.set(false);
+      this.patientBlockLoading.set(false);
       if (!enabled) return;
 
       this.patientBlockLoading.set(true);
-      this.blocksApi.state(patientId).pipe(catchError(() => of({
-        blocked: false,
-        reason: null,
-        source: null,
-        blockedByUserId: null,
-        blockedByName: null,
-        blockedAt: null,
-      } satisfies PatientBlockState))).subscribe((state) => {
-        this.patientBlock.set(state);
-        this.patientBlockLoaded.set(true);
-        this.patientBlockLoading.set(false);
+      const stateSubscription = this.blocksApi.state(patientId).subscribe({
+        next: (state) => {
+          this.patientBlock.set(state);
+          this.patientBlockLoaded.set(true);
+          this.patientBlockLoading.set(false);
+        },
+        error: () => {
+          this.patientBlockLoading.set(false);
+          this.patientBlockLoadFailed.set(true);
+        },
       });
-      if (admin) {
-        this.blocksApi.list().pipe(catchError(() => of([]))).subscribe((rows) => {
-          this.upcomingCount.set(rows.find((row) => row.patientUserId === patientId)?.upcomingCount ?? 0);
-        });
-      }
+      const listSubscription = admin
+        ? this.blocksApi.list().subscribe({
+            next: (rows) => {
+              this.upcomingCount.set(rows.find((row) => row.patientUserId === patientId)?.upcomingCount ?? 0);
+            },
+            error: () => {
+              this.upcomingLoadFailed.set(true);
+            },
+          })
+        : null;
+      onCleanup(() => {
+        stateSubscription.unsubscribe();
+        listSubscription?.unsubscribe();
+      });
     });
   }
 
@@ -750,6 +799,10 @@ export class PatientRecord {
     this.loadAccess();
   }
 
+  protected retryPatientBlockLoad(): void {
+    this.blockLoadRetry.update((retry) => retry + 1);
+  }
+
   protected askPatientBlock(): void {
     const patient = this.detail()?.patient;
     if (!patient || this.blockBusy()) return;
@@ -779,6 +832,7 @@ export class PatientRecord {
             });
             this.patientBlockLoaded.set(true);
             this.upcomingCount.set(blocked.upcomingCount);
+            this.upcomingLoadFailed.set(false);
             this.blockBusy.set(false);
             this.toast.success('blocks.blocked');
             if (blocked.upcomingCount > 0) this.askCancelInFile(blocked.upcomingCount);
@@ -811,6 +865,7 @@ export class PatientRecord {
           next: (state) => {
             this.patientBlock.set(state);
             this.upcomingCount.set(0);
+            this.upcomingLoadFailed.set(false);
             this.blockBusy.set(false);
             this.toast.success('blocks.unblocked');
           },

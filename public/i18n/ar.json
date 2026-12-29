@@ -1911,6 +1911,8 @@
     "blocked": "تم حظر المريض.",
     "badge": "محظور",
     "upcomingCount": "الحجوزات القادمة: {{count}}",
+    "stateLoadFailed": "تعذّر تحميل حالة حظر هذا المريض.",
+    "upcomingLoadFailed": "تعذّر تحميل حجوزات هذا المريض القادمة.",
     "notBlocked": "هذا المريض غير محظور حاليًا.",
     "openRecord": "فتح الملف"
   },

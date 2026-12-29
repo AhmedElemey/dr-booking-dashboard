@@ -1911,6 +1911,8 @@
     "blocked": "The patient is blocked.",
     "badge": "Blocked",
     "upcomingCount": "Upcoming bookings: {{count}}",
+    "stateLoadFailed": "Could not load this patient's block status.",
+    "upcomingLoadFailed": "Could not load this patient's upcoming bookings.",
     "notBlocked": "This patient is not blocked right now.",
     "openRecord": "Open record"
   },

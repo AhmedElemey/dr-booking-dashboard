@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { MatButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
 import { MatProgressBar } from '@angular/material/progress-bar';
@@ -9,6 +9,7 @@ import { filter } from 'rxjs';
 
 import { BlockedPatient, PatientBlocksApi } from '../../core/api/patient-blocks.api';
 import { ClinicTime } from '../../core/time/clinic-time.service';
+import { FeaturesService } from '../../core/config/features.service';
 import { ToastService } from '../../core/http/toast.service';
 import { ConfirmDialog, ConfirmDialogData } from '../../shared/confirm-dialog';
 import { PhonePipe } from '../../shared/phone.pipe';
@@ -56,9 +57,13 @@ import { PhonePipe } from '../../shared/phone.pipe';
                 @for (row of rows(); track row.patientUserId) {
                   <tr>
                     <td [attr.data-label]="'blocks.patient' | translate">
-                      <a [routerLink]="['/patients', row.patientUserId]" dir="auto">
-                        {{ row.fullName || ('patients.noName' | translate) }}
-                      </a>
+                      @if (patientRecordsOn()) {
+                        <a [routerLink]="['/patients', row.patientUserId]" dir="auto">
+                          {{ row.fullName || ('patients.noName' | translate) }}
+                        </a>
+                      } @else {
+                        <span dir="auto">{{ row.fullName || ('patients.noName' | translate) }}</span>
+                      }
                     </td>
                     <td [attr.data-label]="'blocks.phone' | translate">
                       @if (row.phone) {
@@ -97,9 +102,11 @@ import { PhonePipe } from '../../shared/phone.pipe';
                         <button mat-button type="button" [disabled]="busyId() === row.patientUserId" (click)="askUnblock(row)">
                           {{ 'blocks.unblock' | translate }}
                         </button>
-                        <a mat-button [routerLink]="['/patients', row.patientUserId]">
-                          {{ 'blocks.openRecord' | translate }}
-                        </a>
+                        @if (patientRecordsOn()) {
+                          <a mat-button [routerLink]="['/patients', row.patientUserId]">
+                            {{ 'blocks.openRecord' | translate }}
+                          </a>
+                        }
                       </div>
                     </td>
                   </tr>
@@ -209,6 +216,8 @@ export class PatientBlocks {
   private readonly api = inject(PatientBlocksApi);
   private readonly dialog = inject(MatDialog);
   private readonly toast = inject(ToastService);
+  private readonly features = inject(FeaturesService);
+  protected readonly patientRecordsOn = computed(() => this.features.isOn('patientRecords'));
   protected readonly clinicTime = inject(ClinicTime);
 
   protected readonly rows = signal<BlockedPatient[]>([]);

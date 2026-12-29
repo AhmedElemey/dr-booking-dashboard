@@ -19,7 +19,7 @@ function open(options: Parameters<typeof setupPage<PatientBlocks>>[1] = {}) {
   const h = setupPage(PatientBlocks, {
     role: 'ClinicStaff',
     isClinicAdmin: true,
-    features: ['patientBlock'],
+    features: ['patientBlock', 'patientRecords'],
     ...options,
   });
   h.fixture.detectChanges();
@@ -47,6 +47,14 @@ describe('PatientBlocks', () => {
     expect(button(h, 'Cancel upcoming bookings')).toBeDefined();
     expect(button(h, 'Lift the block')).toBeDefined();
     expect([...h.el.querySelectorAll('a')].some((a) => a.getAttribute('href') === '/patients/patient-1')).toBe(true);
+  });
+
+  it('hides record links when patient records are switched off', () => {
+    const h = open();
+    h.features.features.update((flags) => ({ ...flags, patientRecords: false }));
+    list(h, [blocked()]);
+    expect(h.el.textContent).toContain('Mona Patient');
+    expect([...h.el.querySelectorAll('a')].some((a) => a.getAttribute('href') === '/patients/patient-1')).toBe(false);
   });
 
   it('labels an automatic block when the actor name is empty', () => {
